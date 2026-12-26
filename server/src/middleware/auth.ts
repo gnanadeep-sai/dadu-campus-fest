@@ -25,3 +25,12 @@ export const loadUser: RequestHandler = async (req, _res, next) => {
   if (token) req.user = (await findSessionUser(token)) ?? undefined;
   next();
 };
+
+// Put this in front of routes that need a logged-in person.
+export const requireLogin: RequestHandler = (req, res, next) => {
+  if (!req.user) {
+    res.status(401).json({ error: "Please sign in first" });
+    return;
+  }
+  next();
+};

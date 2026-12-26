@@ -2,7 +2,7 @@
 
 Tool: Claude Code (Claude Opus 5.6), in the Claude desktop app.
 
-Workflow: the developer sets requirements and approves plans; the AI proposes, implements and tests one feature at a time, and explains it. Key logic (booking approval, wallet debit, coupon redemption, QR verification) is intended to be written by the developer with AI guidance; each entry below records what actually happened.
+Workflow: the developer sets requirements and approves plans; the AI proposes, implements and tests one feature at a time, and explains it. The developer makes the design decisions and studies the code by asking questions about it; the AI writes the code. Each entry below records what actually happened.
 
 Full prompts, word for word: [prompts.md](prompts.md).
 
@@ -96,6 +96,13 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **Prompts:** "why does it logout on refresh?" and "go ahead with step 3"
 - **AI produced:** the `sessions` table (migration `0009_sessions`), role assignment, session cookie, logout, and the header with avatar. New library: `cookie-parser`.
 - **Tested by the AI:** each role rule, lookalike email domains, ten simultaneous first logins, expired and made-up sessions, a role changed during a session, logout, and the page after a reload. Checked with a temporary script and made-up users, not saved as automated tests.
+- **Developer review:** pending.
+
+### 2026-12-26: Login check
+- **Prompt:** "dude dont ask me to do tasks", after the AI had set this as an exercise.
+- **AI produced:** `requireLogin`, used on the venues route.
+- **Tested by the AI:** venues refused without a login and with a made-up cookie.
+- **Tested by the developer:** Google sign-in with a BITS account, as student and as admin.
 - **Developer review:** pending.
 
 ## Chat links

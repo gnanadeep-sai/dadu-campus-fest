@@ -37,7 +37,7 @@ Learning matters as much as shipping. Keep replies calm and short, with one main
 - For a significant feature, library or concept: what it is, the problem it solves, why we use it, how it works, how it connects to the rest.
 - Explain code in meaningful sections, using our own files and Python comparisons.
 - Separate essential, related and advanced knowledge. Explain alternatives and trade-offs behind decisions.
-- Let the developer write or predict small parts, then review them. Use exercises when they help, not in every reply.
+- Do not set the developer exercises, quizzes or coding tasks (their request, 2026-12-26). Write the code, explain it, and answer their questions.
 - Keep `docs/learning-progress.md` current. Never mark something understood only because it was explained.
 
 ## Access decisions (details in `docs/architecture.md`)
@@ -51,7 +51,7 @@ Learning matters as much as shipping. Keep replies calm and short, with one main
 ## Status
 - [x] Foundation: venue list from PostgreSQL to React
 - [x] Google login, sessions, users and roles tables, role given at login
-- [ ] Permission check middleware (developer writes this), demo login, admin pages for users and roles, profile page
+- [ ] Permission check middleware, demo login, admin pages for users and roles, profile page
 - [ ] First deployment (needed early: phone cameras require HTTPS)
 - [ ] Booking
 - [ ] Wallet, coupons, QR

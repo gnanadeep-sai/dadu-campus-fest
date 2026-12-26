@@ -244,17 +244,11 @@ A concept counts as **demonstrated** only after the developer explained it, pred
 - **await**: missed that a database query needs it.
 - **When a component re-runs, and who waits for a request**: asked several times; much clearer after the notebook picture.
 - **useState**: the counter example did not work. Teach it with the login form instead.
-- **Middleware**: practise by writing the login check.
+- **Middleware**: see `loadUser` and `requireLogin` in `server/src/middleware/auth.ts` for real examples.
 
 ## Not covered properly yet
 - Generics (`apiGet<T>`)
 - Environment settings (`env.ts`), the connection pool, Docker, Tailwind
-
-## Open exercises
-- Write the `useQuery` call for a list of bookings at `/bookings`, using a `bookingSchema`.
-- Show the largest venue first in `server/src/modules/venues/routes.ts`.
-- Explain, without notes, how "Dance Studio" gets from the database to the screen.
-- Which is it for a login page: `useState` or `useQuery` for the typed email? For a list of bookings?
 
 ## Next
 1. First Git commit
