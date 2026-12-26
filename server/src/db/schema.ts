@@ -79,3 +79,17 @@ export const users = pgTable(
     index("users_role_id_idx").on(t.roleId),
   ],
 );
+
+export const sessions = pgTable(
+  "sessions",
+  {
+    // A scrambled copy (hash) of the code in the cookie. If this table leaked,
+    // the hashes could not be used to log in.
+    tokenHash: text("token_hash").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("sessions_user_id_idx").on(t.userId)],
+);

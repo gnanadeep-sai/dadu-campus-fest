@@ -4,6 +4,10 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // Read the .env in the main folder. Only variables starting with these names
+  // reach the browser, so secrets such as DATABASE_URL stay on the server.
+  envDir: "..",
+  envPrefix: ["VITE_", "GOOGLE_CLIENT_ID"],
   server: {
     port: 5173,
     strictPort: true,

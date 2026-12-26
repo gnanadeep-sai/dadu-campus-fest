@@ -16,11 +16,12 @@ In development Vite serves the client and forwards `/api` to Express. In product
 
 `users`: id (uuid), email (unique ignoring case), role_id (must exist in `roles`; a role in use cannot be deleted), google_id (unique), name (from Google), display_name (editable by the user), picture_url, created_at. Google details stay empty until the first login. No picture means the page shows the first letter of the display name.
 
+`sessions`: token_hash (primary key), user_id, expires_at. The cookie holds a random code; the database keeps only its hash. Sessions last 7 days and end at once on logout.
+
 ## Planned schema
 
 | Table | Key rules |
 |---|---|
-| sessions | hashed token, expiry |
 | bookings | end > start; approved bookings for a venue cannot overlap |
 | events | one per booking; time and venue come from the booking |
 | wallets | one per user; balance >= 0 |
@@ -30,7 +31,7 @@ In development Vite serves the client and forwards `/api` to Express. In product
 | passes | held by exactly one of a guest or a student; checked in once |
 | audit_log | append-only |
 
-## Roles and login (planned)
+## Roles and login
 
 Login is with Google, so the app stores no passwords. The server checks Google's proof of identity, then creates its own session.
 
@@ -70,5 +71,5 @@ Admins may create more roles. PostgreSQL refuses the last two rows for every rol
 | One Express app, no microservices | One developer; simple to deploy and debug |
 | Shared Zod schemas | Runtime validation and types come from one definition |
 | Exclusion constraint for bookings (planned) | PostgreSQL rejects overlaps even when approvals arrive together |
-| Server-side sessions, not JWTs (planned) | Logout and suspension take effect immediately |
+| Server-side sessions, not JWTs | Logout and suspension take effect immediately |
 | Conditional updates for redemption (planned) | Only one simultaneous scan can succeed |

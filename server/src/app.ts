@@ -1,7 +1,10 @@
 import { sql } from "drizzle-orm";
+import cookieParser from "cookie-parser";
 import express from "express";
 import { db } from "./db";
+import { loadUser } from "./middleware/auth";
 import { errorHandler, notFound } from "./middleware/errors";
+import { authRouter } from "./modules/auth/routes";
 import { venuesRouter } from "./modules/venues/routes";
 
 export const app = express();
@@ -12,6 +15,12 @@ app.get("/api/health", async (_req, res) => {
   await db.execute(sql`select 1`);
   res.json({ status: "ok" });
 });
+
+// From here on, req.user is the logged-in person, if there is one.
+app.use(cookieParser());
+app.use(loadUser);
+
+app.use("/api/auth", authRouter);
 app.use("/api/venues", venuesRouter);
 
 // Order matters: these run only if nothing above handled the request.

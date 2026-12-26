@@ -45,11 +45,13 @@ Learning matters as much as shipping. Keep replies calm and short, with one main
 - When building booking: nobody may approve or reject their own request.
 - Admin emails come from `.env`. Admins add other users by typing emails or by CSV (`mail,role`); Excel files and detailed upload error handling come later.
 - Admins can edit role permissions, within limits fixed in code.
+- `req.user` holds the logged-in person and permissions. Check permissions, never role names.
 - Demo data uses made-up emails, which cannot log in with Google, so a demo login is needed (proposed, not yet agreed).
 
 ## Status
 - [x] Foundation: venue list from PostgreSQL to React
-- [ ] Full schema, sessions, login, roles
+- [x] Google login, sessions, users and roles tables, role given at login
+- [ ] Permission check middleware (developer writes this), demo login, admin pages for users and roles, profile page
 - [ ] First deployment (needed early: phone cameras require HTTPS)
 - [ ] Booking
 - [ ] Wallet, coupons, QR

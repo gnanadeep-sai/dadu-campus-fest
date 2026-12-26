@@ -79,5 +79,24 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **Tested by the AI:** the role and its permissions listed from the database.
 - **Developer review:** pending.
 
+### 2026-12-26: Google sign-in button
+- **Prompt:** "yea start with the google login"
+- **Developer decided:** Google login instead of passwords, and created the Google client ID.
+- **AI produced:** the login page and its settings. New library: `@react-oauth/google` (Google's button as a React component).
+- **Tested by the AI:** type check, build, no database secret in the browser files, button appears. A real sign-in must be tested by the developer.
+- **Developer review:** pending.
+
+### 2026-12-26: Server check for Google sign-in
+- **Prompt:** "Google sent us your signed note." (result of the developer testing the button)
+- **AI produced:** `POST /api/auth/google`, the login page connection and `apiPost`. New library: `google-auth-library` (Google's own, checks the signature).
+- **Tested by the AI:** missing note, plain email, copied note with a wrong signature, unsigned note and broken JSON are all refused. A genuine sign-in must be tested by the developer.
+- **Developer review:** pending.
+
+### 2026-12-26: Roles at login and sessions
+- **Prompts:** "why does it logout on refresh?" and "go ahead with step 3"
+- **AI produced:** the `sessions` table (migration `0009_sessions`), role assignment, session cookie, logout, and the header with avatar. New library: `cookie-parser`.
+- **Tested by the AI:** each role rule, lookalike email domains, ten simultaneous first logins, expired and made-up sessions, a role changed during a session, logout, and the page after a reload. Checked with a temporary script and made-up users, not saved as automated tests.
+- **Developer review:** pending.
+
 ## Chat links
 To be added by the developer.

@@ -4,7 +4,14 @@ import { z } from "zod";
 // clear message instead of causing a confusing error later.
 export const env = z
   .object({
+    NODE_ENV: z.string().default("development"),
     DATABASE_URL: z.url(),
+    GOOGLE_CLIENT_ID: z.string().endsWith(".apps.googleusercontent.com"),
+    // Several emails separated by commas. This list is the only way to become an admin.
+    ADMIN_EMAILS: z
+      .string()
+      .default("")
+      .transform((list) => list.split(",").map((email) => email.trim().toLowerCase()).filter(Boolean)),
     // Hosting providers set PORT. Locally API_PORT wins, because dev tools may set
     // PORT for the Vite page and Express would otherwise take the same port.
     PORT: z.coerce.number().int().default(3000),

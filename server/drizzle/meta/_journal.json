@@ -64,6 +64,13 @@
       "when": 1798278406966,
       "tag": "0008_coordinator_role",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798279196343,
+      "tag": "0009_sessions",
+      "breakpoints": true
     }
   ]
 }
