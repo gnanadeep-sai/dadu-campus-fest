@@ -250,5 +250,12 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **Tested by the AI:** 103 tests; in the browser on desktop, and the club's view at phone size.
 - **Developer review:** pending.
 
+### 2026-12-26: Merging overlapping blocks
+- **Prompt:** 176 in `docs/prompts.md` (the rule and its examples came from the developer)
+- **AI produced:** the merge inside the blocking transaction, with tests for every kind of overlap.
+- **AI choices to review:** different reasons are kept side by side; blocks that only touch stay separate.
+- **Tested by the AI:** 110 tests. Not tried in the browser, because the page did not change.
+- **Developer review:** pending.
+
 ## Chat links
 To be added by the developer.

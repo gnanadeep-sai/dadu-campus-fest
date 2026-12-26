@@ -1,4 +1,4 @@
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { app } from "../src/app";
@@ -381,11 +381,48 @@ describe("blocking rooms", () => {
     expect(await statusOf(seen)).toBe("approved");
   });
 
-  it("refuses a time that is already blocked, and names the room", async () => {
+  const blocksOf = async (venueId: string) => {
+    const rows = await db.select().from(bookings).where(and(eq(bookings.venueId, venueId), eq(bookings.status, "blocked")));
+    return rows
+      .map(({ startsAt, endsAt, purpose }) => [startsAt.toISOString(), endsAt.toISOString(), purpose])
+      .sort();
+  };
+  const span = (from: string, to: string, reason = "Maintenance") => [
+    new Date(at(from)).toISOString(),
+    new Date(at(to)).toISOString(),
+    reason,
+  ];
+
+  it.each([
+    ["a larger one around it", ["13:00", "14:00"], ["12:00", "15:00"], ["12:00", "15:00"]],
+    ["one that starts later", ["13:00", "15:00"], ["14:00", "16:00"], ["13:00", "16:00"]],
+    ["one that starts earlier", ["14:00", "16:00"], ["13:00", "15:00"], ["13:00", "16:00"]],
+    ["a smaller one inside it", ["12:00", "15:00"], ["13:00", "14:00"], ["12:00", "15:00"]],
+    ["the same time", ["12:00", "15:00"], ["12:00", "15:00"], ["12:00", "15:00"]],
+  ])("merges a block with %s", async (_name, first, second, result) => {
+    for (const [from = "", to = ""] of [first, second]) await block(admin, from, to).expect(200);
+    expect(await blocksOf(hall)).toEqual([span(result[0] ?? "", result[1] ?? "")]);
+  });
+
+  it("joins several blocks, keeps every reason once, and works per room", async () => {
+    await block(admin, "10:00", "12:00", [hall], "Painting").expect(200);
+    await block(admin, "14:00", "16:00", [hall], "Power cut").expect(200);
+    await block(admin, "11:00", "15:00", [hall, studio], "Painting").expect(200);
+    expect(await blocksOf(hall)).toEqual([span("10:00", "16:00", "Painting; Power cut")]);
+    expect(await blocksOf(studio)).toEqual([span("11:00", "15:00", "Painting")]);
+  });
+
+  it("does not merge blocks that only touch", async () => {
     await block(admin, "10:00", "12:00").expect(200);
-    const reply = await block(admin, "11:00", "13:00", [studio, hall]).expect(409);
-    expect(reply.body.error).toContain("Hall");
-    expect(reply.body.error).not.toContain("Studio");
+    await block(admin, "12:00", "13:00").expect(200);
+    expect(await blocksOf(hall)).toEqual([span("10:00", "12:00"), span("12:00", "13:00")]);
+  });
+
+  it("leaves the old block alone while the admin has not agreed to cancel bookings", async () => {
+    await block(admin, "10:00", "12:00").expect(200);
+    await post(coordinator, `/${await ask("13:00", "14:00")}/approve`).expect(200);
+    expect((await block(admin, "11:00", "15:00").expect(200)).body.blocked).toBe(false);
+    expect(await blocksOf(hall)).toEqual([span("10:00", "12:00")]);
   });
 
   it("leaves finished bookings alone when a block starts in the past", async () => {

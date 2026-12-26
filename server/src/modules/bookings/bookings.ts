@@ -12,6 +12,7 @@ const refuse = (status: Refusal["status"], error: string): Refusal => ({ ok: fal
 
 const TAKEN = "This venue is not free for part of that time";
 const MOST_SHOWN = 200;
+const REASON_BREAK = "; "; // between the reasons of blocks that were merged
 const takesRoom: ("approved" | "blocked")[] = ["approved", "blocked"];
 
 const requester = alias(users, "requester");
@@ -257,6 +258,11 @@ export async function blockRooms(adminId: string, wanted: NewBlock): Promise<({ 
     const rooms = await tx.select().from(venues).where(inArray(venues.id, venueIds)).orderBy(venues.id).for("no key update");
     if (rooms.length < venueIds.length) return refuse(404, "One of these rooms no longer exists");
 
+    const inThisTime = and(
+      inArray(bookings.venueId, venueIds),
+      lt(bookings.startsAt, endsAt),
+      gt(bookings.endsAt, startsAt),
+    );
     const taken = await tx
       .select({
         booking: bookings,
@@ -266,21 +272,8 @@ export async function blockRooms(adminId: string, wanted: NewBlock): Promise<({ 
       .from(bookings)
       .innerJoin(venues, eq(venues.id, bookings.venueId))
       .innerJoin(requester, eq(requester.id, bookings.requestedBy))
-      .where(
-        and(
-          inArray(bookings.venueId, venueIds),
-          inArray(bookings.status, takesRoom),
-          lt(bookings.startsAt, endsAt),
-          gt(bookings.endsAt, startsAt),
-        ),
-      )
+      .where(and(inThisTime, eq(bookings.status, "approved")))
       .orderBy(venues.name, bookings.startsAt);
-
-    const blocked = [...new Set(taken.filter(({ booking }) => booking.status === "blocked").map(({ venue }) => venue))];
-    if (blocked.length > 0) {
-      const more = blocked.length > 5 ? ` and ${blocked.length - 5} more` : "";
-      return refuse(409, `Already blocked for part of that time: ${blocked.slice(0, 5).join(", ")}${more}`);
-    }
 
     const agreed = new Set(wanted.cancelIds);
     if (taken.some(({ booking }) => !agreed.has(booking.id))) {
@@ -303,16 +296,29 @@ export async function blockRooms(adminId: string, wanted: NewBlock): Promise<({ 
         .set({ status: "cancelled", cancellationReason: wanted.reason })
         .where(and(inArray(bookings.id, toCancel), eq(bookings.status, "approved")));
     }
+
+    // Blocks that overlap the new one are replaced by a single block that covers them all:
+    // 1-3 and 2-4 become 1-4.
+    const old = await tx
+      .delete(bookings)
+      .where(and(inThisTime, eq(bookings.status, "blocked")))
+      .returning();
     await tx.insert(bookings).values(
-      rooms.map((room) => ({
-        venueId: room.id,
-        requestedBy: adminId,
-        purpose: wanted.reason,
-        headcount: room.capacity, // the whole room
-        startsAt,
-        endsAt,
-        status: "blocked" as const,
-      })),
+      rooms.map((room) => {
+        const merged = old
+          .filter(({ venueId }) => venueId === room.id)
+          .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+        const reasons = merged.flatMap(({ purpose }) => purpose.split(REASON_BREAK));
+        return {
+          venueId: room.id,
+          requestedBy: adminId,
+          purpose: [...new Set([...reasons, wanted.reason])].join(REASON_BREAK),
+          headcount: room.capacity, // the whole room
+          startsAt: new Date(Math.min(startsAt.getTime(), ...merged.map((block) => block.startsAt.getTime()))),
+          endsAt: new Date(Math.max(endsAt.getTime(), ...merged.map((block) => block.endsAt.getTime()))),
+          status: "blocked" as const,
+        };
+      }),
     );
     return { ok: true, blocked: true, inTheWay: [] };
   });

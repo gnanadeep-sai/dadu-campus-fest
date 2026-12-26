@@ -1000,6 +1000,12 @@ Let admin override
 The admin confirms, those bookings are cancelled, and the clubs see the reason
 ```
 
+**176.** 20:52
+```text
+if admin tries blocking and there is already a block just let it happen. block 1-2pm new block 12-3pm, change to 12-3
+old 1-3, new 2-4, change to 1 to 4. you get what i mean?
+```
+
 ## Side chat, 2026-12-25
 
 A side chat split off from the main session.
