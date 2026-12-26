@@ -1,4 +1,4 @@
-import type { CurrentUser } from "@fest/shared";
+import type { CurrentUser, Permission } from "@fest/shared";
 import type { RequestHandler } from "express";
 import { findSessionUser } from "../modules/auth/sessions";
 
@@ -34,3 +34,18 @@ export const requireLogin: RequestHandler = (req, res, next) => {
   }
   next();
 };
+
+// Put this in front of routes that need a permission: requirePermission("canManageUsers").
+export const requirePermission =
+  (permission: Permission): RequestHandler =>
+  (req, res, next) => {
+    if (!req.user) {
+      res.status(401).json({ error: "Please sign in first" });
+      return;
+    }
+    if (!req.user.permissions[permission]) {
+      res.status(403).json({ error: "You do not have permission to do this" });
+      return;
+    }
+    next();
+  };

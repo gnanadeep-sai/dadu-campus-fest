@@ -2,9 +2,10 @@ import { sql } from "drizzle-orm";
 import cookieParser from "cookie-parser";
 import express from "express";
 import { db } from "./db";
-import { loadUser, requireLogin } from "./middleware/auth";
+import { loadUser, requireLogin, requirePermission } from "./middleware/auth";
 import { errorHandler, notFound } from "./middleware/errors";
 import { authRouter } from "./modules/auth/routes";
+import { rolesRouter } from "./modules/roles/routes";
 import { venuesRouter } from "./modules/venues/routes";
 
 export const app = express();
@@ -21,6 +22,7 @@ app.use(cookieParser());
 app.use(loadUser);
 
 app.use("/api/auth", authRouter);
+app.use("/api/roles", requirePermission("canManageUsers"), rolesRouter);
 app.use("/api/venues", requireLogin, venuesRouter);
 
 // Order matters: these run only if nothing above handled the request.

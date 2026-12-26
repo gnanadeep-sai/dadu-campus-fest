@@ -1,7 +1,9 @@
 import type { CurrentUser } from "@fest/shared";
+import { NavLink, Route, Routes } from "react-router";
 import { Avatar } from "./components/Avatar";
 import { useCurrentUser, useLogout } from "./lib/auth";
 import { LoginPage } from "./pages/LoginPage";
+import { RolesPage } from "./pages/roles/RolesPage";
 import { VenuesPage } from "./pages/VenuesPage";
 
 export function App() {
@@ -14,6 +16,7 @@ export function App() {
           <p className="shrink-0 text-lg font-semibold">Campus Fest</p>
           {me.data && <UserMenu user={me.data} />}
         </div>
+        {me.data && <Navigation user={me.data} />}
       </header>
       <main className="mx-auto max-w-4xl px-4 py-8">
         {me.isPending ? (
@@ -21,12 +24,43 @@ export function App() {
         ) : me.isError ? (
           <p role="alert">Could not reach the server. Please refresh the page.</p>
         ) : me.data ? (
-          <VenuesPage />
+          <Pages user={me.data} />
         ) : (
           <LoginPage />
         )}
       </main>
     </div>
+  );
+}
+
+// Which page belongs to which address. Pages a person may not use are left out here
+// for convenience; the server is what really refuses them.
+function Pages({ user }: { user: CurrentUser }) {
+  return (
+    <Routes>
+      <Route path="/" element={<VenuesPage />} />
+      {user.permissions.canManageUsers && <Route path="/roles/:roleId?/:tab?" element={<RolesPage />} />}
+      <Route path="*" element={<p>This page does not exist, or you do not have access to it.</p>} />
+    </Routes>
+  );
+}
+
+function Navigation({ user }: { user: CurrentUser }) {
+  const linkClass = ({ isActive }: { isActive: boolean }) =>
+    `border-b-2 px-1 py-2 text-sm font-medium ${
+      isActive ? "border-indigo-600 text-indigo-700" : "border-transparent text-slate-600 hover:text-slate-900"
+    }`;
+  return (
+    <nav aria-label="Main" className="mx-auto flex max-w-4xl gap-6 px-4">
+      <NavLink to="/" className={linkClass}>
+        Venues
+      </NavLink>
+      {user.permissions.canManageUsers && (
+        <NavLink to="/roles" className={linkClass}>
+          Roles
+        </NavLink>
+      )}
+    </nav>
   );
 }
 

@@ -1,9 +1,8 @@
+import { isBitsEmail } from "@fest/shared";
 import { eq, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { roles, users } from "../../db/schema";
 import { env } from "../../env";
-
-const BITS_DOMAIN = "@hyderabad.bits-pilani.ac.in";
 
 export interface GooglePerson {
   googleId: string;
@@ -16,7 +15,7 @@ function decideRole(email: string, currentRole: string | undefined): string | nu
   if (env.ADMIN_EMAILS.includes(email)) return "admin";
   // Keep the role they have, unless it is admin: only the list above gives that.
   if (currentRole && currentRole !== "admin") return currentRole;
-  if (email.endsWith(BITS_DOMAIN)) return "student";
+  if (isBitsEmail(email)) return "student";
   return null;
 }
 

@@ -61,7 +61,7 @@ Coordinator is an ordinary role, like any an admin creates: it can be renamed or
 
 Nobody may approve or reject a booking they requested themselves, whatever their permissions (to be enforced on the server with booking).
 
-Admins may create more roles. PostgreSQL refuses the last two rows for every role except admin. The other X limits will be enforced on the server when the permissions page is built, not only greyed out on the page.
+Admins may create more roles. PostgreSQL refuses the last two rows for every role except admin. The other X limits are in `isLocked` (`shared/src/roles.ts`): the server refuses them and the page greys them out, using the same function.
 
 ## Decisions
 
@@ -73,3 +73,9 @@ Admins may create more roles. PostgreSQL refuses the last two rows for every rol
 | Exclusion constraint for bookings (planned) | PostgreSQL rejects overlaps even when approvals arrive together |
 | Server-side sessions, not JWTs | Logout and suspension take effect immediately |
 | Conditional updates for redemption (planned) | Only one simultaneous scan can succeed |
+
+## Managing members
+- Each email gets its own result, so valid ones are added even when others have mistakes.
+- A person has one role, so adding someone who already has another role moves them.
+- Removing a BITS person makes them a student again. Removing anyone else deletes their account, because only an admin can let them in. Revisit this before bookings and wallets exist: those records must not disappear with the person.
+- Admins cannot be added or removed on the page. Students cannot be removed, only moved.

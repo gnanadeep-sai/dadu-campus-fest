@@ -1,0 +1,75 @@
+import {
+  addMemberResultSchema,
+  memberListSchema,
+  type Permission,
+  type Role,
+  roleSchema,
+} from "@fest/shared";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { z } from "zod";
+import { apiDelete, apiGet, apiPatch, apiPost } from "./api";
+
+// Everything here is saved under a key starting with "roles", so refreshing ["roles"]
+// refreshes the role list, the member counts and every member list together.
+const ROLES = ["roles"];
+const ROLE_LIST = ["roles", "list"];
+
+function useRefreshRoles() {
+  const queryClient = useQueryClient();
+  return () => queryClient.invalidateQueries({ queryKey: ROLES });
+}
+
+export function useRoles() {
+  return useQuery({ queryKey: ROLE_LIST, queryFn: () => apiGet("/roles", z.array(roleSchema)) });
+}
+
+export function useCreateRole() {
+  return useMutation({
+    mutationFn: (name: string) => apiPost("/roles", { name }, roleSchema),
+    onSuccess: useRefreshRoles(),
+  });
+}
+
+export function useChangePermission(roleId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (change: { permission: Permission; allowed: boolean }) =>
+      apiPatch(`/roles/${roleId}`, change, roleSchema),
+    // Put the server's answer straight into the saved list, so the switch moves at once.
+    onSuccess: (updated) =>
+      queryClient.setQueryData<Role[]>(ROLE_LIST, (list) =>
+        list?.map((role) => (role.id === updated.id ? updated : role)),
+      ),
+  });
+}
+
+export function useDeleteRole(roleId: string) {
+  return useMutation({
+    mutationFn: () => apiDelete(`/roles/${roleId}`),
+    onSuccess: useRefreshRoles(),
+  });
+}
+
+export function useMembers(roleId: string, search: string) {
+  return useQuery({
+    queryKey: ["roles", roleId, "members", search],
+    queryFn: () =>
+      apiGet(`/roles/${roleId}/members?search=${encodeURIComponent(search)}`, memberListSchema),
+    placeholderData: keepPreviousData, // keep showing the old list while a search loads
+  });
+}
+
+export function useAddMembers(roleId: string) {
+  return useMutation({
+    mutationFn: (emails: string[]) =>
+      apiPost(`/roles/${roleId}/members`, { emails }, z.array(addMemberResultSchema)),
+    onSuccess: useRefreshRoles(),
+  });
+}
+
+export function useRemoveMember(roleId: string) {
+  return useMutation({
+    mutationFn: (userId: string) => apiDelete(`/roles/${roleId}/members/${userId}`),
+    onSuccess: useRefreshRoles(),
+  });
+}

@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+// Anyone with this kind of email is a student unless an admin gives them another role.
+export const isBitsEmail = (email: string) =>
+  email.toLowerCase().endsWith("@hyderabad.bits-pilani.ac.in");
+
 // What the page sends: the signed note from Google.
 export const googleLoginSchema = z.object({ credential: z.string().min(1) });
 

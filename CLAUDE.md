@@ -14,12 +14,15 @@ Do not swap in Next.js, Prisma or MongoDB.
 - `shared/` Zod schemas for the API contract; types are inferred from them
 - `server/src/modules/<feature>/` everything for one feature; `db/` schema and seed; `middleware/`
 - `server/drizzle/` generated migrations (never edit one that has been applied)
-- `client/src/pages/`, `client/src/lib/`
+- `client/src/pages/`, `client/src/components/`, `client/src/lib/` (data hooks). Page addresses are in `App.tsx`
 - `docs/` architecture, AI-usage log and learning progress
 
 ## Commands
-`npm run db:up`, `npm run dev`, `npm run typecheck`, `npm run build`
+`npm run db:up`, `npm run dev`, `npm run typecheck`, `npm test`, `npm run build`
 After changing `server/src/db/schema.ts`: `npm run db:generate`, read the SQL, then `npm run db:migrate`. Seed: `npm run db:seed`.
+
+## Tests
+`server/test/`, run with Vitest against a separate database, `fest_test`, which is recreated on every run. Needs `npm run db:up`. Add tests for every permission, money and booking rule.
 
 ## Conventions
 - No `any`; prefer inferred types. Validate all input with Zod on the server.
@@ -51,7 +54,8 @@ Learning matters as much as shipping. Keep replies calm and short, with one main
 ## Status
 - [x] Foundation: venue list from PostgreSQL to React
 - [x] Google login, sessions, users and roles tables, role given at login
-- [ ] Permission check middleware, demo login, admin pages for users and roles, profile page
+- [x] Roles page (Discord-style): permissions tab, members tab, create and delete roles, add people by typed emails
+- [ ] Adding people by CSV, demo login, profile page
 - [ ] First deployment (needed early: phone cameras require HTTPS)
 - [ ] Booking
 - [ ] Wallet, coupons, QR

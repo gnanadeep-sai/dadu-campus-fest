@@ -17,11 +17,19 @@ export async function apiGet<T>(path: string, schema: z.ZodType<T>): Promise<T> 
   return readReply(await fetch(`/api${path}`), schema);
 }
 
-export async function apiPost<T>(path: string, body: unknown, schema: z.ZodType<T>): Promise<T> {
+async function send<T>(method: string, path: string, body: unknown, schema: z.ZodType<T>): Promise<T> {
   const res = await fetch(`/api${path}`, {
-    method: "POST",
+    method,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
   return readReply(res, schema);
 }
+
+export const apiPost = <T>(path: string, body: unknown, schema: z.ZodType<T>) =>
+  send("POST", path, body, schema);
+
+export const apiPatch = <T>(path: string, body: unknown, schema: z.ZodType<T>) =>
+  send("PATCH", path, body, schema);
+
+export const apiDelete = (path: string) => send("DELETE", path, {}, z.null());

@@ -105,5 +105,18 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **Tested by the developer:** Google sign-in with a BITS account, as student and as admin.
 - **Developer review:** pending.
 
+### 2026-12-26: Roles and permissions page
+- **Prompt:** the developer's roles design from earlier that day, then "aight committed" as the go-ahead.
+- **AI produced:** `requirePermission`, the roles API and page, navigation, and the first saved tests. New libraries: `react-router` (pages with their own address), `vitest` and `supertest` (tests).
+- **Tested by the AI:** 27 automated tests for sign-in roles, sessions, permissions and locked limits; switches, role creation, duplicate names and phone layout in the browser.
+- **Developer review:** pending.
+
+### 2026-12-26: Two-panel roles page and members
+- **Prompt:** two Discord screenshots and "make the ui sum like this. let the right side only have permissions and manage members tab."
+- **AI produced:** the role list with Permissions and Manage Members tabs, and the members API (search, add by email, remove).
+- **AI choices to review:** good emails are added even if others fail; adding someone who has another role moves them; removing a BITS person makes them a student, removing anyone else deletes their account.
+- **Tested by the AI:** 9 new automated tests (36 in total); switches, adding, removing and phone layout in the browser.
+- **Developer review:** pending.
+
 ## Chat links
 To be added by the developer.

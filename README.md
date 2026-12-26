@@ -19,6 +19,10 @@ npm run dev
 
 Open http://localhost:5173.
 
+Google login needs `GOOGLE_CLIENT_ID` in `.env`. Put your Google email in `ADMIN_EMAILS` to become an admin, restart, then sign in.
+
+Run the tests with `npm test` (the database must be running).
+
 ## Documents
 
 - [Architecture](docs/architecture.md)
