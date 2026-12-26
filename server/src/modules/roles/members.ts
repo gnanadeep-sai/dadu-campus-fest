@@ -1,39 +1,53 @@
-import { type AddMemberResult, isBitsEmail, type Role } from "@fest/shared";
+import { type AddMemberResult, isBitsEmail, MEMBERS_PER_PAGE, type Role } from "@fest/shared";
 import { and, count, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../../db";
 import { roles, users } from "../../db/schema";
 import { env } from "../../env";
+import { roleOrder } from "./roles";
 
-const PAGE_SIZE = 50;
+export const ADMINS_IN_SETTINGS = "Admins are set in the server settings";
+const STUDENTS_STAY = "Everyone with a BITS email is a student. Give them another role instead";
 
-export async function listMembers(roleId: string, search: string) {
+interface MemberFilter {
+  roleIds: string[]; // empty means people of every role
+  search: string;
+  page: number;
+}
+
+export async function listMembers({ roleIds, search, page }: MemberFilter) {
   // % and _ mean "anything" in a search, so mark typed ones as ordinary characters.
   const pattern = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
   const matches = and(
-    eq(users.roleId, roleId),
+    roleIds.length > 0 ? inArray(users.roleId, roleIds) : undefined,
     or(ilike(users.email, pattern), ilike(users.displayName, pattern)),
   );
-  const [members, [totals]] = await Promise.all([
-    db
-      .select({
-        id: users.id,
-        email: users.email,
-        displayName: users.displayName,
-        pictureUrl: users.pictureUrl,
-      })
-      .from(users)
-      .where(matches)
-      .orderBy(sql`lower(coalesce(${users.displayName}, ${users.email}))`, users.id)
-      .limit(PAGE_SIZE),
-    db.select({ total: count() }).from(users).where(matches),
-  ]);
-  return { members, total: totals?.total ?? 0 };
+  const [totals] = await db.select({ total: count() }).from(users).where(matches);
+  const total = totals?.total ?? 0;
+  const pages = Math.max(1, Math.ceil(total / MEMBERS_PER_PAGE));
+  // Removing people can make the last page disappear, so show the new last page instead.
+  const shown = Math.min(page, pages);
+
+  const members = await db
+    .select({
+      id: users.id,
+      email: users.email,
+      displayName: users.displayName,
+      pictureUrl: users.pictureUrl,
+      role: { id: roles.id, name: roles.name },
+    })
+    .from(users)
+    .innerJoin(roles, eq(roles.id, users.roleId))
+    .where(matches)
+    .orderBy(...roleOrder, sql`lower(coalesce(${users.displayName}, ${users.email}))`, users.id)
+    .limit(MEMBERS_PER_PAGE)
+    .offset((shown - 1) * MEMBERS_PER_PAGE);
+  return { members, total, page: shown, pages };
 }
 
 function whyRefused({ email, role }: Person): string | undefined {
   if (!z.email().safeParse(email).success) return "Not a valid email";
-  if (role.name === "admin" || env.ADMIN_EMAILS.includes(email)) return "Admins are set in the server settings";
+  if (role.name === "admin" || env.ADMIN_EMAILS.includes(email)) return ADMINS_IN_SETTINGS;
   if (role.name === "student" && !isBitsEmail(email)) return "Only BITS emails can be students";
   return undefined;
 }
@@ -113,22 +127,51 @@ export async function addMembers(role: Role, emails: string[]): Promise<AddMembe
   return addPeople([...unique].map((email) => ({ email, role })));
 }
 
+export async function changeRoles(role: Role, userIds: string[]): Promise<AddMemberResult[]> {
+  const people = await db.select({ email: users.email }).from(users).where(inArray(users.id, userIds));
+  return addPeople(people.map(({ email }) => ({ email, role })));
+}
+
 // BITS people go back to being students. Anyone else loses access, because only an
-// admin can let them in. Returns false if the person does not have this role.
-export async function removeMember(role: Role, userId: string): Promise<boolean> {
+// admin can let them in. People who are already gone are left out of the results.
+export async function removePeople(userIds: string[]): Promise<AddMemberResult[]> {
+  return db.transaction(async (tx) => {
+    const people = await tx
+      .select({ id: users.id, email: users.email, roleName: roles.name })
+      .from(users)
+      .innerJoin(roles, eq(roles.id, users.roleId))
+      .where(inArray(users.id, userIds))
+      .for("update", { of: users }); // nobody else can change these people until we finish
+
+    const toStudent: string[] = [];
+    const toDelete: string[] = [];
+    const results = people.map(({ id, email, roleName }): AddMemberResult => {
+      if (roleName === "admin" || env.ADMIN_EMAILS.includes(email.toLowerCase())) {
+        return { email, status: "failed", message: ADMINS_IN_SETTINGS };
+      }
+      if (roleName === "student") return { email, status: "failed", message: STUDENTS_STAY };
+      if (isBitsEmail(email)) {
+        toStudent.push(id);
+        return { email, status: "moved", message: `Moved from ${roleName} to student` };
+      }
+      toDelete.push(id);
+      return { email, status: "removed", message: "Removed" };
+    });
+
+    if (toDelete.length > 0) await tx.delete(users).where(inArray(users.id, toDelete));
+    if (toStudent.length > 0) {
+      const [student] = await tx.select({ id: roles.id }).from(roles).where(eq(roles.name, "student"));
+      if (!student) throw new Error('Role "student" is missing from the database');
+      await tx.update(users).set({ roleId: student.id }).where(inArray(users.id, toStudent));
+    }
+    return results;
+  });
+}
+
+export async function hasRole(role: Role, userId: string): Promise<boolean> {
   const [member] = await db
-    .select({ email: users.email })
+    .select({ id: users.id })
     .from(users)
     .where(and(eq(users.id, userId), eq(users.roleId, role.id)));
-  if (!member) return false;
-
-  const thisMember = and(eq(users.id, userId), eq(users.roleId, role.id));
-  if (!isBitsEmail(member.email)) {
-    await db.delete(users).where(thisMember);
-    return true;
-  }
-  const [student] = await db.select({ id: roles.id }).from(roles).where(eq(roles.name, "student"));
-  if (!student) throw new Error('Role "student" is missing from the database');
-  await db.update(users).set({ roleId: student.id }).where(thisMember);
-  return true;
+  return member !== undefined;
 }

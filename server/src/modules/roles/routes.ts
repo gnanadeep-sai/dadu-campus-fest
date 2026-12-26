@@ -1,9 +1,11 @@
 import {
   addMembersSchema,
   changePermissionSchema,
+  changeRolesSchema,
   importMembersSchema,
   isLocked,
   newRoleSchema,
+  selectedPeopleSchema,
 } from "@fest/shared";
 import { eq } from "drizzle-orm";
 import { type Response, Router } from "express";
@@ -12,7 +14,7 @@ import { db } from "../../db";
 import { dbErrorCode, STILL_IN_USE, UNIQUE_VIOLATION } from "../../db/errors";
 import { roles } from "../../db/schema";
 import { importMembers } from "./import";
-import { addMembers, listMembers, removeMember } from "./members";
+import { ADMINS_IN_SETTINGS, addMembers, changeRoles, hasRole, listMembers, removePeople } from "./members";
 import { findRole, listRoles } from "./roles";
 
 // app.ts already checks that the person may manage users before anything here runs.
@@ -22,6 +24,18 @@ const fail = (res: Response, status: number, error: string) => {
   res.status(status).json({ error });
 };
 const ROLE_GONE = "This role no longer exists";
+
+// Anything odd in the address falls back to a sensible value instead of an error.
+const listQuerySchema = z.object({
+  search: z.string().trim().max(100).catch(""),
+  page: z.coerce.number().int().min(1).max(100_000).catch(1),
+  // Several role ids separated by commas
+  roles: z
+    .string()
+    .transform((ids) => ids.split(","))
+    .pipe(z.array(z.uuid()).max(100))
+    .catch([]),
+});
 
 rolesRouter.get("/", async (_req, res) => {
   res.json(await listRoles());
@@ -83,8 +97,8 @@ rolesRouter.delete("/:id", async (req, res) => {
 rolesRouter.get("/:id/members", async (req, res) => {
   const role = await findRole(req.params.id);
   if (!role) return fail(res, 404, ROLE_GONE);
-  const search = z.string().trim().max(100).catch("").parse(req.query.search);
-  res.json(await listMembers(role.id, search));
+  const { search, page } = listQuerySchema.parse(req.query);
+  res.json(await listMembers({ roleIds: [role.id], search, page }));
 });
 
 rolesRouter.post("/:id/members", async (req, res) => {
@@ -92,20 +106,39 @@ rolesRouter.post("/:id/members", async (req, res) => {
   if (!body.success) return fail(res, 400, body.error.issues[0]?.message ?? "Invalid emails");
   const role = await findRole(req.params.id);
   if (!role) return fail(res, 404, ROLE_GONE);
-  if (role.name === "admin") return fail(res, 403, "Admins are set in the server settings");
+  if (role.name === "admin") return fail(res, 403, ADMINS_IN_SETTINGS);
   res.json(await addMembers(role, body.data.emails));
 });
 
 rolesRouter.delete("/:id/members/:userId", async (req, res) => {
   const role = await findRole(req.params.id);
   if (!role) return fail(res, 404, ROLE_GONE);
-  if (role.name === "admin") return fail(res, 403, "Admins are set in the server settings");
-  if (role.name === "student") {
-    return fail(res, 403, "Everyone with a BITS email is a student. Give them another role instead");
-  }
   const userId = z.uuid().safeParse(req.params.userId);
-  if (!userId.success || !(await removeMember(role, userId.data))) {
-    return fail(res, 404, "This person no longer has this role");
-  }
+  if (!userId.success || !(await hasRole(role, userId.data))) return fail(res, 404, "This person no longer has this role");
+  const [result] = await removePeople([userId.data]);
+  if (result?.status === "failed") return fail(res, 403, result.message);
   res.json(null);
+});
+
+// Everyone, whatever their role. app.ts guards this router in the same way.
+export const membersRouter = Router();
+
+membersRouter.get("/", async (req, res) => {
+  const { search, page, roles: roleIds } = listQuerySchema.parse(req.query);
+  res.json(await listMembers({ search, page, roleIds }));
+});
+
+membersRouter.post("/change-role", async (req, res) => {
+  const body = changeRolesSchema.safeParse(req.body);
+  if (!body.success) return fail(res, 400, body.error.issues[0]?.message ?? "Invalid selection");
+  const role = await findRole(body.data.roleId);
+  if (!role) return fail(res, 404, ROLE_GONE);
+  if (role.name === "admin") return fail(res, 403, ADMINS_IN_SETTINGS);
+  res.json(await changeRoles(role, body.data.userIds));
+});
+
+membersRouter.post("/remove", async (req, res) => {
+  const body = selectedPeopleSchema.safeParse(req.body);
+  if (!body.success) return fail(res, 400, body.error.issues[0]?.message ?? "Invalid selection");
+  res.json(await removePeople(body.data.userIds));
 });

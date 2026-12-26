@@ -33,13 +33,19 @@ export const memberSchema = z.object({
   // Empty until the person signs in for the first time.
   displayName: z.string().nullable(),
   pictureUrl: z.string().nullable(),
+  role: z.object({ id: z.uuid(), name: z.string() }),
 });
 export type Member = z.infer<typeof memberSchema>;
 
 export const memberListSchema = z.object({
-  members: z.array(memberSchema), // the first 50 matches
+  members: z.array(memberSchema), // one page of matches
+  page: z.number().int(), // 1 is the first page
+  pages: z.number().int(),
   total: z.number().int(), // how many match altogether
 });
+
+export type MemberList = z.infer<typeof memberListSchema>;
+export const MEMBERS_PER_PAGE = 50;
 
 // A limit on one request, so a wrong or endless list is refused straight away.
 export const MAX_PEOPLE = 1000;
@@ -53,10 +59,16 @@ export const addMembersSchema = z.object({
 // One result per email, so good emails go through even when others have mistakes.
 export const addMemberResultSchema = z.object({
   email: z.string(),
-  status: z.enum(["added", "moved", "unchanged", "failed"]),
+  status: z.enum(["added", "moved", "unchanged", "removed", "failed"]),
   message: z.string(),
 });
 export type AddMemberResult = z.infer<typeof addMemberResultSchema>;
+
+// For actions on everyone selected on the Members page.
+export const selectedPeopleSchema = z.object({
+  userIds: z.array(z.uuid()).min(1, "Select at least one person").max(MAX_PEOPLE, TOO_MANY_PEOPLE),
+});
+export const changeRolesSchema = selectedPeopleSchema.extend({ roleId: z.uuid() });
 
 export const importMembersSchema = z.object({
   csv: z.string().max(MAX_CSV_LENGTH, `This file is too large. ${TOO_MANY_PEOPLE}`),

@@ -1,8 +1,23 @@
 import { permissionsSchema, type Role } from "@fest/shared";
-import { asc, count, desc, eq } from "drizzle-orm";
+import { count, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../../db";
 import { roles, users } from "../../db/schema";
+
+// Roles in the order they are shown everywhere: admins first, students last,
+// and roles added by an admin in between, by name.
+export const roleOrder = [
+  sql`case ${roles.name}
+    when 'admin' then 1
+    when 'coordinator' then 2
+    when 'vendor' then 3
+    when 'club' then 4
+    when 'attendee' then 6
+    when 'student' then 7
+    else 5
+  end`,
+  sql`lower(${roles.name})`,
+];
 
 // LEFT JOIN keeps roles that nobody has, with a count of 0.
 const rolesWithCount = () =>
@@ -21,7 +36,7 @@ const toRole = ({ role, memberCount }: { role: typeof roles.$inferSelect; member
 });
 
 export async function listRoles(): Promise<Role[]> {
-  return (await rolesWithCount().orderBy(desc(roles.builtIn), asc(roles.name))).map(toRole);
+  return (await rolesWithCount().orderBy(...roleOrder)).map(toRole);
 }
 
 export async function findRole(id: unknown): Promise<Role | undefined> {

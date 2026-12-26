@@ -55,6 +55,7 @@ Learning matters as much as shipping. Keep replies calm and short, with one main
 - [x] Foundation: venue list from PostgreSQL to React
 - [x] Google login, sessions, users and roles tables, role given at login
 - [x] Roles page (Discord-style): permissions tab, members tab, create and delete roles, add people by typed emails or CSV
+- [x] Members page: everyone in role order, search, role filter, change role or remove several at once
 - [ ] Demo login, profile page
 - [ ] First deployment (needed early: phone cameras require HTTPS)
 - [ ] Booking

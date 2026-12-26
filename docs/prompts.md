@@ -760,6 +760,107 @@ make it 1000
 also, beside the cross, give a button to change the role to sum else
 ```
 
+**129.** 17:10
+```text
+add a members tab alongside roles tab which lists ppl in the order of roles and then ascending name wise. starting with admin, followed by coordinator, vendor, club, other roles if added, attendee, student. ability to filter list by members. option to remove the user and change their role. in fact multi-select users
+```
+
+**130.** 17:17
+```text
+give ability to filter multiple roles using a checkbox. yea fine u can paginate
+```
+
+**131.** 17:19
+```text
+nah make it in the style of excel filter
+```
+
+**132.** 17:19 (Sent while the AI was working)
+```text
+and also add the upload csv button to this page as well
+```
+
+**133.** 17:21
+```text
+let upload csv be like those fancy file upload pop up which lets ppl drop down or select from files
+```
+
+**134.** 17:26
+```text
+let the upload people button be in the same place in the roles page as it is in the members page. select all shd change to deselect all when all are selected. let that role in the members page not be in a drop down but instead have a filter symbol next to it. do not add a dropdown to every single user, instead add a change symbol next to their role which pops up a list of roles with a search box
+```
+
+**135.** 17:26 (Sent while the AI was working)
+```text
+replace the cross with delete symbol
+```
+
+**136.** 17:32 (With a screenshot of the selection bar)
+```text
+honestly add the role filter next to the name or email box. remove the name and role heading. make the design of the ss in line with other changes we have made
+```
+
+**137.** 17:40
+```text
+there is no need for clear selection cuz u can jus deselect the check
+```
+
+**138.** 17:43 (With a screenshot of the selection bar)
+```text
+put this on the right of the table? what do u think?
+```
+
+**139.** 17:44
+```text
+the font of select all seems inconsistent
+```
+
+**140.** 17:45
+```text
+make the top bar frozen and give separate scroll bar for the roles and permissions
+```
+
+**141.** 17:47
+```text
+u talked sum about pagination? what happened to that?
+```
+
+**142.** 17:48
+```text
+can u populate the db with fake data?
+```
+
+**143.** 17:49
+```text
+replace delete role with the trash can
+```
+
+**144.** 17:50
+```text
+add page navigation on top of the table also
+```
+
+**145.** 17:51
+```text
+wherever u are using browser alerts for confirmation, use our own confirmation pop ups
+```
+
+**146.** 17:54
+```text
+i dont fancy the members page right now. it feels inconsistent and like a patchwork and bad ux
+```
+
+**147.** 17:56
+```text
+Build this
+Rebuild Members like the drawing, and match Manage Members on Roles to it
+```
+
+**148.** 18:00 (With a screenshot of the Members page on a phone)
+```text
+make it in a single line
+```
+
 ## Side chat, 2026-12-25
 
 A side chat split off from the main session.

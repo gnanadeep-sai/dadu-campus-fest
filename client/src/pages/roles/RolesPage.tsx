@@ -1,15 +1,26 @@
 import type { Role } from "@fest/shared";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate, useParams } from "react-router";
+import { useConfirm } from "../../components/ConfirmDialog";
+import { DeleteIcon, LockIcon } from "../../components/icons";
+import { deleteButton } from "../../components/styles";
 import { useCreateRole, useDeleteRole, useRoles } from "../../lib/roles";
+import { ImportButton } from "./ImportDialog";
 import { MembersTab } from "./MembersTab";
 import { PermissionsTab } from "./PermissionsTab";
+import { RoleDot } from "./RoleDot";
 
 // The address says what is open: /roles/<role id>/members. So refresh and back work.
 // On a phone only one side fits: the list first, then the role you tap.
 export function RolesPage() {
   const { roleId, tab } = useParams();
   const roles = useRoles();
+  const page = useRef<HTMLDivElement>(null);
+
+  // On a phone the list and the role share one scroll bar, so start each role from the top.
+  useEffect(() => {
+    page.current?.closest("main")?.scrollTo(0, 0);
+  }, [roleId]);
 
   if (roles.isPending) return <p role="status">Loading roles…</p>;
   if (roles.isError) {
@@ -23,20 +34,26 @@ export function RolesPage() {
   const selected = roleId ? roles.data.find((role) => role.id === roleId) : roles.data[0];
 
   return (
-    <div className="gap-8 md:flex">
-      <aside className={`md:block md:w-56 md:shrink-0 ${roleId ? "hidden" : ""}`}>
-        <RoleList roles={roles.data} selectedId={selected?.id} />
-      </aside>
-      <section className={`min-w-0 flex-1 md:block ${roleId ? "" : "hidden"}`}>
-        <Link to="/roles" className="mb-4 inline-block text-sm text-indigo-700 md:hidden">
-          ← All roles
-        </Link>
-        {selected ? (
-          <RoleEditor key={selected.id} role={selected} tab={tab === "members" ? "members" : "permissions"} />
-        ) : (
-          <p>This role no longer exists.</p>
-        )}
-      </section>
+    <div ref={page} data-own-scroll className="flex flex-col md:h-full">
+      <div className={`mb-6 shrink-0 items-center justify-between gap-4 md:flex ${roleId ? "hidden" : "flex"}`}>
+        <h1 className="text-xl font-semibold">Roles</h1>
+        <ImportButton />
+      </div>
+      <div className="gap-8 md:flex md:min-h-0 md:flex-1">
+        <aside className={`md:flex md:w-56 md:shrink-0 md:flex-col ${roleId ? "hidden" : ""}`}>
+          <RoleList roles={roles.data} selectedId={selected?.id} />
+        </aside>
+        <section className={`min-w-0 flex-1 md:flex md:flex-col ${roleId ? "" : "hidden"}`}>
+          <Link to="/roles" className="mb-4 inline-block text-sm text-indigo-700 md:hidden">
+            ← All roles
+          </Link>
+          {selected ? (
+            <RoleEditor key={selected.id} role={selected} tab={tab === "members" ? "members" : "permissions"} />
+          ) : (
+            <p>This role no longer exists.</p>
+          )}
+        </section>
+      </div>
     </div>
   );
 }
@@ -47,7 +64,7 @@ function RoleList({ roles, selectedId }: { roles: Role[]; selectedId: string | u
   return (
     <>
       <div className="mb-3 flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Roles</h1>
+        <h2 className="font-medium">All roles</h2>
         <button
           type="button"
           aria-label="Add a role"
@@ -59,8 +76,8 @@ function RoleList({ roles, selectedId }: { roles: Role[]; selectedId: string | u
         </button>
       </div>
       {adding && <NewRoleForm onDone={() => setAdding(false)} />}
-      <ul className="space-y-1">
-        {roles.map((role, index) => (
+      <ul className={`space-y-1 ${scrollArea}`}>
+        {roles.map((role) => (
           <li key={role.id}>
             <Link
               to={`/roles/${role.id}`}
@@ -69,7 +86,7 @@ function RoleList({ roles, selectedId }: { roles: Role[]; selectedId: string | u
                 role.id === selectedId ? "md:bg-slate-200 md:font-medium" : ""
               }`}
             >
-              <span aria-hidden="true" className={`size-3 shrink-0 rounded-full ${colours[index % colours.length]}`} />
+              <RoleDot roleId={role.id} />
               <span className="truncate">{role.name}</span>
               {role.name === "admin" && <LockIcon />}
               <span className="ml-auto text-sm text-slate-500">{role.memberCount}</span>
@@ -77,25 +94,13 @@ function RoleList({ roles, selectedId }: { roles: Role[]; selectedId: string | u
           </li>
         ))}
       </ul>
-      <Link
-        to="/roles/import"
-        className="mt-4 block rounded-md border border-slate-300 bg-white px-3 py-2 text-center text-sm font-medium hover:bg-slate-100"
-      >
-        Upload people (CSV)
-      </Link>
     </>
   );
 }
 
-const colours = ["bg-rose-500", "bg-amber-500", "bg-emerald-500", "bg-sky-500", "bg-violet-500", "bg-pink-500"];
-
-function LockIcon() {
-  return (
-    <svg viewBox="0 0 16 16" role="img" aria-label="Cannot be edited" className="size-3.5 shrink-0 fill-slate-500">
-      <path d="M8 1a3.5 3.5 0 0 0-3.5 3.5V7H4a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1h-.5V4.500A3.500 3.500 0 0 0 8 1Zm2 6H6V4.500a2 2 0 1 1 4 0V7Z" />
-    </svg>
-  );
-}
+// Scrolls on its own beside the other column. The small padding keeps focus outlines and
+// the scroll bar from touching the contents.
+const scrollArea = "relative md:-ml-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:py-1 md:pr-3 md:pl-1";
 
 function NewRoleForm({ onDone }: { onDone: () => void }) {
   const [name, setName] = useState("");
@@ -145,6 +150,7 @@ function NewRoleForm({ onDone }: { onDone: () => void }) {
 }
 
 function RoleEditor({ role, tab }: { role: Role; tab: "permissions" | "members" }) {
+  const confirm = useConfirm();
   const remove = useDeleteRole(role.id);
   const navigate = useNavigate();
 
@@ -155,20 +161,22 @@ function RoleEditor({ role, tab }: { role: Role; tab: "permissions" | "members" 
 
   return (
     <>
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex min-h-9 items-center justify-between gap-4">
         <h2 className="truncate text-xl font-semibold">Edit role: {role.name}</h2>
         {!role.builtIn && (
           <button
             type="button"
+            aria-label={`Delete role ${role.name}`}
+            title="Delete role"
             disabled={remove.isPending}
-            onClick={() => {
-              if (window.confirm(`Delete the role "${role.name}"?`)) {
+            onClick={async () => {
+              if (await confirm({ title: `Delete the role "${role.name}"?`, action: "Delete", danger: true })) {
                 remove.mutate(undefined, { onSuccess: () => navigate("/roles") });
               }
             }}
-            className="shrink-0 text-sm text-red-700 hover:underline disabled:opacity-50"
+            className={deleteButton}
           >
-            Delete role
+            <DeleteIcon />
           </button>
         )}
       </div>
@@ -185,7 +193,9 @@ function RoleEditor({ role, tab }: { role: Role; tab: "permissions" | "members" 
           Manage Members ({role.memberCount})
         </NavLink>
       </nav>
-      {tab === "members" ? <MembersTab role={role} /> : <PermissionsTab role={role} />}
+      <div key={tab} className={scrollArea}>
+        {tab === "members" ? <MembersTab role={role} /> : <PermissionsTab role={role} />}
+      </div>
     </>
   );
 }

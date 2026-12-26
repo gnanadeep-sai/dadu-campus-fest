@@ -78,6 +78,9 @@ Admins may create more roles. PostgreSQL refuses the last two rows for every rol
 - Each email gets its own result, so valid ones are added even when others have mistakes.
 - A person has one role, so adding someone who already has another role moves them.
 - Removing a BITS person makes them a student again. Removing anyone else deletes their account, because only an admin can let them in. Revisit this before bookings and wallets exist: those records must not disappear with the person.
+- The Members page lists everyone: admin, coordinator, vendor, club, added roles, attendee, student, then by name. PostgreSQL does the ordering and returns 50 people per page.
+- Manage Members on the Roles page uses the same list component (`MemberList`), so both look and page the same way.
+- Actions on several people follow the same rules as for one person, and report anyone who was not changed.
 - Lists are saved in bulk inside one transaction, so 1000 people need a handful of queries and a failure halfway saves nobody.
 - CSV upload (`mail,role`, up to 1000 people) follows the same rules, and reports bad lines by line number. If an email is listed with two different roles, neither line is used.
 - Admins cannot be added or removed on the page. Students cannot be removed, only moved.

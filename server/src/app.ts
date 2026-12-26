@@ -5,7 +5,7 @@ import { db } from "./db";
 import { loadUser, requireLogin, requirePermission } from "./middleware/auth";
 import { errorHandler, notFound } from "./middleware/errors";
 import { authRouter } from "./modules/auth/routes";
-import { rolesRouter } from "./modules/roles/routes";
+import { membersRouter, rolesRouter } from "./modules/roles/routes";
 import { venuesRouter } from "./modules/venues/routes";
 
 export const app = express();
@@ -23,6 +23,7 @@ app.use(loadUser);
 
 app.use("/api/auth", authRouter);
 app.use("/api/roles", requirePermission("canManageUsers"), rolesRouter);
+app.use("/api/members", requirePermission("canManageUsers"), membersRouter);
 app.use("/api/venues", requireLogin, venuesRouter);
 
 // Order matters: these run only if nothing above handled the request.

@@ -53,12 +53,35 @@ export function useDeleteRole(roleId: string) {
   });
 }
 
-export function useMembers(roleId: string, search: string) {
+export function useMembers(roleId: string, search: string, page: number) {
   return useQuery({
-    queryKey: ["roles", roleId, "members", search],
+    queryKey: ["roles", roleId, "members", search, page],
     queryFn: () =>
-      apiGet(`/roles/${roleId}/members?search=${encodeURIComponent(search)}`, memberListSchema),
+      apiGet(`/roles/${roleId}/members?${new URLSearchParams({ search, page: String(page) })}`, memberListSchema),
     placeholderData: keepPreviousData, // keep showing the old list while a search loads
+  });
+}
+
+export function useAllMembers(filter: { search: string; roleIds: string[]; page: number }) {
+  return useQuery({
+    queryKey: ["roles", "everyone", filter],
+    queryFn: () => {
+      const query = new URLSearchParams({ search: filter.search, page: String(filter.page) });
+      if (filter.roleIds.length > 0) query.set("roles", filter.roleIds.join(","));
+      return apiGet(`/members?${query}`, memberListSchema);
+    },
+    placeholderData: keepPreviousData,
+  });
+}
+
+// What to do with the selected people: give them a role, or remove them.
+export type MemberAction = { userIds: string[]; roleId: string } | { userIds: string[]; roleId?: never };
+
+export function useMemberAction() {
+  return useMutation({
+    mutationFn: (action: MemberAction) =>
+      apiPost(action.roleId ? "/members/change-role" : "/members/remove", action, z.array(addMemberResultSchema)),
+    onSuccess: useRefreshRoles(),
   });
 }
 

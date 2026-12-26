@@ -131,5 +131,33 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **Tested by the AI:** a 1000-person upload as an automated test; changing roles in the browser on desktop and phone sizes.
 - **Developer review:** pending.
 
+### 2026-12-26: Members page
+- **Prompt:** "add a members tab alongside roles tab which lists ppl in the order of roles and then ascending name wise..." (full text in the prompt log).
+- **AI produced:** the page, the list with search, role filter and pages, and bulk change-role and remove. The developer then asked for the role filter to allow several roles, using checkboxes, and then to look like Excel's column filter, and for the CSV upload button here too. The upload page then became a drag-and-drop popup at the developer's request, and the per-person dropdowns became a change symbol that opens a searchable list of roles.
+- **AI choices to review:** 50 people per page; the selection is kept when the page or filter changes; the Roles page now uses the same role order.
+- **Tested by the AI:** 8 new automated tests (52 in total); order, filters, selection across pages and bulk actions in the browser, plus the phone layout.
+- **Developer review:** pending.
+
+### 2026-12-26: Frozen top bar, separate scrolling and made-up people
+- **Prompts:** "make the top bar frozen and give separate scroll bar for the roles and permissions" and "can u populate the db with fake data?"
+- **AI produced:** the page layout in which only the content scrolls, and 147 made-up people in the seed script.
+- **AI choices to review:** on phones the Roles page has one scroll bar, because only one side shows at a time; made-up people use example.com addresses, which nobody can sign in with.
+- **Tested by the AI:** scrolling and switching roles in the browser on desktop and phone sizes. This caught a crash when switching roles, which the AI had just introduced and then fixed.
+- **Developer review:** pending.
+
+### 2026-12-26: Our own confirmation popups
+- **Prompt:** "wherever u are using browser alerts for confirmation, use our own confirmation pop ups"
+- **AI produced:** one shared popup (`ConfirmDialog.tsx`), used for removing people, changing several people's role and deleting a role.
+- **AI choices to review:** Cancel has the focus, so pressing Enter by accident does nothing.
+- **Tested by the AI:** each popup, confirming and cancelling, in the browser on desktop and phone sizes.
+- **Developer review:** pending.
+
+### 2026-12-26: Members page redesign
+- **Prompt:** "i dont fancy the members page right now. it feels inconsistent and like a patchwork and bad ux"
+- **AI produced:** a drawing of a new layout, which the developer approved before any code changed. Then one shared list (`MemberList.tsx`) for the Members page and Manage Members: one box, one toolbar, coloured role buttons and page arrows.
+- **AI choices to review:** clicking the role changes it, replacing the change symbol; the bin shows only on the row being pointed at, except on touch screens; search is hidden while people are ticked.
+- **Tested by the AI:** all 52 automated tests; pages, selection, role changes, filter and popups in the browser on desktop and phone sizes.
+- **Developer review:** pending.
+
 ## Chat links
 To be added by the developer.
