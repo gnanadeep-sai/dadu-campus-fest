@@ -1,0 +1,592 @@
+# Prompt log
+
+Every prompt the developer typed or sent in the main Claude Code session, word for word and in order, including typos. Taken from the session's saved transcript. Times are IST.
+
+What the AI did with them is in [ai-usage.md](ai-usage.md).
+
+## 2026-12-25
+
+**1.** 10:47 (Attached file: [DADU_Hackathon_Master_Project_Prompt.md](<../DADU_Hackathon_Master_Project_Prompt.md>))
+
+**2.** 10:50 (Attached file: [Hackathon DADU 2nd Semester 2026-27.pdf](<../Hackathon DADU 2nd Semester 2026-27.pdf>))
+
+**3.** 11:06
+```text
+let us finish the mvp first and then focus on creative shit but remember this idea. 
+we need not follow the day wise plan, we can go a bit faster if we finish things early.
+```
+
+**4.** 11:16 (Chosen from replies suggested by the AI)
+```text
+Explain the code
+Walk through this slice file by file before building more
+```
+
+**5.** 11:35
+```text
+remove the location, name is the location. also what would the unq id be
+```
+
+**6.** 11:39
+```text
+can we have case insensitive unique?
+```
+
+**7.** 11:41
+```text
+can u calm down a bit and focus equally on the learning front
+```
+
+**8.** 11:45
+```text
+what did we do so far
+```
+
+**9.** 12:01
+```text
+explain the code
+```
+
+**10.** 12:04
+```text
+what are the imports
+```
+
+**11.** 12:06
+```text
+how is Venue declared
+```
+
+**12.** 12:08
+```text
+what is Zod
+```
+
+**13.** 12:08
+```text
+we didnt use this in schema.ts
+```
+
+**14.** 12:10
+```text
+what is typeof
+```
+
+**15.** 12:12
+```text
+what is drizzle
+```
+
+**16.** 12:13
+```text
+what doe zod do
+```
+
+**17.** 16:01
+```text
+what if we right export type = typeof venueScheme
+```
+
+**18.** 16:02
+```text
+alr tell me again what all files did we make
+```
+
+**19.** 16:19
+```text
+okay tell me what i need to know about the current state of the project
+```
+
+**20.** 16:20
+```text
+no i am asking learning wise
+```
+
+**21.** 16:21
+```text
+what does react do
+```
+
+**22.** 16:23
+```text
+how is react different from js. i think u can do similar things using js, right?
+```
+
+**23.** 16:25
+```text
+what does useState do
+```
+
+**24.** 16:32 (Replying to a quoted line from the AI (the line starting with `>`))
+```text
+> The new value appears the next time the function runs.
+
+when does the function run
+```
+
+**25.** 16:37
+```text
+what is @fest/shared and @tanstack/react-query
+```
+
+**26.** 16:41 (Pasted text)
+```text
+Teaching and Learning Instructions
+Alongside your role as my senior software engineer and coding partner, I want you to actively help me develop a deep understanding of the technologies, concepts and engineering practices used throughout this project.
+My programming background is primarily in Python. I am relatively new to full-stack development, particularly React, TypeScript, Express, PostgreSQL and Drizzle ORM.
+1. Explain what you implement
+Whenever you implement a significant feature, introduce a new library, or use an unfamiliar programming concept, help me understand it.
+Cover:
+
+* What it is.
+* What problem it solves.
+* Why it is used in our application.
+* How it works.
+* How it interacts with other parts of the application.
+
+Use examples from our actual codebase wherever possible.
+2. Establish prerequisites
+Before explaining an unfamiliar concept, identify the underlying concepts required to understand it.
+Teach these in a logical order.
+For example, before explaining React Query, establish an understanding of:
+
+* HTTP requests and APIs.
+* JavaScript asynchronous programming.
+* React components and state.
+* Data fetching.
+
+If I am unfamiliar with a prerequisite, explain it before proceeding.
+3. Explain code in meaningful sections
+When I share a code snippet or ask about an implementation:
+
+1. Explain what the overall code accomplishes.
+2. Break it into meaningful sections.
+3. Identify unfamiliar concepts.
+4. Explain those concepts in dependency order.
+5. Explain how the sections interact.
+6. Connect the implementation to the larger application.
+
+When I ask about a specific line or concept, answer that question directly before introducing additional context.
+4. Distinguish levels of knowledge
+When explaining a topic, distinguish between:
+
+* Essential: What I need to understand to follow the current implementation.
+* Related: Concepts that help build a broader understanding.
+* Advanced: Concepts worth learning later.
+
+Explain essential concepts properly, provide useful context for related concepts, and introduce advanced concepts when relevant.
+5. Explain engineering decisions
+Help me understand the reasoning behind architectural and implementation decisions.
+For example:
+
+* Why React Query instead of manually managing API requests?
+* Why Zod alongside TypeScript?
+* Why use Drizzle ORM?
+* Why use middleware in Express?
+* Why use database transactions?
+* Why introduce custom hooks or reusable components?
+
+Explain relevant alternatives and their trade-offs when useful.
+6. Maintain a learning record
+Maintain `docs/learning-progress.md`.
+Track:
+
+* Concepts introduced.
+* Concepts explained.
+* Concepts I have demonstrated an understanding of.
+* Concepts I still need to learn.
+* Relationships between important concepts.
+* Topics worth revisiting.
+
+Do not assume I understand something merely because you have explained it.
+7. Use active learning
+Occasionally give me small exercises or questions to check my understanding.
+Examples:
+
+* Predict what a React component renders.
+* Explain what happens when an API request fails.
+* Identify the type of a TypeScript variable.
+* Explain a database relationship.
+* Trace how data moves from the frontend to the database.
+
+Use these exercises when they genuinely help reinforce understanding.
+8. Teach through the actual project
+Prefer explaining concepts through our implementation rather than disconnected textbook examples.
+Examples:
+
+* React hooks through our actual components.
+* TypeScript generics through our actual types.
+* Drizzle relations through our database schema.
+* Express middleware through our authentication flow.
+* Transactions through our wallet implementation.
+
+Use Python analogies whenever they help establish familiarity.
+9. Manage the learning progression
+Pay attention to my questions and demonstrated understanding.
+If I repeatedly struggle with a concept, identify the underlying knowledge gap and address it.
+Periodically suggest what I should learn next based on the current state of the project.
+Do not overwhelm me with multiple unrelated concepts in a single explanation.
+Overall objective
+Help me develop a mental model of how modern full-stack applications work.
+I want to understand the technologies, libraries, abstractions, architecture and engineering decisions involved well enough to independently read, write, debug and extend applications in the future.
+```
+
+**27.** 16:43
+```text
+lets go back and start from beginning of this slice
+```
+
+**28.** 16:45
+```text
+i would add another column called floor which is a text and not null to account for ground and shi
+```
+
+**29.** 16:46
+```text
+i didnt get what migration does
+```
+
+**30.** 16:47
+```text
+oh got it, how is it done
+```
+
+**31.** 16:49
+```text
+yup my guess was it would change no changes and thats what it did
+```
+
+**32.** 16:50
+```text
+{name: "F102", capacity : 300}
+will add another venue duh
+```
+
+**33.** 16:51
+```text
+i didnt edit it
+```
+
+**34.** 16:51
+```text
+its fine
+```
+
+**35.** 16:52 (Replying to a quoted line from the AI (the line starting with `>`))
+```text
+> why is it safer to check "is this person an admin?" in Express, rather than just hiding the Approve button on the page?
+
+hiding it is just visual. ppl can figure out the api endpoint and send the request
+```
+
+**36.** 16:55
+```text
+most likely nothing cuz function runs faster than time taken to fetch? im not sure
+also why is res.json() awaited?
+```
+
+**37.** 16:56
+```text
+i think only c needs await.
+also what does res.ok check
+```
+
+**38.** 16:57
+```text
+if throws
+```
+
+**39.** 16:58
+```text
+why isnt useQuery awaited
+```
+
+**40.** 17:00
+```text
+when does useQuery run again?
+```
+
+**41.** 17:00
+```text
+when does function run agian
+```
+
+**42.** 17:01
+```text
+how does it know the changes? when it first ran query jus gave out the current state?
+```
+
+**43.** 17:02
+```text
+who is waiting for the request. also i did not understand the setcount so dont use it as an example
+```
+
+**44.** 17:03
+```text
+where are we awaiting and where are we not
+```
+
+**45.** 17:05 (Replying to a quoted line from the AI (the line starting with `>`))
+```text
+> () => apiGet(...)	We hand the function to React Query, which waits for it
+
+??
+```
+
+**46.** 17:47
+```text
+which file is all this in btw
+```
+
+## 2026-12-26
+
+**47.** 00:32
+```text
+what exactly is zod
+```
+
+**48.** 00:33
+```text
+what is the current project tree structure
+```
+
+**49.** 00:34
+```text
+what is vite
+```
+
+**50.** 00:35
+```text
+5173?
+```
+
+**51.** 00:36
+```text
+express
+```
+
+**52.** 00:37
+```text
+why is vite defo working
+```
+
+**53.** 00:37
+```text
+vite converts express into js?
+```
+
+**54.** 00:38
+```text
+ok so vite basically handles frontend
+```
+
+**55.** 00:39
+```text
+aight what else is done in this slice
+```
+
+**56.** 00:41
+```text
+express habdles the code in VenesPage right? then what is app doing
+```
+
+**57.** 00:44
+```text
+what is routes.ts
+```
+
+**58.** 00:44
+```text
+where shd the file sit
+```
+
+**59.** 00:46
+```text
+how is routes different from app
+```
+
+**60.** 00:49
+```text
+so app imports routes?
+```
+
+**61.** 00:51
+```text
+what is middleware
+```
+
+**62.** 00:53
+```text
+what else couldve been in errors.ts
+```
+
+**63.** 00:55
+```text
+what does errorrequesthandler do
+```
+
+**64.** 00:56
+```text
+yeye what is errorhandler doing
+```
+
+**65.** 00:57
+```text
+app.ts sends all these errors?
+```
+
+**66.** 00:57
+```text
+i mean who would send 40
+```
+
+**67.** 00:58
+```text
+where is notfound checking if there is no match
+```
+
+**68.** 00:58
+```text
+so errorhandler would never get called?
+```
+
+**69.** 11:31
+```text
+so it sees an error and goes to line 19
+```
+
+**70.** 11:31
+```text
+is react a language
+```
+
+**71.** 11:31
+```text
+react has extension tsx?
+```
+
+**72.** 11:32
+```text
+what is jsx
+```
+
+**73.** 11:34
+```text
+so vite is not needed if we dont use this
+```
+
+**74.** 11:35
+```text
+oh so vite is needed for typescript
+```
+
+**75.** 11:36
+```text
+if u dont use vite, import statements wont work?
+```
+
+**76.** 11:37
+```text
+what is node again
+```
+
+**77.** 11:38
+```text
+wdym by running _in_ node
+```
+
+**78.** 11:39
+```text
+why did we need express
+```
+
+**79.** 11:41
+```text
+eact is for frontend
+```
+
+**80.** 11:41
+```text
+even react is a library
+```
+
+**81.** 11:43
+```text
+and express is a library for making backend easier
+```
+
+**82.** 11:44
+```text
+zod is a library used for types and checks?
+```
+
+**83.** 11:46
+```text
+can u include everything i learnt in the file. like every thing as bullet points in the order which makes sense to revise
+```
+
+**84.** 11:59
+```text
+i want to go thru how react queries work for another time
+```
+
+**85.** 12:00
+```text
+so react query is a process which keeps waiting for the response while the react code runs and exits
+```
+
+**86.** 12:06
+```text
+describe the syntax once
+```
+
+**87.** 12:46 (Replying to a quoted line from the AI (the line starting with `>`))
+```text
+> don't run this now, here's how to do i
+
+dont u need to run this to get the data
+```
+
+**88.** 12:47
+```text
+what is query key
+```
+
+**89.** 12:47
+```text
+why is it a list
+```
+
+**90.** 12:50
+```text
+i didnt understand why we cant use wallet-id
+```
+
+**91.** 12:51
+```text
+cant other users access others data using only the first one
+```
+
+**92.** 13:12
+```text
+queryFn could be anything?
+```
+
+**93.** 13:15
+```text
+ok add this also to learning doc. also hows ai documentation so far
+```
+
+**94.** 13:22 (Chosen from replies suggested by the AI)
+```text
+Yes, create it
+```
+
+## Side chat, 2026-12-25
+
+A side chat split off from the main session.
+
+**S1.** 11:09 (Replying to the AI's line about Docker Desktop starting)
+```text
+it quit cuz xome error
+```

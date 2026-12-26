@@ -1,0 +1,17 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: fest
+      POSTGRES_PASSWORD: fest_local_only
+      POSTGRES_DB: fest
+    ports:
+      - "127.0.0.1:5432:5432" # reachable from this computer only
+    volumes:
+      - fest-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fest"]
+      interval: 2s
+      retries: 20
+volumes:
+  fest-data:

@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1798177327674,
+      "tag": "0000_venues",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798178777582,
+      "tag": "0001_drop_venue_location",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798179005719,
+      "tag": "0002_venue_name_case_insensitive",
+      "breakpoints": true
+    }
+  ]
+}

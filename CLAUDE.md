@@ -1,0 +1,59 @@
+# Campus Fest platform
+
+Solo entry for the DADU Hackathon ("One Platform to Run a Campus Fest"). Deadline: 31 Dec 2026.
+Working rules: `DADU_Hackathon_Master_Project_Prompt.md`. Official rules: `Hackathon DADU 2nd Semester 2026-27.pdf`.
+The developer knows Python and is learning this stack: teach as you build, one complete feature at a time.
+
+Judging: baseline 25%, technical quality 25%, creativity 20%, UX 15%, deployability 10%, docs 5%.
+
+## Stack
+React + Vite + Tailwind + TanStack Query, Express 5, PostgreSQL 17, Drizzle ORM/Kit, Zod, strict TypeScript.
+Do not swap in Next.js, Prisma or MongoDB.
+
+## Structure
+- `shared/` Zod schemas for the API contract; types are inferred from them
+- `server/src/modules/<feature>/` everything for one feature; `db/` schema and seed; `middleware/`
+- `server/drizzle/` generated migrations (never edit one that has been applied)
+- `client/src/pages/`, `client/src/lib/`
+- `docs/` architecture, AI-usage log and learning progress
+
+## Commands
+`npm run db:up`, `npm run dev`, `npm run typecheck`, `npm run build`
+After changing `server/src/db/schema.ts`: `npm run db:generate`, read the SQL, then `npm run db:migrate`. Seed: `npm run db:seed`.
+
+## Conventions
+- No `any`; prefer inferred types. Validate all input with Zod on the server.
+- Authorization is enforced on the server; frontend checks are only for display.
+- Money is integer paise. Times are `timestamptz`, shown in IST.
+- Integrity rules live in PostgreSQL (constraints, conditional updates), not only in code.
+- Seed data is fictional: the rules forbid real personal data.
+- Log significant AI-assisted work in `docs/ai-usage.md`. Keep `docs/prompts.md` current by adding new prompts word for word from the session transcript; leave out private details.
+
+## Teaching
+Learning matters as much as shipping. Keep replies calm and short, with one main idea at a time.
+- Answer the exact question first, then add context.
+- Teach prerequisites first, in dependency order. If the same thing is asked again, look for the missing prerequisite.
+- For a significant feature, library or concept: what it is, the problem it solves, why we use it, how it works, how it connects to the rest.
+- Explain code in meaningful sections, using our own files and Python comparisons.
+- Separate essential, related and advanced knowledge. Explain alternatives and trade-offs behind decisions.
+- Let the developer write or predict small parts, then review them. Use exercises when they help, not in every reply.
+- Keep `docs/learning-progress.md` current. Never mark something understood only because it was explained.
+
+## Status
+- [x] Foundation: venue list from PostgreSQL to React
+- [ ] Full schema, sessions, login, roles
+- [ ] First deployment (needed early: phone cameras require HTTPS)
+- [ ] Booking
+- [ ] Wallet, coupons, QR
+- [ ] Events, guests, passes, check-in
+- [ ] Admin dashboard
+- [ ] Security review, small load test, one-page security note, pitch
+
+## After the MVP (do not build earlier)
+1. **Fest Pulse** (main creative feature): live page of what's on now/next and how full each event is, from check-ins vs capacity, suggesting less crowded alternatives. Shows people admitted, not currently inside.
+2. **Smart slot suggestions**: nearest free times and other suitable venues when a booking clashes.
+3. **Decision timeline**: who approved or rejected a request, when and why.
+
+## Known issues
+- `npm audit` reports 4 moderate warnings from drizzle-kit's old esbuild dependency. Development-only; the suggested fix is a breaking downgrade.
+- Locally the API port is `API_PORT`, because preview tools set `PORT` for the Vite page. Hosts set `PORT`.

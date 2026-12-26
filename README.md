@@ -1,0 +1,30 @@
+# Campus Fest
+
+One platform for running a multi-day campus fest. Built for the DADU Hackathon, 2nd Semester 2026-27.
+
+**Status:** in development. The venue list works; login, booking, wallet, guests and dashboard are next.
+
+## Run it locally
+
+You need Node.js 26 and Docker Desktop (running).
+
+```sh
+npm install
+cp .env.example .env
+npm run db:up
+npm run db:migrate
+npm run db:seed
+npm run dev
+```
+
+Open http://localhost:5173.
+
+## Documents
+
+- [Architecture](docs/architecture.md)
+- [AI usage disclosure](docs/ai-usage.md)
+
+## AI disclosure
+
+This project is built with Claude Code. The workflow and review steps are in [docs/ai-usage.md](docs/ai-usage.md), and every prompt is in [docs/prompts.md](docs/prompts.md).
+Chat links: to be added.
