@@ -32,6 +32,11 @@ export function TopBar({ user }: { user: CurrentUser | null | undefined }) {
 function Navigation({ user }: { user: CurrentUser }) {
   const links = [
     { to: "/", label: "Venues", show: true },
+    {
+      to: "/bookings",
+      label: "Bookings",
+      show: user.permissions.canRequestRooms || user.permissions.canApproveBookings,
+    },
     { to: "/roles", label: "Roles", show: user.permissions.canManageUsers },
     { to: "/members", label: "Members", show: user.permissions.canManageUsers },
   ];

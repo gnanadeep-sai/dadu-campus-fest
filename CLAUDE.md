@@ -47,11 +47,11 @@ Learning matters as much as shipping. Keep replies calm and short, with one main
 
 ## Access decisions (details in `docs/architecture.md`)
 - Google login only, no passwords. One role per person, from the `roles` table. Built-in: student, attendee, club, vendor, admin. Also added: coordinator (approves bookings). Admins can create more.
-- When building booking: nobody may approve or reject their own request.
+- Nobody may approve or reject their own booking request.
 - Admin emails come from `.env`. Admins add other users by typing emails or by CSV (`mail,role`); Excel files and detailed upload error handling come later.
 - Admins can edit role permissions, within limits fixed in code.
 - `req.user` holds the logged-in person and permissions. Check permissions, never role names.
-- Demo data uses made-up emails, which cannot log in with Google, so a demo login is needed (proposed, not yet agreed).
+- Demo login: buttons on the login page for `demo.<role>@example.com` accounts. The demo admin sees and changes only `@example.com` people (`madeUpOnly` in `modules/roles/members.ts`).
 
 ## Status
 - [x] Foundation: venue list from PostgreSQL to React
@@ -59,14 +59,14 @@ Learning matters as much as shipping. Keep replies calm and short, with one main
 - [x] Roles page (Discord-style): permissions tab, members tab, create and delete roles, add people by typed emails or CSV
 - [x] Members page: everyone in role order, search, role filter, change role or remove several at once
 - [x] Profile page, barebones: edit display name (picture and more details later)
-- [ ] Demo login
-- [ ] First deployment (needed early: phone cameras require HTTPS)
-- [ ] Booking
+- [x] Demo login: one shared made-up account per role, switched on by `DEMO_LOGIN=on`
+- [x] Booking: request, approve or reject with a reason, cancel, no-overlap rule in PostgreSQL, one scrollable timeline of all venues, booking hours set by an admin (`fest_settings`), rooms blocked by an admin (status `blocked`)
 - [ ] Wallet, coupons, QR
 - [ ] Events, guests, passes, check-in
 - [ ] Admin dashboard
 - [ ] UI/UX polish, after the creative features: consistent look, phone layout, clear loading/error/empty messages, accessibility, first-time user walkthrough
 - [ ] Security review, small load test, one-page security note, pitch
+- [ ] Deployment on Vercel + Render, at the very end (their decision, 2026-12-26). Settings are written and tested locally; steps in `docs/deployment.md`. Until then, test QR scanning with the laptop camera on localhost
 
 ## After the MVP (do not build earlier)
 1. **Fest Pulse** (main creative feature): live page of what's on now/next and how full each event is, from check-ins vs capacity, suggesting less crowded alternatives. Shows people admitted, not currently inside.
@@ -74,5 +74,7 @@ Learning matters as much as shipping. Keep replies calm and short, with one main
 3. **Decision timeline**: who approved or rejected a request, when and why.
 
 ## Known issues
+- With demo login on, the demo admin and coordinator can decide, cancel and block real people's bookings, and change the booking hours. Decide before going online.
+- `bookings_no_overlap` exists only in the migrations (`0010`, changed in `0012`), not in `schema.ts`: Drizzle cannot describe it.
 - `npm audit` reports 4 moderate warnings from drizzle-kit's old esbuild dependency. Development-only; the suggested fix is a breaking downgrade.
 - Locally the API port is `API_PORT`, because preview tools set `PORT` for the Vite page. Hosts set `PORT`.

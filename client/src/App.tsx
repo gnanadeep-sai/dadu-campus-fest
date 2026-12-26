@@ -2,11 +2,12 @@ import type { CurrentUser } from "@fest/shared";
 import { Route, Routes, useLocation } from "react-router";
 import { TopBar } from "./components/TopBar";
 import { useCurrentUser } from "./lib/auth";
+import { BookingsPage } from "./pages/bookings/BookingsPage";
 import { LoginPage } from "./pages/LoginPage";
 import { MembersPage } from "./pages/members/MembersPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { RolesPage } from "./pages/roles/RolesPage";
-import { VenuesPage } from "./pages/VenuesPage";
+import { VenuesPage } from "./pages/venues/VenuesPage";
 
 export function App() {
   const me = useCurrentUser();
@@ -40,7 +41,10 @@ export function App() {
 function Pages({ user }: { user: CurrentUser }) {
   return (
     <Routes>
-      <Route path="/" element={<VenuesPage />} />
+      <Route path="/" element={<VenuesPage user={user} />} />
+      {(user.permissions.canRequestRooms || user.permissions.canApproveBookings) && (
+        <Route path="/bookings/:tab?" element={<BookingsPage user={user} />} />
+      )}
       <Route path="/profile" element={<ProfilePage user={user} />} />
       {user.permissions.canManageUsers && <Route path="/members" element={<MembersPage />} />}
       {user.permissions.canManageUsers && <Route path="/roles/:roleId?/:tab?" element={<RolesPage />} />}

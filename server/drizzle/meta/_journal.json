@@ -71,6 +71,34 @@
       "when": 1798279196343,
       "tag": "0009_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798295016287,
+      "tag": "0010_bookings",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798296742171,
+      "tag": "0011_fest_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798297783562,
+      "tag": "0012_blocked_rooms",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798298247301,
+      "tag": "0013_cancellation_reason",
+      "breakpoints": true
     }
   ]
 }

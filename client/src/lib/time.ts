@@ -1,0 +1,32 @@
+import { istTime } from "@fest/shared";
+
+// Everything on screen is Indian time, even if the device is set to another time zone.
+const timeZone = "Asia/Kolkata";
+export const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+
+const isoDay = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
+const clock = new Intl.DateTimeFormat("en-IN", { timeZone, hour: "numeric", minute: "2-digit" });
+const dayMonth = new Intl.DateTimeFormat("en-IN", { timeZone, day: "numeric", month: "short" });
+const weekday = new Intl.DateTimeFormat("en-IN", { timeZone, weekday: "short" });
+const formTime = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit" });
+
+// The form date inputs use, such as 2026-12-27.
+export const dayOf = (moment: Date) => isoDay.format(moment);
+// The form time inputs use, such as 18:00.
+export const timeOf = (moment: Date) => formTime.format(moment);
+export const addDays = (day: string, days: number) => dayOf(new Date(istTime(day).getTime() + days * DAY));
+
+// Indian time is 5:30 ahead of UTC, so its full hours are the half hours of UTC.
+export const nextFullHour = () => new Date((Math.ceil(Date.now() / HOUR - 0.5) + 0.5) * HOUR);
+
+export const formatTime = (iso: string) => clock.format(new Date(iso));
+// "26 Dec, Sat"
+export const formatDay = (iso: string) => `${dayMonth.format(new Date(iso))}, ${weekday.format(new Date(iso))}`;
+
+// "27 Dec, Sun, 10:00 am – 12:00 pm", with the second day added only when it is a different one.
+export function formatRange(startsAt: string, endsAt: string) {
+  const sameDay = dayOf(new Date(startsAt)) === dayOf(new Date(endsAt));
+  const end = sameDay ? formatTime(endsAt) : `${formatDay(endsAt)}, ${formatTime(endsAt)}`;
+  return `${formatDay(startsAt)}, ${formatTime(startsAt)} – ${end}`;
+}

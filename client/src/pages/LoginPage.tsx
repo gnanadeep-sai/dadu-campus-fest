@@ -1,22 +1,35 @@
+import type { DemoRole } from "@fest/shared";
 import { GoogleLogin, GoogleOAuthProvider } from "@react-oauth/google";
 import { useState } from "react";
-import { useLogin } from "../lib/auth";
+import { useDemoLogin, useDemoRoles, useLogin } from "../lib/auth";
 import { useTheme } from "../lib/theme";
 
 const clientId = import.meta.env.GOOGLE_CLIENT_ID;
 
 export function LoginPage() {
-  const [googleFailed, setGoogleFailed] = useState(false);
   const login = useLogin();
-  const { theme } = useTheme();
+  const demoLogin = useDemoLogin();
 
-  if (!clientId) return <p role="alert">Google login is not set up: GOOGLE_CLIENT_ID is missing.</p>;
-  if (login.isPending) return <p role="status">Signing you in…</p>;
+  if (login.isPending || demoLogin.isPending) return <p role="status">Signing you in…</p>;
 
   return (
     <section>
       <h1 className="text-2xl font-semibold">Sign in</h1>
       <p className="mt-2 mb-4 text-ink-soft">Use your BITS email, or the email the fest team added.</p>
+      <GoogleButton onSignIn={(credential) => login.mutate(credential)} error={login.error?.message} />
+      <DemoAccounts onChoose={(role) => demoLogin.mutate(role)} error={demoLogin.error?.message} />
+    </section>
+  );
+}
+
+function GoogleButton({ onSignIn, error }: { onSignIn: (credential: string) => void; error: string | undefined }) {
+  const [googleFailed, setGoogleFailed] = useState(false);
+  const { theme } = useTheme();
+
+  if (!clientId) return <p role="alert">Google login is not set up: GOOGLE_CLIENT_ID is missing.</p>;
+
+  return (
+    <>
       <GoogleOAuthProvider clientId={clientId}>
         {/* Google draws this button in its own light frame, so do not let it turn dark around the edges */}
         <div className="max-w-xs [color-scheme:light]">
@@ -25,17 +38,58 @@ export function LoginPage() {
             theme={theme === "dark" ? "filled_black" : "outline"}
             onSuccess={({ credential }) => {
               setGoogleFailed(!credential);
-              if (credential) login.mutate(credential);
+              if (credential) onSignIn(credential);
             }}
             onError={() => setGoogleFailed(true)}
           />
         </div>
       </GoogleOAuthProvider>
-      {(googleFailed || login.isError) && (
+      {(googleFailed || error) && (
         <p role="alert" className="mt-3 text-danger-ink">
-          {login.error?.message ?? "Google sign-in did not work. Please try again"}.
+          {error ?? "Google sign-in did not work. Please try again"}.
         </p>
       )}
-    </section>
+    </>
+  );
+}
+
+const demoDetails: Record<DemoRole, { label: string; does: string }> = {
+  student: { label: "Student", does: "Gets passes and buys coupons" },
+  attendee: { label: "Attendee", does: "Visits from outside campus" },
+  club: { label: "Club", does: "Books rooms and runs events" },
+  vendor: { label: "Vendor", does: "Accepts coupons at a stall" },
+  coordinator: { label: "Coordinator", does: "Approves room bookings" },
+  admin: { label: "Admin", does: "Manages people and roles" },
+};
+
+// Shown only when the server has demo login switched on.
+function DemoAccounts({ onChoose, error }: { onChoose: (role: DemoRole) => void; error: string | undefined }) {
+  const demoRoles = useDemoRoles();
+  if (!demoRoles.data?.length) return null;
+
+  return (
+    <div className="mt-8 max-w-2xl border-t border-line pt-6">
+      <h2 className="font-medium">Or try a demo account</h2>
+      <p className="text-sm text-ink-soft">No sign-up needed. Everyone shares these accounts, and their data is made up.</p>
+      <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {demoRoles.data.map((role) => (
+          <li key={role}>
+            <button
+              type="button"
+              onClick={() => onChoose(role)}
+              className="h-full w-full rounded-xl border border-line-strong bg-surface p-3 text-left hover:border-brand-ink hover:bg-subtle"
+            >
+              <span className="block font-medium">{demoDetails[role].label}</span>
+              <span className="mt-0.5 block text-sm text-ink-soft">{demoDetails[role].does}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {error && (
+        <p role="alert" className="mt-3 text-danger-ink">
+          {error}.
+        </p>
+      )}
+    </div>
   );
 }

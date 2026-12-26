@@ -247,6 +247,8 @@ A concept counts as **demonstrated** only after the developer explained it, pred
 - **Middleware**: see `loadUser` and `requireLogin` in `server/src/middleware/auth.ts` for real examples.
 
 ## Not covered properly yet
+- **Double booking** (introduced 2026-12-26): why checking first and saving after is not enough when two people act at once, and how an exclusion constraint in PostgreSQL solves it.
+- **Transactions and row locks** (used in `decideBooking`): several steps that succeed or fail together, and making others wait their turn.
 - Generics (`apiGet<T>`)
 - Environment settings (`env.ts`), the connection pool, Docker, Tailwind
 

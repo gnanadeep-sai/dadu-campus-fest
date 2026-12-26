@@ -2,23 +2,36 @@ import { type AddMemberResult, isBitsEmail, MEMBERS_PER_PAGE, type Role } from "
 import { and, count, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../../db";
-import { roles, users } from "../../db/schema";
+import { bookings, roles, users } from "../../db/schema";
 import { env } from "../../env";
+import { isDemoAccount, isMadeUp } from "../auth/demo";
 import { roleOrder } from "./roles";
 
 export const ADMINS_IN_SETTINGS = "Admins are set in the server settings";
 const STUDENTS_STAY = "Everyone with a BITS email is a student. Give them another role instead";
 
+const HAS_BOOKINGS = "They have room bookings, which must keep their name. Change their role instead";
+const DEMO_KEEPS_ROLE = "Demo accounts keep their role while demo login is on";
+const DEMO_LIMIT = "The demo admin can only change made-up people (@example.com)";
+
+const isProtectedDemo = (email: string) => env.DEMO_LOGIN && isDemoAccount(email);
+
+// Anyone can open the demo admin, so it must never see or change real people.
+// Every function below that touches people is told whether to stay within the made-up ones.
+const within = (madeUpOnly: boolean) => (madeUpOnly ? ilike(users.email, "%@example.com") : undefined);
+
 interface MemberFilter {
+  madeUpOnly: boolean;
   roleIds: string[]; // empty means people of every role
   search: string;
   page: number;
 }
 
-export async function listMembers({ roleIds, search, page }: MemberFilter) {
+export async function listMembers({ madeUpOnly, roleIds, search, page }: MemberFilter) {
   // % and _ mean "anything" in a search, so mark typed ones as ordinary characters.
   const pattern = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
   const matches = and(
+    within(madeUpOnly),
     roleIds.length > 0 ? inArray(users.roleId, roleIds) : undefined,
     or(ilike(users.email, pattern), ilike(users.displayName, pattern)),
   );
@@ -45,8 +58,10 @@ export async function listMembers({ roleIds, search, page }: MemberFilter) {
   return { members, total, page: shown, pages };
 }
 
-function whyRefused({ email, role }: Person): string | undefined {
+function whyRefused({ email, role }: Person, madeUpOnly: boolean): string | undefined {
   if (!z.email().safeParse(email).success) return "Not a valid email";
+  if (madeUpOnly && !isMadeUp(email)) return DEMO_LIMIT;
+  if (isProtectedDemo(email)) return DEMO_KEEPS_ROLE;
   if (role.name === "admin" || env.ADMIN_EMAILS.includes(email)) return ADMINS_IN_SETTINGS;
   if (role.name === "student" && !isBitsEmail(email)) return "Only BITS emails can be students";
   return undefined;
@@ -59,11 +74,11 @@ interface Person {
 
 // Gives each person their role and returns one result per person, in the same order.
 // Works on the whole list at once, so 1000 people need only a handful of queries.
-export async function addPeople(list: Person[]): Promise<AddMemberResult[]> {
+export async function addPeople(list: Person[], madeUpOnly: boolean): Promise<AddMemberResult[]> {
   const people = list.map(({ email, role }) => ({ email: email.toLowerCase(), role }));
-  const allowed = new Map(people.filter((person) => !whyRefused(person)).map(({ email, role }) => [email, role]));
+  const allowed = new Map(people.filter((person) => !whyRefused(person, madeUpOnly)).map(({ email, role }) => [email, role]));
   if (allowed.size === 0) {
-    return people.map((person) => ({ email: person.email, status: "failed", message: whyRefused(person) ?? "" }));
+    return people.map((person) => ({ email: person.email, status: "failed", message: whyRefused(person, madeUpOnly) ?? "" }));
   }
 
   // A transaction: if the database fails halfway, nothing is saved.
@@ -105,7 +120,7 @@ export async function addPeople(list: Person[]): Promise<AddMemberResult[]> {
 
   const done = new Set<string>();
   return people.map(({ email, role }): AddMemberResult => {
-    const refused = whyRefused({ email, role });
+    const refused = whyRefused({ email, role }, madeUpOnly);
     if (refused) return { email, status: "failed", message: refused };
     const old = before.get(email);
     if (done.has(email) || old?.roleId === role.id) {
@@ -122,30 +137,38 @@ export async function addPeople(list: Person[]): Promise<AddMemberResult[]> {
   });
 }
 
-export async function addMembers(role: Role, emails: string[]): Promise<AddMemberResult[]> {
+export async function addMembers(role: Role, emails: string[], madeUpOnly: boolean): Promise<AddMemberResult[]> {
   const unique = new Set(emails.map((email) => email.trim().toLowerCase()).filter(Boolean));
-  return addPeople([...unique].map((email) => ({ email, role })));
+  return addPeople([...unique].map((email) => ({ email, role })), madeUpOnly);
 }
 
-export async function changeRoles(role: Role, userIds: string[]): Promise<AddMemberResult[]> {
-  const people = await db.select({ email: users.email }).from(users).where(inArray(users.id, userIds));
-  return addPeople(people.map(({ email }) => ({ email, role })));
+export async function changeRoles(role: Role, userIds: string[], madeUpOnly: boolean): Promise<AddMemberResult[]> {
+  const people = await db.select({ email: users.email }).from(users).where(and(inArray(users.id, userIds), within(madeUpOnly)));
+  return addPeople(people.map(({ email }) => ({ email, role })), madeUpOnly);
 }
 
 // BITS people go back to being students. Anyone else loses access, because only an
 // admin can let them in. People who are already gone are left out of the results.
-export async function removePeople(userIds: string[]): Promise<AddMemberResult[]> {
+export async function removePeople(userIds: string[], madeUpOnly: boolean): Promise<AddMemberResult[]> {
   return db.transaction(async (tx) => {
     const people = await tx
       .select({ id: users.id, email: users.email, roleName: roles.name })
       .from(users)
       .innerJoin(roles, eq(roles.id, users.roleId))
-      .where(inArray(users.id, userIds))
+      .where(and(inArray(users.id, userIds), within(madeUpOnly)))
       .for("update", { of: users }); // nobody else can change these people until we finish
+
+    const ids = people.map(({ id }) => id);
+    const theirs = await tx
+      .select({ requestedBy: bookings.requestedBy, decidedBy: bookings.decidedBy })
+      .from(bookings)
+      .where(or(inArray(bookings.requestedBy, ids), inArray(bookings.decidedBy, ids)));
+    const hasBookings = new Set(theirs.flatMap(({ requestedBy, decidedBy }) => [requestedBy, decidedBy]));
 
     const toStudent: string[] = [];
     const toDelete: string[] = [];
     const results = people.map(({ id, email, roleName }): AddMemberResult => {
+      if (isProtectedDemo(email)) return { email, status: "failed", message: DEMO_KEEPS_ROLE };
       if (roleName === "admin" || env.ADMIN_EMAILS.includes(email.toLowerCase())) {
         return { email, status: "failed", message: ADMINS_IN_SETTINGS };
       }
@@ -154,6 +177,7 @@ export async function removePeople(userIds: string[]): Promise<AddMemberResult[]
         toStudent.push(id);
         return { email, status: "moved", message: `Moved from ${roleName} to student` };
       }
+      if (hasBookings.has(id)) return { email, status: "failed", message: HAS_BOOKINGS };
       toDelete.push(id);
       return { email, status: "removed", message: "Removed" };
     });

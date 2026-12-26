@@ -93,3 +93,64 @@ export const sessions = pgTable(
   },
   (t) => [index("sessions_user_id_idx").on(t.userId)],
 );
+
+export const bookings = pgTable(
+  "bookings",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    venueId: uuid("venue_id")
+      .notNull()
+      .references(() => venues.id, { onDelete: "restrict" }),
+    // "restrict": people with bookings cannot be deleted, so the history keeps its names.
+    requestedBy: uuid("requested_by")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+
+    purpose: text().notNull(),
+    headcount: integer().notNull(),
+    requirements: text(), // projector, extra chairs, ... Empty if nothing special
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+
+    status: text({ enum: ["pending", "approved", "rejected", "cancelled", "blocked"] }).notNull().default("pending"),
+    decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "restrict" }),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    rejectionReason: text("rejection_reason"),
+    cancellationReason: text("cancellation_reason"), // only when an admin cancelled it to block the room
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  // "blocked" is not a booking: an admin closed the room for that time. Keeping it in this table
+  // lets one rule cover both. That rule, bookings_no_overlap, is written by hand in the migrations
+  // because Drizzle has no syntax for it: approved and blocked times of one venue never overlap.
+  (t) => [
+    index("bookings_venue_starts_idx").on(t.venueId, t.startsAt),
+    index("bookings_status_starts_idx").on(t.status, t.startsAt),
+    index("bookings_requested_by_idx").on(t.requestedBy),
+    index("bookings_decided_by_idx").on(t.decidedBy),
+    check("bookings_status_known", sql`${t.status} in ('pending', 'approved', 'rejected', 'cancelled', 'blocked')`),
+    check("bookings_ends_after_start", sql`${t.endsAt} > ${t.startsAt}`),
+    check("bookings_headcount_positive", sql`${t.headcount} > 0`),
+    check("bookings_not_decided_by_requester", sql`${t.decidedBy} <> ${t.requestedBy}`),
+    check(
+      "bookings_decision_recorded",
+      sql`${t.status} not in ('approved', 'rejected') or (${t.decidedBy} is not null and ${t.decidedAt} is not null)`,
+    ),
+    check("bookings_cancellation_reason_only_if_cancelled", sql`${t.cancellationReason} is null or ${t.status} = 'cancelled'`),
+    check("bookings_rejection_has_reason", sql`${t.status} <> 'rejected' or ${t.rejectionReason} is not null`),
+  ],
+);
+
+// Settings for the whole fest. The table always has exactly one row.
+export const festSettings = pgTable(
+  "fest_settings",
+  {
+    id: integer().primaryKey().default(1),
+    // Rooms can only be booked between these two moments.
+    bookingsOpenAt: timestamp("bookings_open_at", { withTimezone: true }).notNull(),
+    bookingsCloseAt: timestamp("bookings_close_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    check("fest_settings_one_row", sql`${t.id} = 1`),
+    check("fest_settings_closes_after_opening", sql`${t.bookingsCloseAt} > ${t.bookingsOpenAt}`),
+  ],
+);

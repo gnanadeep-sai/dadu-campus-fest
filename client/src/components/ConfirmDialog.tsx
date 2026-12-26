@@ -4,6 +4,7 @@ interface Question {
   title: string;
   details?: string[];
   action: string; // the word on the button, such as "Remove"
+  dismiss?: string; // the word on the other button, if "Cancel" would be unclear
   danger?: boolean; // red button, for things that delete or remove
 }
 
@@ -80,7 +81,7 @@ function ConfirmDialog({ question, onAnswer }: { question: Question; onAnswer: (
             value="no"
             className="rounded-md border border-line-strong px-4 py-2 font-medium hover:bg-subtle"
           >
-            Cancel
+            {question.dismiss ?? "Cancel"}
           </button>
           <button
             type="submit"

@@ -22,3 +22,9 @@ export const panelScroll = "relative md:min-h-0 md:flex-1 md:overflow-y-auto";
 // Only opening is animated: colours must change at once when the theme does.
 export const popup =
   "rounded-lg border border-line-strong bg-raised text-sm text-ink shadow-lg transition-[opacity,translate] duration-150 starting:opacity-0 motion-safe:starting:-translate-y-1 motion-reduce:transition-none";
+
+export const mainButton =
+  "shrink-0 rounded-md bg-brand px-4 py-2 font-medium text-white hover:bg-brand-hover disabled:opacity-50";
+export const plainButton =
+  "shrink-0 rounded-md border border-line-strong px-4 py-2 font-medium hover:bg-subtle disabled:opacity-50";
+export const field = "mt-1 w-full min-w-0 rounded-md border border-line-strong bg-surface px-3 py-2";

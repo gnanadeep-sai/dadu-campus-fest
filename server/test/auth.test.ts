@@ -68,6 +68,11 @@ describe("sessions", () => {
     await request(app).get("/api/venues").set("Cookie", await loginAs("student")).expect(200);
   });
 
+  it("tells browsers and servers in between not to keep replies", async () => {
+    const me = await request(app).get("/api/auth/me").set("Cookie", await loginAs("student"));
+    expect(me.headers["cache-control"]).toBe("no-store");
+  });
+
   it("stops working after logout", async () => {
     const cookie = await loginAs("student");
     await request(app).post("/api/auth/logout").set("Cookie", cookie).expect(200);

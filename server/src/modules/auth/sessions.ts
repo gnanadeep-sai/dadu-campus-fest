@@ -4,6 +4,7 @@ import { and, eq, gt, lt } from "drizzle-orm";
 import { db } from "../../db";
 import { roles, sessions, users } from "../../db/schema";
 import { env } from "../../env";
+import { isDemoAccount, isDemoAdmin } from "./demo";
 
 export const SESSION_LENGTH_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -34,8 +35,11 @@ export async function findSessionUser(token: string): Promise<CurrentUser | null
   if (!row) return null;
 
   const { user, role } = row;
+  // Turning demo login off ends every demo session.
+  if (isDemoAccount(user.email) && !env.DEMO_LOGIN) return null;
   // Someone taken off the admin list loses access without waiting for their session to end.
-  if (role.name === "admin" && !env.ADMIN_EMAILS.includes(user.email.toLowerCase())) return null;
+  const mayBeAdmin = env.ADMIN_EMAILS.includes(user.email.toLowerCase()) || isDemoAdmin(user.email);
+  if (role.name === "admin" && !mayBeAdmin) return null;
 
   return {
     id: user.id,

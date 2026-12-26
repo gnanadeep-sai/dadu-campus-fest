@@ -923,6 +923,83 @@ no dawg make it left aligned and make the theme open on the right
 when it is clicked make the theme menu stay despite not in focus
 ```
 
+**161.** 18:55
+```text
+show the plan
+```
+
+**162.** 18:55
+```text
+no the day wise oe
+```
+
+**163.** 18:55
+```text
+fine add demo logins
+```
+
+**164.** 18:58
+```text
+dont worry about that it is not production yet
+```
+
+**165.** 19:01
+```text
+why put it online?
+```
+
+**166.** 19:02
+```text
+fine i guess we can go with vercel + render
+```
+
+**167.** 19:50
+```text
+nvm let us do this in the very end
+```
+
+**168.** 19:50
+```text
+show the day wise plan
+```
+
+**169.** 19:52
+```text
+aight let us do the room booking.
+```
+
+**170.** 20:11
+```text
+there are like 50 places to book the room. so make the design compact. use xyz pax in the brackets next to the room name instead of a whole ass line about thaty
+```
+
+**171.** 20:14
+```text
+use 26 Dec, Sat instead of the dd mm yyyy
+```
+
+**172.** 20:20
+```text
+hear me out, right, the bar which now shows the booked and shit, what if its scrollable across days? the admin will set the start and end time of the room bookings of the fest. assume it is from 6pm on dec 31st to 6 am on jan 4th
+```
+
+**173.** 20:26
+```text
+Add 50 rooms
+I'll add about 50 sample rooms and some bookings, so the timeline looks real
+```
+
+**174.** 20:38
+```text
+give admin the ability to block certain rooms at certain times
+```
+
+**175.** 20:46
+```text
+Let admin override
+The admin confirms, those bookings are cancelled, and the clubs see the reason
+```
+
 ## Side chat, 2026-12-25
 
 A side chat split off from the main session.

@@ -1,0 +1,2 @@
+ALTER TABLE "bookings" ADD COLUMN "cancellation_reason" text;--> statement-breakpoint
+ALTER TABLE "bookings" ADD CONSTRAINT "bookings_cancellation_reason_only_if_cancelled" CHECK ("bookings"."cancellation_reason" is null or "bookings"."status" = 'cancelled');

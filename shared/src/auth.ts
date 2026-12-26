@@ -44,3 +44,10 @@ export const profileSchema = z.object({
 });
 
 export type Profile = z.infer<typeof profileSchema>;
+
+// The roles that have a demo account, in the order the login page shows them.
+export const demoRoles = ["student", "attendee", "club", "vendor", "coordinator", "admin"] as const;
+export const demoRoleSchema = z.enum(demoRoles);
+export const demoLoginSchema = z.object({ role: demoRoleSchema });
+
+export type DemoRole = z.infer<typeof demoRoleSchema>;

@@ -1,4 +1,4 @@
-import { currentUserSchema, type Profile } from "@fest/shared";
+import { currentUserSchema, type DemoRole, demoRoleSchema, type Profile } from "@fest/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { apiGet, apiPatch, apiPost } from "./api";
@@ -14,6 +14,19 @@ export function useLogin() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (credential: string) => apiPost("/auth/google", { credential }, currentUserSchema),
+    onSuccess: (user) => queryClient.setQueryData(ME, user),
+  });
+}
+
+// The demo accounts on offer. Empty when the server has demo login switched off.
+export function useDemoRoles() {
+  return useQuery({ queryKey: ["demo-roles"], queryFn: () => apiGet("/auth/demo", z.array(demoRoleSchema)) });
+}
+
+export function useDemoLogin() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (role: DemoRole) => apiPost("/auth/demo", { role }, currentUserSchema),
     onSuccess: (user) => queryClient.setQueryData(ME, user),
   });
 }

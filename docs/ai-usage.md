@@ -201,5 +201,54 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **Tested by the AI:** hovering, clicking, touch and Escape in the browser, on desktop and phone sizes, in light and dark mode.
 - **Developer review:** pending.
 
+### 2026-12-26: Demo login
+- **Prompt:** "fine add demo logins"
+- **AI produced:** one shared made-up account per role with a button for each on the login page, and the `DEMO_LOGIN` setting that switches them on.
+- **AI choices to review:** the demo admin sees and changes only made-up people; demo accounts cannot be moved or removed while the setting is on; the demo admin can still change role permissions, which affects everyone.
+- **Tested by the AI:** 8 new tests (65 in total pass), and logging in and out as all six roles in the browser, on desktop and phone sizes.
+- **Developer review:** pending.
+
+### 2026-12-26: Preparing to go online
+- **Prompt:** "fine i guess we can go with vercel + render"
+- **AI produced:** `render.yaml`, `vercel.json`, a production start command and `docs/deployment.md`.
+- **AI choices to review:** Render's free database expires after 30 days; migrations and seed data run in the build; demo login is on.
+- **Tested by the AI:** the build, migration, seed and start commands on a clean copy with an empty database, in production mode; 66 tests pass. Not yet run on Render or Vercel.
+- **Developer review:** pending.
+
+### 2026-12-26: Room booking
+- **Prompt:** "aight let us do the room booking."
+- **AI produced:** the `bookings` table and its migration, the booking API, the day view on the Venues page, the request form, the Bookings page and 23 tests.
+- **AI choices to review:** several people may request the same time but only one can be approved; bookings last at most 24 hours; people with bookings cannot be deleted; undecided requests show only their time to others.
+- **Tested by the AI:** 89 tests, including ten overlapping requests approved at the same moment; the request, approve, reject and cancel flows in the browser on desktop, and the pages at phone size and in both themes.
+- **Developer review:** pending.
+
+### 2026-12-26: Fest timeline and booking hours
+- **Prompt:** the developer's idea: one bar that scrolls across all days, with the start and end of the fest set by an admin (prompt 172).
+- **AI produced:** the `fest_settings` table, the server rules with tests, the scrollable timeline and the admin's form.
+- **AI choices to review:** clicking a free time opens the request form; a fest lasts at most 14 days; changing the times never deletes bookings.
+- **Tested by the AI:** 92 tests; in the browser with 49 made-up rooms, on desktop and phone.
+- **Developer review:** pending.
+
+### 2026-12-26: Sample rooms and bookings
+- **Prompt:** "Add 50 rooms"
+- **AI produced:** 46 more made-up rooms and 229 made-up bookings in the seed (`seed-bookings.ts`).
+- **AI choices to review:** running the seed again does not bring back people an admin removed.
+- **Tested by the AI:** run twice on an empty database; no approved bookings overlap and none are outside the booking hours.
+- **Developer review:** pending.
+
+### 2026-12-26: Blocking rooms
+- **Prompt:** "give admin the ability to block certain rooms at certain times"
+- **AI produced:** the `blocked` status and its migration, the server rules with tests, the block form and the striped blocks on the timeline.
+- **AI choices to review:** everyone can see the reason for a block.
+- **Tested by the AI:** 99 tests, including a block and an approval at the same moment; in the browser on desktop and phone.
+- **Developer review:** pending.
+
+### 2026-12-26: Blocking a room that is already booked
+- **Prompt:** "Let admin override" (prompt 175, chosen from three options the AI offered)
+- **AI produced:** a second step in the block form that lists the bookings to cancel, and the reason shown to each club.
+- **AI choices to review:** the server cancels only bookings the admin has seen; clubs see it on the Bookings page, with no email.
+- **Tested by the AI:** 103 tests; in the browser on desktop, and the club's view at phone size.
+- **Developer review:** pending.
+
 ## Chat links
 To be added by the developer.

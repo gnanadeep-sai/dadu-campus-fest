@@ -2,7 +2,7 @@
 
 One platform for running a multi-day campus fest. Built for the DADU Hackathon, 2nd Semester 2026-27.
 
-**Status:** in development. The venue list works; login, booking, wallet, guests and dashboard are next.
+**Status:** in development. Google and demo login, roles, members and room booking work; wallet, guests and dashboard are next.
 
 ## Run it locally
 
@@ -21,11 +21,14 @@ Open http://localhost:5173.
 
 Google login needs `GOOGLE_CLIENT_ID` in `.env`. Put your Google email in `ADMIN_EMAILS` to become an admin, restart, then sign in.
 
+To try every role without a Google account, set `DEMO_LOGIN=on` in `.env` and use the demo buttons on the login page.
+
 Run the tests with `npm test` (the database must be running).
 
 ## Documents
 
 - [Architecture](docs/architecture.md)
+- [Putting it online](docs/deployment.md)
 - [AI usage disclosure](docs/ai-usage.md)
 
 ## AI disclosure

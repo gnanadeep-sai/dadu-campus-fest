@@ -9,6 +9,7 @@
   ],
   "scripts": {
     "dev": "concurrently -k -n server,client \"npm run dev -w server\" \"npm run dev -w client\"",
+    "start": "npm run start -w server",
     "typecheck": "npm run typecheck --workspaces",
     "build": "npm run build -w client",
     "db:up": "docker compose up -d --wait",

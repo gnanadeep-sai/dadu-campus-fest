@@ -16,7 +16,10 @@ function readRows(csv: string) {
 }
 
 // Reads lines of "mail,role". Each line succeeds or fails on its own.
-export async function importMembers(csv: string): Promise<{ results: ImportResult[] } | { error: string }> {
+export async function importMembers(
+  csv: string,
+  madeUpOnly: boolean,
+): Promise<{ results: ImportResult[] } | { error: string }> {
   const rows = readRows(csv);
   const [first] = rows;
   if (first && /^e?-?mail$/i.test(first.cells[0] ?? "")) rows.shift(); // the heading line
@@ -47,7 +50,7 @@ export async function importMembers(csv: string): Promise<{ results: ImportResul
   });
 
   const good = checked.flatMap(({ line, email, role, problem }) => (role && !problem ? [{ line, email, role }] : []));
-  const added = await addPeople(good);
+  const added = await addPeople(good, madeUpOnly);
   const results: ImportResult[] = [
     ...good.flatMap(({ line }, index) => (added[index] ? [{ line, ...added[index] }] : [])),
     ...checked.flatMap(({ line, email, problem }) =>

@@ -1,7 +1,8 @@
-import { googleLoginSchema, profileSchema } from "@fest/shared";
-import { type CookieOptions, Router } from "express";
+import { demoLoginSchema, googleLoginSchema, profileSchema } from "@fest/shared";
+import { type CookieOptions, type Request, type Response, Router } from "express";
 import { env } from "../../env";
 import { readSessionToken, requireLogin, SESSION_COOKIE } from "../../middleware/auth";
+import { listDemoRoles, openDemoAccount } from "./demo";
 import { checkGoogleNote } from "./google";
 import { createSession, deleteSession, findSessionUser, SESSION_LENGTH_MS } from "./sessions";
 import { signInUser, updateProfile } from "./users";
@@ -13,6 +14,16 @@ const cookieOptions: CookieOptions = {
   sameSite: "lax", // not sent with form posts or requests made by other websites
   secure: env.NODE_ENV === "production", // HTTPS only on the live site
 };
+
+// Logs this browser in as the person, and replies with who they are.
+async function startSession(req: Request, res: Response, userId: string) {
+  const oldToken = readSessionToken(req.cookies);
+  if (oldToken) await deleteSession(oldToken);
+
+  const token = await createSession(userId);
+  res.cookie(SESSION_COOKIE, token, { ...cookieOptions, maxAge: SESSION_LENGTH_MS });
+  res.json(await findSessionUser(token));
+}
 
 authRouter.post("/google", async (req, res) => {
   const body = googleLoginSchema.safeParse(req.body);
@@ -37,12 +48,22 @@ authRouter.post("/google", async (req, res) => {
     return;
   }
 
-  const oldToken = readSessionToken(req.cookies);
-  if (oldToken) await deleteSession(oldToken);
+  await startSession(req, res, userId);
+});
 
-  const token = await createSession(userId);
-  res.cookie(SESSION_COOKIE, token, { ...cookieOptions, maxAge: SESSION_LENGTH_MS });
-  res.json(await findSessionUser(token));
+// Which demo accounts the login page should offer.
+authRouter.get("/demo", async (_req, res) => {
+  res.json(await listDemoRoles());
+});
+
+authRouter.post("/demo", async (req, res) => {
+  const body = demoLoginSchema.safeParse(req.body);
+  const userId = body.success ? await openDemoAccount(body.data.role) : null;
+  if (!userId) {
+    res.status(404).json({ error: "This demo account is not available" });
+    return;
+  }
+  await startSession(req, res, userId);
 });
 
 // "Who am I?" The page asks this when it opens. Null means not logged in.

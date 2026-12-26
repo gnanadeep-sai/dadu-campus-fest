@@ -1,0 +1,34 @@
+# Render reads this file to create the API and its database. Steps: docs/deployment.md
+databases:
+  - name: campus-fest-db
+    plan: free
+    region: singapore
+    postgresMajorVersion: "17"
+    ipAllowList: [] # only our own services can connect, not the internet
+
+services:
+  - type: web
+    name: dadu-campus-fest-api # also its address, which vercel.json uses
+    runtime: node
+    plan: free
+    region: singapore
+    # The free plan has no separate step for migrations, so they run at the end of the build.
+    buildCommand: npm ci --include=dev && npm run db:migrate && npm run db:seed
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "26.13.1"
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: campus-fest-db
+          property: connectionString
+      - key: DEMO_LOGIN
+        value: "on" # quoted, because YAML reads a bare on as true
+      # Render asks for these two, so they are never in the code.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false

@@ -12,6 +12,7 @@ export default defineConfig({
       DATABASE_URL: "postgres://fest:fest_local_only@localhost:5432/fest_test",
       GOOGLE_CLIENT_ID: "test.apps.googleusercontent.com",
       ADMIN_EMAILS: "admin@example.com",
+      DEMO_LOGIN: "on",
     },
   },
 });

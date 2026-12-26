@@ -5,12 +5,19 @@ import { db } from "./db";
 import { loadUser, requireLogin, requirePermission } from "./middleware/auth";
 import { errorHandler, notFound } from "./middleware/errors";
 import { authRouter } from "./modules/auth/routes";
+import { bookingsRouter } from "./modules/bookings/routes";
 import { membersRouter, rolesRouter } from "./modules/roles/routes";
 import { venuesRouter } from "./modules/venues/routes";
 
 export const app = express();
 app.disable("x-powered-by");
 app.use(express.json({ limit: "200kb" })); // room for a CSV of 1000 people
+
+// Replies are about one person, so nothing between us and the browser may keep a copy.
+app.use("/api", (_req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
 
 app.get("/api/health", async (_req, res) => {
   await db.execute(sql`select 1`);
@@ -25,6 +32,7 @@ app.use("/api/auth", authRouter);
 app.use("/api/roles", requirePermission("canManageUsers"), rolesRouter);
 app.use("/api/members", requirePermission("canManageUsers"), membersRouter);
 app.use("/api/venues", requireLogin, venuesRouter);
+app.use("/api/bookings", requireLogin, bookingsRouter);
 
 // Order matters: these run only if nothing above handled the request.
 app.use(notFound);

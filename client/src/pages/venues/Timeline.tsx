@@ -1,0 +1,230 @@
+import { type BookingWindow, type CalendarBooking, istTime, type Venue } from "@fest/shared";
+import { type MouseEvent, type RefObject, useState } from "react";
+import { ArrowIcon } from "../../components/icons";
+import { addDays, dayOf, formatDay, formatRange, formatTime, HOUR } from "../../lib/time";
+
+// Striped, so it does not rely on colour alone. Also used by the legend.
+export const blockedLook =
+  "bg-surface bg-[repeating-linear-gradient(135deg,var(--color-track)_0_2px,transparent_2px_7px)] text-ink-soft";
+
+const HOUR_WIDTH = 24; // pixels
+const LINE_EVERY = 3; // hours between two lines
+
+// Turns a moment into a distance from the left edge, in pixels.
+export const placeOf = (moment: number, times: BookingWindow) =>
+  ((moment - Date.parse(times.opensAt)) / HOUR) * HOUR_WIDTH;
+
+// Every Indian day of the fest, cut to the booking hours. The first and last are often shorter.
+export function festDays(times: BookingWindow) {
+  const opens = Date.parse(times.opensAt);
+  const closes = Date.parse(times.closesAt);
+  const days: { day: string; start: number; end: number }[] = [];
+  for (let day = dayOf(new Date(opens)); istTime(day).getTime() < closes; day = addDays(day, 1)) {
+    days.push({
+      day,
+      start: Math.max(opens, istTime(day).getTime()),
+      end: Math.min(closes, istTime(addDays(day, 1)).getTime()),
+    });
+  }
+  return days;
+}
+
+// The moments that get a line: 12 am, 3 am, 6 am, ...
+function lineTimes(times: BookingWindow) {
+  const lines: number[] = [];
+  for (const { day, start, end } of festDays(times)) {
+    for (let hour = 0; hour < 24; hour += LINE_EVERY) {
+      const moment = istTime(day).getTime() + hour * HOUR;
+      if (moment >= start && moment < end) lines.push(moment);
+    }
+  }
+  return lines;
+}
+
+interface TimelineProps {
+  venues: Venue[];
+  bookings: CalendarBooking[];
+  times: BookingWindow;
+  scroller: RefObject<HTMLDivElement | null>;
+  onRequest?: (venueId: string, startsAt: Date) => void;
+  onUnblock?: (block: CalendarBooking, venue: Venue) => void;
+}
+
+// Venues go down, time goes sideways. One box scrolls both ways: the hours stay at the top
+// and the venue names stay on the left.
+export function Timeline({ venues, bookings, times, scroller, onRequest, onUnblock }: TimelineProps) {
+  const width = placeOf(Date.parse(times.closesAt), times);
+  const lines = lineTimes(times);
+  return (
+    <div
+      ref={scroller}
+      role="region"
+      aria-label="Bookings by venue and time"
+      tabIndex={0} // so the arrow keys can scroll it
+      className="relative overflow-auto rounded-b-xl -outline-offset-2 max-md:max-h-[70dvh] md:min-h-0 md:flex-1"
+    >
+      <div className="w-max min-w-full">
+        <Header times={times} width={width} lines={lines} />
+        <ul className="divide-y divide-line">
+          {venues.map((venue) => (
+            <VenueRow
+              key={venue.id}
+              venue={venue}
+              bookings={bookings.filter(({ venueId }) => venueId === venue.id)}
+              times={times}
+              width={width}
+              firstLine={lines[0] === undefined ? 0 : placeOf(lines[0], times)}
+              onRequest={onRequest && ((startsAt) => onRequest(venue.id, startsAt))}
+              onUnblock={onUnblock && ((block) => onUnblock(block, venue))}
+            />
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+function Header({ times, width, lines }: { times: BookingWindow; width: number; lines: number[] }) {
+  return (
+    <div aria-hidden="true" className="sticky top-0 z-20 flex border-b border-line-strong bg-surface text-xs">
+      <div className="sticky left-0 z-10 w-60 shrink-0 bg-surface max-md:hidden" />
+      <div style={{ width }} className="shrink-0">
+        <div className="flex">
+          {festDays(times).map(({ day, start, end }) => (
+            <div key={day} style={{ width: ((end - start) / HOUR) * HOUR_WIDTH }} className="shrink-0 border-l border-line-strong pt-1">
+              {/* Stays in view until its day has scrolled past */}
+              <span className="sticky left-0 inline-block px-1.5 font-medium md:left-60">{formatDay(istTime(day).toISOString())}</span>
+            </div>
+          ))}
+        </div>
+        <div className="relative h-5 text-ink-faint">
+          {lines.map((line) => (
+            <span key={line} style={{ left: placeOf(line, times) }} className="absolute pl-1.5 whitespace-nowrap">
+              {formatTime(new Date(line).toISOString()).replace(":00", "")}
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function describe({ status, purpose, requestedBy }: CalendarBooking) {
+  if (status === "approved") return [purpose, requestedBy].filter(Boolean).join(" · ");
+  return status === "blocked" ? `Blocked · ${purpose}` : "Requested, not decided yet";
+}
+
+const blockLook = {
+  approved: "bg-brand text-white",
+  pending: "bg-track text-ink",
+  blocked: blockedLook,
+};
+
+interface VenueRowProps {
+  venue: Venue;
+  bookings: CalendarBooking[];
+  times: BookingWindow;
+  width: number;
+  firstLine: number;
+  onRequest?: (startsAt: Date) => void;
+  onUnblock?: (block: CalendarBooking) => void;
+}
+
+function VenueRow({ venue, bookings, times, width, firstLine, onRequest, onUnblock }: VenueRowProps) {
+  const [open, setOpen] = useState(false);
+  const free = bookings.length === 0;
+  const name = (
+    <span className="wrap-break-word">
+      <span className="font-medium">{venue.name}</span>{" "}
+      <span className="whitespace-nowrap text-ink-soft">({venue.capacity.toLocaleString("en-IN")} pax)</span>
+    </span>
+  );
+
+  function requestAt(event: MouseEvent<HTMLDivElement>) {
+    const x = event.clientX - event.currentTarget.getBoundingClientRect().left;
+    onRequest?.(new Date(Date.parse(times.opensAt) + Math.floor(x / HOUR_WIDTH) * HOUR));
+  }
+
+  return (
+    <li className="text-sm">
+      <div className="flex flex-col items-start md:flex-row md:items-stretch">
+        <div className="sticky left-0 z-10 flex min-h-8 max-w-[80vw] items-center bg-surface px-3 py-0.5 md:w-60 md:shrink-0">
+          {free ? (
+            <span className="pl-6">
+              {name}
+              <span className="sr-only">, free the whole time</span>
+            </span>
+          ) : (
+            <button
+              type="button"
+              aria-expanded={open}
+              onClick={() => setOpen(!open)}
+              className="flex items-center gap-2 rounded-md text-left hover:text-brand-ink"
+            >
+              <span className="shrink-0">
+                <ArrowIcon direction={open ? "down" : "right"} />
+              </span>
+              {name}
+            </button>
+          )}
+        </div>
+
+        {/* A picture, so screen readers skip it. The list below and "Request a room" do the same */}
+        <div
+          aria-hidden="true"
+          onClick={onRequest && requestAt}
+          title={onRequest && "Click a free time to request it"}
+          style={{ width, backgroundSize: `${LINE_EVERY * HOUR_WIDTH}px 100%`, backgroundPositionX: firstLine }}
+          className={`relative min-h-7 shrink-0 bg-[linear-gradient(to_right,currentColor_1px,transparent_1px)] text-line ${
+            onRequest ? "cursor-pointer hover:bg-subtle" : ""
+          }`}
+        >
+          {/* Requests first, so an approved booking is drawn on top of them */}
+          {[...bookings]
+            .sort((a, b) => b.status.localeCompare(a.status))
+            .map((booking) => {
+              const left = Math.max(0, placeOf(Date.parse(booking.startsAt), times));
+              const right = Math.min(width, placeOf(Date.parse(booking.endsAt), times));
+              return (
+                <span
+                  key={booking.id}
+                  title={`${formatRange(booking.startsAt, booking.endsAt)}: ${describe(booking)}`}
+                  onClick={(event) => {
+                    event.stopPropagation(); // this time is not free, so do not open the request form
+                    setOpen(!open);
+                  }}
+                  style={{ left, width: right - left }}
+                  className={`absolute inset-y-1 min-w-1 cursor-pointer truncate rounded-sm border-x border-surface px-1.5 text-xs leading-6 ${blockLook[booking.status]}`}
+                >
+                  {booking.status === "blocked" ? (
+                    // A plain background, so the stripes do not run through the words
+                    <span className="-ml-1.5 bg-surface px-1.5">{booking.purpose}</span>
+                  ) : booking.status === "pending" ? (
+                    "Requested"
+                  ) : (
+                    booking.purpose
+                  )}
+                </span>
+              );
+            })}
+        </div>
+      </div>
+
+      {open && !free && (
+        <ul className="sticky left-0 w-fit max-w-[80vw] space-y-1 pt-1 pr-3 pb-2 pl-9">
+          {bookings.map((booking) => (
+            <li key={booking.id} className="wrap-break-word">
+              <span className="font-medium">{formatRange(booking.startsAt, booking.endsAt)}</span>{" "}
+              <span className="text-ink-soft">{describe(booking)}</span>
+              {booking.status === "blocked" && onUnblock && (
+                <button type="button" onClick={() => onUnblock(booking)} className="ml-3 font-medium text-brand-ink hover:underline">
+                  Unblock
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}

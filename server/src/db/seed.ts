@@ -1,11 +1,27 @@
+import { eq, inArray } from "drizzle-orm";
 import { db, pool } from "./index";
-import { roles, users, venues } from "./schema";
+import { bookings, festSettings, roles, users, venues } from "./schema";
+import { sampleBookings } from "./seed-bookings";
 
 const demoVenues: (typeof venues.$inferInsert)[] = [
   { name: "Main Auditorium", capacity: 800 },
   { name: "Open Air Theatre", capacity: 2000 },
   { name: "Seminar Hall A", capacity: 150 },
   { name: "Dance Studio", capacity: 60 },
+  { name: "Seminar Hall B", capacity: 150 },
+  { name: "Conference Room", capacity: 40 },
+  { name: "Music Room", capacity: 30 },
+  { name: "Art Studio", capacity: 45 },
+  { name: "Exhibition Hall", capacity: 500 },
+  { name: "Indoor Sports Hall", capacity: 600 },
+  // Classrooms F101 to F110, F201 to F210, and the same in block G. The first two of each
+  // floor are large lecture halls.
+  ...["F1", "F2", "G1", "G2"].flatMap((floor) =>
+    Array.from({ length: 10 }, (_, i) => ({
+      name: `${floor}${String(i + 1).padStart(2, "0")}`,
+      capacity: i < 2 ? 300 : i < 6 ? 120 : 60,
+    })),
+  ),
 ];
 
 // Everyone below is made up. example.com is reserved for examples, so nobody can own
@@ -40,20 +56,53 @@ const demoPeople: Record<string, string[]> = {
   student: people.slice(40),
 };
 
-// Safe to run repeatedly: existing venues and people are left unchanged.
-await db.insert(venues).values(demoVenues).onConflictDoNothing();
+const emailOf = (name: string) => `${name.toLowerCase().replaceAll(" ", ".")}@example.com`;
 
-const demoUsers = (await db.select({ id: roles.id, name: roles.name }).from(roles)).flatMap((role) =>
-  (demoPeople[role.name.toLowerCase()] ?? []).map((name) => ({
-    email: `${name.toLowerCase().replaceAll(" ", ".")}@example.com`,
-    roleId: role.id,
-    name,
-    displayName: name,
-  })),
-);
-const added = demoUsers.length
-  ? await db.insert(users).values(demoUsers).onConflictDoNothing().returning({ id: users.id })
-  : [];
+async function addPeople(byRole: Record<string, string[]>) {
+  const rows = (await db.select({ id: roles.id, name: roles.name }).from(roles)).flatMap((role) =>
+    (byRole[role.name] ?? []).map((name) => ({ email: emailOf(name), roleId: role.id, name, displayName: name })),
+  );
+  if (rows.length === 0) return 0;
+  return (await db.insert(users).values(rows).onConflictDoNothing().returning({ id: users.id })).length;
+}
 
-console.log(`Seed complete: ${added.length} made-up people added`);
+// Safe to run repeatedly. Existing venues are left unchanged, and people and bookings are only
+// added when there are none of ours, so whatever an admin removed stays removed.
+const addedVenues = await db.insert(venues).values(demoVenues).onConflictDoNothing().returning({ id: venues.id });
+
+const [anyone] = await db.select({ id: users.id }).from(users).where(inArray(users.email, people.map(emailOf))).limit(1);
+let addedPeople = anyone ? 0 : await addPeople(demoPeople);
+
+const clubEmails = clubs.map(emailOf);
+const [anyBooking] = await db
+  .select({ id: bookings.id })
+  .from(bookings)
+  .innerJoin(users, eq(users.id, bookings.requestedBy))
+  .where(inArray(users.email, clubEmails))
+  .limit(1);
+let addedBookings = 0;
+if (!anyBooking) {
+  // Bookings need someone who asked and someone who decided.
+  const deciders = coordinators.slice(0, 1);
+  addedPeople += await addPeople({ club: clubs, coordinator: deciders });
+  const involved = await db.select().from(users).where(inArray(users.email, [...clubEmails, ...deciders.map(emailOf)]));
+  const idOf = (name: string) => involved.find(({ email }) => email === emailOf(name))?.id;
+  const deciderId = idOf(deciders[0] ?? "");
+  const [settings] = await db.select().from(festSettings);
+  if (!deciderId || !settings) throw new Error("The seed needs a coordinator and the fest settings");
+
+  const rows = sampleBookings({
+    venues: await db.select().from(venues).orderBy(venues.name),
+    clubs: new Map(clubs.map((name) => [name, idOf(name) ?? ""])),
+    deciderId,
+    opens: settings.bookingsOpenAt,
+    closes: settings.bookingsCloseAt,
+  });
+  // Skips any that clash with a booking that is already approved.
+  if (rows.length > 0) {
+    addedBookings = (await db.insert(bookings).values(rows).onConflictDoNothing().returning({ id: bookings.id })).length;
+  }
+}
+
+console.log(`Seed complete: added ${addedVenues.length} venues, ${addedPeople} made-up people, ${addedBookings} bookings`);
 await pool.end();

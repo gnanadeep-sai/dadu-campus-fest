@@ -6,7 +6,7 @@ flowchart LR
   E -->|Drizzle| P[(PostgreSQL)]
 ```
 
-In development Vite serves the client and forwards `/api` to Express. In production Express will serve the built client, so both share one origin.
+In development Vite serves the client and forwards `/api` to Express. In production Vercel serves the built client and forwards `/api` to Express on Render, so the browser still sees one origin. See [deployment](deployment.md).
 
 ## Built so far
 
@@ -41,6 +41,8 @@ Role, decided in this order:
 3. Email ending in exactly `@hyderabad.bits-pilani.ac.in`: student
 4. Anyone else: refused
 
+**Demo login** (`DEMO_LOGIN=on`, off by default) offers one shared account per role, `demo.<role>@example.com`, created on first use and reset at each login. The demo admin only sees and changes `@example.com` people, and nobody can move or remove the demo accounts. Switching it off ends every demo session.
+
 One role per person. Admins add people by typing several emails or uploading a CSV of `mail,role`. The admin role cannot be given this way.
 
 Default permissions (Y = on, o = admin can turn on, X = can never be given). Admin has everything and cannot be edited.
@@ -59,7 +61,7 @@ Default permissions (Y = on, o = admin can turn on, X = can never be given). Adm
 
 Coordinator is an ordinary role, like any an admin creates: it can be renamed or deleted. The other five are built in.
 
-Nobody may approve or reject a booking they requested themselves, whatever their permissions (to be enforced on the server with booking).
+Nobody may approve or reject a booking they requested themselves, whatever their permissions. The update refuses it, and so does a check in PostgreSQL.
 
 Admins may create more roles. PostgreSQL refuses the last two rows for every role except admin. The other X limits are in `isLocked` (`shared/src/roles.ts`): the server refuses them and the page greys them out, using the same function.
 
@@ -70,14 +72,32 @@ Admins may create more roles. PostgreSQL refuses the last two rows for every rol
 | Permissions as columns on `roles` | The set is small and fixed by our code; no extra table or join. Adding one needs a migration |
 | One Express app, no microservices | One developer; simple to deploy and debug |
 | Shared Zod schemas | Runtime validation and types come from one definition |
-| Exclusion constraint for bookings (planned) | PostgreSQL rejects overlaps even when approvals arrive together |
+| Exclusion constraint for bookings | PostgreSQL rejects overlaps even when approvals arrive together |
 | Server-side sessions, not JWTs | Logout and suspension take effect immediately |
 | Conditional updates for redemption (planned) | Only one simultaneous scan can succeed |
+
+## Room booking
+
+```
+pending ──approve──> approved ──cancel──> cancelled
+   ├────reject────> rejected (with a reason)
+   └────cancel────> cancelled
+```
+
+- **No double booking.** `bookings_no_overlap` in PostgreSQL refuses two approved bookings with the same venue and overlapping times, even if two approvals arrive together. Bookings may touch: 10-12 and 12-2 are both fine. The rule is written by hand in the migrations (`0010`, extended in `0012`), because Drizzle cannot describe it.
+- Several people may request the same time; approving one marks the others as clashing. A request for a time that is already approved is refused at once.
+- Approving is one conditional update (still pending, not your own, not started), so each request is decided once. Decisions about the same venue wait for each other, which avoids deadlocks.
+- The requester can cancel before the start. An admin can cancel only by blocking the room. Cancelling frees the time.
+- **Booking hours.** `fest_settings` has one row with the start and end of the fest. An admin changes them on the Venues page (at most 14 days), and the server refuses requests outside them. Bookings that end up outside are kept, and the admin is told how many.
+- **Blocked rooms.** An admin can close one or more rooms for a time, with a reason everyone can see. A block is a row in `bookings` with the status `blocked`, so `bookings_no_overlap` also keeps blocked times and approved bookings apart. If approved bookings are in the way, the server lists them and changes nothing. The admin can then agree to cancel exactly those, and their requesters see the reason. If another booking was approved in the meantime, the admin is asked again. Unblocking deletes the row.
+- The Venues page is one timeline of the whole fest: venues go down, time goes sideways, in Indian time. Clicking a free time opens the request form for it. Everyone sees approved bookings. People who can request or approve also see that a time has been requested, but not by whom or why.
+- It is built for about 50 rooms: one line each, with a search box. Pressing a room lists its bookings.
+- Lists show at most 200 bookings, and open pages refresh every 30 seconds.
 
 ## Managing members
 - Each email gets its own result, so valid ones are added even when others have mistakes.
 - A person has one role, so adding someone who already has another role moves them.
-- Removing a BITS person makes them a student again. Removing anyone else deletes their account, because only an admin can let them in. Revisit this before bookings and wallets exist: those records must not disappear with the person.
+- Removing a BITS person makes them a student again. Removing anyone else deletes their account, because only an admin can let them in. People with bookings cannot be deleted, only given another role, so the history keeps their name. Wallets need the same rule.
 - The Members page lists everyone: admin, coordinator, vendor, club, added roles, attendee, student, then by name. PostgreSQL does the ordering and returns 50 people per page.
 - Manage Members on the Roles page uses the same list component (`MemberList`), so both look and page the same way.
 - Actions on several people follow the same rules as for one person, and report anyone who was not changed.

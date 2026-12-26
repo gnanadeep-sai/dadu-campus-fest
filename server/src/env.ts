@@ -12,6 +12,11 @@ export const env = z
       .string()
       .default("")
       .transform((list) => list.split(",").map((email) => email.trim().toLowerCase()).filter(Boolean)),
+    // Shows buttons on the login page that let anyone in as a made-up person.
+    DEMO_LOGIN: z
+      .enum(["on", "off"])
+      .default("off")
+      .transform((value) => value === "on"),
     // Hosting providers set PORT. Locally API_PORT wins, because dev tools may set
     // PORT for the Vite page and Express would otherwise take the same port.
     PORT: z.coerce.number().int().default(3000),

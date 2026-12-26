@@ -8,11 +8,12 @@ import {
   selectedPeopleSchema,
 } from "@fest/shared";
 import { eq } from "drizzle-orm";
-import { type Response, Router } from "express";
+import { type Request, type Response, Router } from "express";
 import { z } from "zod";
 import { db } from "../../db";
 import { dbErrorCode, STILL_IN_USE, UNIQUE_VIOLATION } from "../../db/errors";
 import { roles } from "../../db/schema";
+import { isDemoAdmin } from "../auth/demo";
 import { importMembers } from "./import";
 import { ADMINS_IN_SETTINGS, addMembers, changeRoles, hasRole, listMembers, removePeople } from "./members";
 import { findRole, listRoles } from "./roles";
@@ -23,6 +24,7 @@ export const rolesRouter = Router();
 const fail = (res: Response, status: number, error: string) => {
   res.status(status).json({ error });
 };
+const madeUpOnly = (req: Request) => isDemoAdmin(req.user?.email ?? "");
 const ROLE_GONE = "This role no longer exists";
 
 // Anything odd in the address falls back to a sensible value instead of an error.
@@ -56,7 +58,7 @@ rolesRouter.post("/", async (req, res) => {
 rolesRouter.post("/import", async (req, res) => {
   const body = importMembersSchema.safeParse(req.body);
   if (!body.success) return fail(res, 400, body.error.issues[0]?.message ?? "Invalid file");
-  const outcome = await importMembers(body.data.csv);
+  const outcome = await importMembers(body.data.csv, madeUpOnly(req));
   if ("error" in outcome) return fail(res, 400, outcome.error);
   res.json(outcome.results);
 });
@@ -98,7 +100,7 @@ rolesRouter.get("/:id/members", async (req, res) => {
   const role = await findRole(req.params.id);
   if (!role) return fail(res, 404, ROLE_GONE);
   const { search, page } = listQuerySchema.parse(req.query);
-  res.json(await listMembers({ roleIds: [role.id], search, page }));
+  res.json(await listMembers({ madeUpOnly: madeUpOnly(req), roleIds: [role.id], search, page }));
 });
 
 rolesRouter.post("/:id/members", async (req, res) => {
@@ -107,16 +109,18 @@ rolesRouter.post("/:id/members", async (req, res) => {
   const role = await findRole(req.params.id);
   if (!role) return fail(res, 404, ROLE_GONE);
   if (role.name === "admin") return fail(res, 403, ADMINS_IN_SETTINGS);
-  res.json(await addMembers(role, body.data.emails));
+  res.json(await addMembers(role, body.data.emails, madeUpOnly(req)));
 });
 
 rolesRouter.delete("/:id/members/:userId", async (req, res) => {
   const role = await findRole(req.params.id);
   if (!role) return fail(res, 404, ROLE_GONE);
   const userId = z.uuid().safeParse(req.params.userId);
-  if (!userId.success || !(await hasRole(role, userId.data))) return fail(res, 404, "This person no longer has this role");
-  const [result] = await removePeople([userId.data]);
-  if (result?.status === "failed") return fail(res, 403, result.message);
+  const gone = "This person no longer has this role";
+  if (!userId.success || !(await hasRole(role, userId.data))) return fail(res, 404, gone);
+  const [result] = await removePeople([userId.data], madeUpOnly(req));
+  if (!result) return fail(res, 404, gone);
+  if (result.status === "failed") return fail(res, 403, result.message);
   res.json(null);
 });
 
@@ -125,7 +129,7 @@ export const membersRouter = Router();
 
 membersRouter.get("/", async (req, res) => {
   const { search, page, roles: roleIds } = listQuerySchema.parse(req.query);
-  res.json(await listMembers({ search, page, roleIds }));
+  res.json(await listMembers({ madeUpOnly: madeUpOnly(req), search, page, roleIds }));
 });
 
 membersRouter.post("/change-role", async (req, res) => {
@@ -134,11 +138,11 @@ membersRouter.post("/change-role", async (req, res) => {
   const role = await findRole(body.data.roleId);
   if (!role) return fail(res, 404, ROLE_GONE);
   if (role.name === "admin") return fail(res, 403, ADMINS_IN_SETTINGS);
-  res.json(await changeRoles(role, body.data.userIds));
+  res.json(await changeRoles(role, body.data.userIds, madeUpOnly(req)));
 });
 
 membersRouter.post("/remove", async (req, res) => {
   const body = selectedPeopleSchema.safeParse(req.body);
   if (!body.success) return fail(res, 400, body.error.issues[0]?.message ?? "Invalid selection");
-  res.json(await removePeople(body.data.userIds));
+  res.json(await removePeople(body.data.userIds, madeUpOnly(req)));
 });
