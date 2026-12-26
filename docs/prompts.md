@@ -582,6 +582,184 @@ ok add this also to learning doc. also hows ai documentation so far
 Yes, create it
 ```
 
+**95.** 14:05
+```text
+let us use conventional commits for commit msgs
+```
+
+**96.** 14:08
+```text
+when i push it all in the end, all commits show up with all diffs anol right
+```
+
+**97.** 14:09
+```text
+show the plan again
+```
+
+**98.** 14:10
+```text
+add another task of ui/ux polishing
+```
+
+**99.** 14:26
+```text
+okay now for the roles:
+default roles- student, attendee, club, vendor, admin
+now think of discord roles which have permissions? i want admin to have such a page where they can modify permissions of each of the roles (roles of student, attendee, club, vendor shd have certain permissions impossible to be given). so anyone with a bits email (hyderabad.bits-pilani.ac.in) is defaulted to student. every other role gets its users from admin. admin can either add them manually (multiple at once separated by commas) or upload from a csv/excel with the format being mail,role let us discuss error handling later. 
+admins are hardcoded
+```
+
+**100.** 14:29
+```text
+we will use login with google.
+one role per person. yea fine csv is enuf for now. yea use madeup data
+```
+
+**101.** 14:56
+```text
+why only 5173?
+```
+
+**102.** 14:57 (Pasted the Google client ID, left out here)
+
+**103.** 15:04 (Replying to the AI's explanation of enums)
+```text
+this can be modified as the admin adds stuff right?
+
+
+for now jus add name (from google) 
+display name (which users can edit in their profile page)
+profile picture
+i have some shit in my brain about the columns in the tables for now go with this. default pfp can be the first letter of their display name.
+```
+
+**104.** 15:07
+```text
+let us not go with enum. let us go with a table of roles and if a user is to be added their role shd be one of the entry in this table
+```
+
+**105.** 15:09
+```text
+let the roles be case insensitive
+```
+
+**106.** 15:10
+```text
+what columns does roles table have
+```
+
+**107.** 15:12
+```text
+no there is no need for a separate table for permissions. let permissions be columns in the roles table.
+```
+
+**108.** 15:14
+```text
+approve bookings need not be hardlocked.
+```
+
+**109.** 15:16
+```text
+yea fine coordinator role seems fair
+```
+
+**110.** 15:17
+```text
+feat: add roles
+```
+
+**111.** 15:18
+```text
+yea start with the google login
+```
+
+**112.** 15:21
+```text
+so its done?
+```
+
+**113.** 15:21
+```text
+Google sent us your signed note.
+```
+
+**114.** 15:27
+```text
+why does it logout on refresh?
+```
+
+**115.** 15:28
+```text
+go ahead with step 3
+```
+
+**116.** 15:58
+```text
+how do we handle 7d thing
+```
+
+**117.** 16:01
+```text
+does the server need a restart for admin email changes to show up
+```
+
+**118.** 16:01
+```text
+stop the server
+```
+
+**119.** 16:02
+```text
+i am still shown as student despite adding my mail as an admin?
+```
+
+**120.** 16:04
+```text
+i did sign in again
+```
+
+**121.** 16:04
+```text
+it says admin now
+```
+
+**122.** 16:06
+```text
+dude dont ask me to do tasks
+```
+
+**123.** 16:13
+```text
+what would this commit be? a bug fix?
+```
+
+**124.** 16:21
+```text
+aight committed
+```
+
+**125.** 16:37 (With two screenshots of Discord's role settings)
+```text
+make the ui sum like this. let the right side only have permissions and manage members tab.
+```
+
+**126.** 16:46
+```text
+yea sure. if a csv contains existing user, either update their role or keep it the same. obv they cannot be admin
+```
+
+**127.** 16:56
+```text
+why is 500 the limit?
+```
+
+**128.** 16:58 (With a screenshot of one person in the members list)
+```text
+make it 1000
+also, beside the cross, give a button to change the role to sum else
+```
+
 ## Side chat, 2026-12-25
 
 A side chat split off from the main session.

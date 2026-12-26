@@ -1,5 +1,5 @@
 import { type AddMemberResult, isBitsEmail, type Role } from "@fest/shared";
-import { and, count, eq, ilike, or, sql } from "drizzle-orm";
+import { and, count, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../../db";
 import { roles, users } from "../../db/schema";
@@ -31,38 +31,86 @@ export async function listMembers(roleId: string, search: string) {
   return { members, total: totals?.total ?? 0 };
 }
 
-async function addMember(role: Role, email: string): Promise<AddMemberResult> {
-  const failed = (message: string): AddMemberResult => ({ email, status: "failed", message });
-  if (!z.email().safeParse(email).success) return failed("Not a valid email");
-  if (env.ADMIN_EMAILS.includes(email)) return failed("Admins are set in the server settings");
-  if (role.name === "student" && !isBitsEmail(email)) return failed("Only BITS emails can be students");
+function whyRefused({ email, role }: Person): string | undefined {
+  if (!z.email().safeParse(email).success) return "Not a valid email";
+  if (role.name === "admin" || env.ADMIN_EMAILS.includes(email)) return "Admins are set in the server settings";
+  if (role.name === "student" && !isBitsEmail(email)) return "Only BITS emails can be students";
+  return undefined;
+}
 
-  const [existing] = await db
-    .select({ id: users.id, roleId: users.roleId, roleName: roles.name })
-    .from(users)
-    .innerJoin(roles, eq(roles.id, users.roleId))
-    .where(sql`lower(${users.email}) = ${email}`);
+interface Person {
+  email: string;
+  role: Role;
+}
 
-  if (existing?.roleId === role.id) return { email, status: "unchanged", message: `Already ${role.name}` };
-  if (existing) {
-    await db.update(users).set({ roleId: role.id }).where(eq(users.id, existing.id));
-    return { email, status: "moved", message: `Moved from ${existing.roleName}` };
+// Gives each person their role and returns one result per person, in the same order.
+// Works on the whole list at once, so 1000 people need only a handful of queries.
+export async function addPeople(list: Person[]): Promise<AddMemberResult[]> {
+  const people = list.map(({ email, role }) => ({ email: email.toLowerCase(), role }));
+  const allowed = new Map(people.filter((person) => !whyRefused(person)).map(({ email, role }) => [email, role]));
+  if (allowed.size === 0) {
+    return people.map((person) => ({ email: person.email, status: "failed", message: whyRefused(person) ?? "" }));
   }
-  const [created] = await db
-    .insert(users)
-    .values({ email, roleId: role.id })
-    .onConflictDoNothing()
-    .returning({ id: users.id });
-  // The person signed in, or another admin added them, at this very moment.
-  if (!created) return failed("Someone else just changed this person. Please try again");
-  return { email, status: "added", message: "Added" };
+
+  // A transaction: if the database fails halfway, nothing is saved.
+  const { before, saved } = await db.transaction(async (tx) => {
+    const lowerEmail = sql<string>`lower(${users.email})`;
+    const existing = await tx
+      .select({ id: users.id, email: lowerEmail, roleId: users.roleId, roleName: roles.name })
+      .from(users)
+      .innerJoin(roles, eq(roles.id, users.roleId))
+      .where(inArray(lowerEmail, [...allowed.keys()]));
+    const before = new Map(existing.map((user) => [user.email, user]));
+    const saved = new Set<string>();
+
+    const isNew = [...allowed].filter(([email]) => !before.has(email));
+    if (isNew.length > 0) {
+      const created = await tx
+        .insert(users)
+        .values(isNew.map(([email, role]) => ({ email, roleId: role.id })))
+        .onConflictDoNothing()
+        .returning({ email: users.email });
+      for (const { email } of created) saved.add(email);
+    }
+
+    // One update for each role that people are moving to.
+    for (const roleId of new Set([...allowed.values()].map((role) => role.id))) {
+      const ids = existing
+        .filter((user) => allowed.get(user.email)?.id === roleId && user.roleId !== roleId)
+        .map((user) => user.id);
+      if (ids.length === 0) continue;
+      const moved = await tx
+        .update(users)
+        .set({ roleId })
+        .where(inArray(users.id, ids))
+        .returning({ email: lowerEmail });
+      for (const { email } of moved) saved.add(email);
+    }
+    return { before, saved };
+  });
+
+  const done = new Set<string>();
+  return people.map(({ email, role }): AddMemberResult => {
+    const refused = whyRefused({ email, role });
+    if (refused) return { email, status: "failed", message: refused };
+    const old = before.get(email);
+    if (done.has(email) || old?.roleId === role.id) {
+      return { email, status: "unchanged", message: `Already ${role.name}` };
+    }
+    // The person signed in, or another admin changed them, at this very moment.
+    if (!saved.has(email)) {
+      return { email, status: "failed", message: "Someone else just changed this person. Please try again" };
+    }
+    done.add(email);
+    return old
+      ? { email, status: "moved", message: `Moved from ${old.roleName} to ${role.name}` }
+      : { email, status: "added", message: `Added as ${role.name}` };
+  });
 }
 
 export async function addMembers(role: Role, emails: string[]): Promise<AddMemberResult[]> {
   const unique = new Set(emails.map((email) => email.trim().toLowerCase()).filter(Boolean));
-  const results: AddMemberResult[] = [];
-  for (const email of unique) results.push(await addMember(role, email));
-  return results;
+  return addPeople([...unique].map((email) => ({ email, role })));
 }
 
 // BITS people go back to being students. Anyone else loses access, because only an

@@ -1,10 +1,17 @@
-import { addMembersSchema, changePermissionSchema, isLocked, newRoleSchema } from "@fest/shared";
+import {
+  addMembersSchema,
+  changePermissionSchema,
+  importMembersSchema,
+  isLocked,
+  newRoleSchema,
+} from "@fest/shared";
 import { eq } from "drizzle-orm";
 import { type Response, Router } from "express";
 import { z } from "zod";
 import { db } from "../../db";
 import { dbErrorCode, STILL_IN_USE, UNIQUE_VIOLATION } from "../../db/errors";
 import { roles } from "../../db/schema";
+import { importMembers } from "./import";
 import { addMembers, listMembers, removeMember } from "./members";
 import { findRole, listRoles } from "./roles";
 
@@ -30,6 +37,14 @@ rolesRouter.post("/", async (req, res) => {
     if (dbErrorCode(err) !== UNIQUE_VIOLATION) throw err;
     fail(res, 409, "A role with this name already exists");
   }
+});
+
+rolesRouter.post("/import", async (req, res) => {
+  const body = importMembersSchema.safeParse(req.body);
+  if (!body.success) return fail(res, 400, body.error.issues[0]?.message ?? "Invalid file");
+  const outcome = await importMembers(body.data.csv);
+  if ("error" in outcome) return fail(res, 400, outcome.error);
+  res.json(outcome.results);
 });
 
 // Changes one switch at a time, so two admins editing together do not undo each other.

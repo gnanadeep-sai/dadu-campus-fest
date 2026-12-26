@@ -3,6 +3,7 @@ import { NavLink, Route, Routes } from "react-router";
 import { Avatar } from "./components/Avatar";
 import { useCurrentUser, useLogout } from "./lib/auth";
 import { LoginPage } from "./pages/LoginPage";
+import { ImportPage } from "./pages/roles/ImportPage";
 import { RolesPage } from "./pages/roles/RolesPage";
 import { VenuesPage } from "./pages/VenuesPage";
 
@@ -39,6 +40,7 @@ function Pages({ user }: { user: CurrentUser }) {
   return (
     <Routes>
       <Route path="/" element={<VenuesPage />} />
+      {user.permissions.canManageUsers && <Route path="/roles/import" element={<ImportPage />} />}
       {user.permissions.canManageUsers && <Route path="/roles/:roleId?/:tab?" element={<RolesPage />} />}
       <Route path="*" element={<p>This page does not exist, or you do not have access to it.</p>} />
     </Routes>

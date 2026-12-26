@@ -41,8 +41,13 @@ export const memberListSchema = z.object({
   total: z.number().int(), // how many match altogether
 });
 
+// A limit on one request, so a wrong or endless list is refused straight away.
+export const MAX_PEOPLE = 1000;
+export const MAX_CSV_LENGTH = MAX_PEOPLE * 120;
+export const TOO_MANY_PEOPLE = `Add at most ${MAX_PEOPLE} people at a time`;
+
 export const addMembersSchema = z.object({
-  emails: z.array(z.string()).min(1, "Enter at least one email").max(500, "Add at most 500 people at a time"),
+  emails: z.array(z.string()).min(1, "Enter at least one email").max(MAX_PEOPLE, TOO_MANY_PEOPLE),
 });
 
 // One result per email, so good emails go through even when others have mistakes.
@@ -52,6 +57,14 @@ export const addMemberResultSchema = z.object({
   message: z.string(),
 });
 export type AddMemberResult = z.infer<typeof addMemberResultSchema>;
+
+export const importMembersSchema = z.object({
+  csv: z.string().max(MAX_CSV_LENGTH, `This file is too large. ${TOO_MANY_PEOPLE}`),
+});
+
+// The line number helps the admin find a mistake in their file.
+export const importResultSchema = addMemberResultSchema.extend({ line: z.number().int() });
+export type ImportResult = z.infer<typeof importResultSchema>;
 
 // Permissions that can never be given. PostgreSQL also enforces the admin-only ones.
 const adminOnly: Permission[] = ["canViewDashboard", "canManageUsers"];

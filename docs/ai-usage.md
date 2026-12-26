@@ -118,5 +118,18 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **Tested by the AI:** 9 new automated tests (36 in total); switches, adding, removing and phone layout in the browser.
 - **Developer review:** pending.
 
+### 2026-12-26: Adding people by CSV
+- **Prompt:** "yea sure. if a csv contains existing user, either update their role or keep it the same. obv they cannot be admin"
+- **AI produced:** the CSV reader, import route and upload page. No new libraries. Test files now run at the same time, each worker with its own database.
+- **AI choices to review:** 500 people per file (the developer raised it to 1000); an email listed with two different roles is refused.
+- **Tested by the AI:** 7 new automated tests (43 in total); a mixed file and an empty file in the browser, on desktop and phone sizes.
+- **Developer review:** pending.
+
+### 2026-12-26: Changing one person's role
+- **Prompt:** "make it 1000 also, beside the cross, give a button to change the role to sum else", with a screenshot.
+- **AI produced:** the change-role menu, which reuses the add-members request, and the higher limit. The first version saved people one at a time and was slow at 1000, so the AI rewrote it to save them in bulk.
+- **Tested by the AI:** a 1000-person upload as an automated test; changing roles in the browser on desktop and phone sizes.
+- **Developer review:** pending.
+
 ## Chat links
 To be added by the developer.

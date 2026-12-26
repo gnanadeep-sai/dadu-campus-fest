@@ -55,7 +55,7 @@ describe("adding", () => {
   it("moves someone who has another role, since each person has one", async () => {
     await add("vendor", "a@example.com");
     const res = await add("club", "a@example.com");
-    expect(res.body[0]).toMatchObject({ status: "moved", message: "Moved from vendor" });
+    expect(res.body[0]).toMatchObject({ status: "moved", message: "Moved from vendor to club" });
     expect(await roleOf("a@example.com")).toBe("club");
     expect((await add("club", "a@example.com")).body[0].status).toBe("unchanged");
   });

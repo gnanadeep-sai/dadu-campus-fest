@@ -77,6 +77,12 @@ function RoleList({ roles, selectedId }: { roles: Role[]; selectedId: string | u
           </li>
         ))}
       </ul>
+      <Link
+        to="/roles/import"
+        className="mt-4 block rounded-md border border-slate-300 bg-white px-3 py-2 text-center text-sm font-medium hover:bg-slate-100"
+      >
+        Upload people (CSV)
+      </Link>
     </>
   );
 }

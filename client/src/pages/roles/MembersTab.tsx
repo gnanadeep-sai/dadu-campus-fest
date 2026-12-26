@@ -1,16 +1,20 @@
 import { type AddMemberResult, isBitsEmail, type Member, type Role } from "@fest/shared";
 import { type FormEvent, useState } from "react";
 import { Avatar } from "../../components/Avatar";
-import { useAddMembers, useMembers, useRemoveMember } from "../../lib/roles";
+import { useAddMembers, useChangeRole, useMembers, useRemoveMember, useRoles } from "../../lib/roles";
 
 export function MembersTab({ role }: { role: Role }) {
   const [search, setSearch] = useState("");
   const [adding, setAdding] = useState(false);
   const list = useMembers(role.id, search);
   const remove = useRemoveMember(role.id);
+  const changeRole = useChangeRole();
+  const roles = useRoles();
 
   const canAdd = role.name !== "admin";
   const canRemove = role.name !== "admin" && role.name !== "student";
+  const otherRoles =
+    role.name === "admin" ? [] : (roles.data ?? []).filter(({ id, name }) => id !== role.id && name !== "admin");
 
   return (
     <>
@@ -48,6 +52,17 @@ export function MembersTab({ role }: { role: Role }) {
         </p>
       )}
 
+      {changeRole.isError && (
+        <p role="alert" className="mt-3 text-sm text-red-700">
+          {changeRole.error.message}
+        </p>
+      )}
+      {changeRole.data && (
+        <p role="status" className="mt-3 text-sm text-slate-600">
+          {changeRole.data.email}: {changeRole.data.message}
+        </p>
+      )}
+
       {list.isPending ? (
         <p role="status" className="mt-4">
           Loading members…
@@ -65,7 +80,9 @@ export function MembersTab({ role }: { role: Role }) {
               <MemberRow
                 key={member.id}
                 member={member}
-                busy={remove.isPending}
+                busy={remove.isPending || changeRole.isPending}
+                otherRoles={otherRoles}
+                onChangeRole={(roleId) => changeRole.mutate({ email: member.email, roleId })}
                 onRemove={canRemove ? () => remove.mutate(member.id) : undefined}
               />
             ))}
@@ -84,24 +101,49 @@ export function MembersTab({ role }: { role: Role }) {
 interface MemberRowProps {
   member: Member;
   busy: boolean;
+  otherRoles: Role[];
+  onChangeRole: (roleId: string) => void;
   onRemove: (() => void) | undefined;
 }
 
-function MemberRow({ member, busy, onRemove }: MemberRowProps) {
+function MemberRow({ member, busy, otherRoles, onChangeRole, onRemove }: MemberRowProps) {
   const name = member.displayName ?? member.email;
+  // Only BITS people can be students, so do not offer it to anyone else.
+  const choices = otherRoles.filter(({ name }) => name !== "student" || isBitsEmail(member.email));
   const effect = isBitsEmail(member.email)
     ? "They will become a student."
     : "They will no longer be able to sign in.";
 
   return (
-    <li className="flex items-center gap-3 py-2.5">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
       <Avatar displayName={name} pictureUrl={member.pictureUrl} />
-      <div className="min-w-0 flex-1 leading-tight">
+      <div className="min-w-0 flex-1 leading-snug">
         <p className="truncate font-medium">{name}</p>
         <p className="truncate text-sm text-slate-600">
           {member.displayName ? member.email : "Has not signed in yet"}
         </p>
       </div>
+      {choices.length > 0 && (
+        <select
+          aria-label={`Change role of ${name}`}
+          value=""
+          disabled={busy}
+          onChange={(event) => {
+            const chosen = choices.find(({ id }) => id === event.target.value);
+            if (chosen && window.confirm(`Change ${name} to ${chosen.name}?`)) onChangeRole(chosen.id);
+          }}
+          className="order-last ml-12 min-w-0 basis-full rounded-md sm:order-none sm:ml-0 sm:shrink-0 sm:basis-32 border border-slate-300 bg-white px-2 py-1.5 text-sm hover:bg-slate-100 disabled:opacity-50"
+        >
+          <option value="" disabled>
+            Change role
+          </option>
+          {choices.map(({ id, name }) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+        </select>
+      )}
       {onRemove && (
         <button
           type="button"

@@ -22,7 +22,7 @@ Do not swap in Next.js, Prisma or MongoDB.
 After changing `server/src/db/schema.ts`: `npm run db:generate`, read the SQL, then `npm run db:migrate`. Seed: `npm run db:seed`.
 
 ## Tests
-`server/test/`, run with Vitest against a separate database, `fest_test`, which is recreated on every run. Needs `npm run db:up`. Add tests for every permission, money and booking rule.
+`server/test/`, run with Vitest against separate databases, `fest_test` and one copy per worker (`fest_test_1` to `_4`), recreated on every run. Test files run at the same time, so they must not depend on each other. Needs `npm run db:up`. Add tests for every permission, money and booking rule.
 
 ## Conventions
 - No `any`; prefer inferred types. Validate all input with Zod on the server.
@@ -54,8 +54,8 @@ Learning matters as much as shipping. Keep replies calm and short, with one main
 ## Status
 - [x] Foundation: venue list from PostgreSQL to React
 - [x] Google login, sessions, users and roles tables, role given at login
-- [x] Roles page (Discord-style): permissions tab, members tab, create and delete roles, add people by typed emails
-- [ ] Adding people by CSV, demo login, profile page
+- [x] Roles page (Discord-style): permissions tab, members tab, create and delete roles, add people by typed emails or CSV
+- [ ] Demo login, profile page
 - [ ] First deployment (needed early: phone cameras require HTTPS)
 - [ ] Booking
 - [ ] Wallet, coupons, QR

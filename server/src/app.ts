@@ -10,7 +10,7 @@ import { venuesRouter } from "./modules/venues/routes";
 
 export const app = express();
 app.disable("x-powered-by");
-app.use(express.json());
+app.use(express.json({ limit: "200kb" })); // room for a CSV of 1000 people
 
 app.get("/api/health", async (_req, res) => {
   await db.execute(sql`select 1`);

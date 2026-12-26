@@ -1,9 +1,12 @@
 import {
   addMemberResultSchema,
+  importResultSchema,
+  MAX_CSV_LENGTH,
   memberListSchema,
   type Permission,
   type Role,
   roleSchema,
+  TOO_MANY_PEOPLE,
 } from "@fest/shared";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
@@ -63,6 +66,30 @@ export function useAddMembers(roleId: string) {
   return useMutation({
     mutationFn: (emails: string[]) =>
       apiPost(`/roles/${roleId}/members`, { emails }, z.array(addMemberResultSchema)),
+    onSuccess: useRefreshRoles(),
+  });
+}
+
+// Each person has one role, so adding them to another role moves them there.
+export function useChangeRole() {
+  return useMutation({
+    mutationFn: async ({ email, roleId }: { email: string; roleId: string }) => {
+      const [result] = await apiPost(`/roles/${roleId}/members`, { emails: [email] }, z.array(addMemberResultSchema));
+      if (!result || result.status === "failed") {
+        throw new Error(`${email}: ${result?.message ?? "could not be changed"}`);
+      }
+      return result;
+    },
+    onSuccess: useRefreshRoles(),
+  });
+}
+
+export function useImportMembers() {
+  return useMutation({
+    mutationFn: async (file: File) => {
+      if (file.size > MAX_CSV_LENGTH) throw new Error(`This file is too large. ${TOO_MANY_PEOPLE}`);
+      return apiPost("/roles/import", { csv: await file.text() }, z.array(importResultSchema));
+    },
     onSuccess: useRefreshRoles(),
   });
 }
