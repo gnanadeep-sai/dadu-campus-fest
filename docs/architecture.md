@@ -12,11 +12,14 @@ In development Vite serves the client and forwards `/api` to Express. In product
 
 `venues`: id (uuid), name (unique ignoring case; also says where it is), capacity (check: > 0).
 
+`roles`: id (uuid), name (unique ignoring case), built_in, and one on/off column per permission (`can_request_rooms`, ...). New roles start with none. Only `admin` may view the dashboard or manage users (check constraint). The five built-in roles are added by a migration, because the app needs them.
+
+`users`: id (uuid), email (unique ignoring case), role_id (must exist in `roles`; a role in use cannot be deleted), google_id (unique), name (from Google), display_name (editable by the user), picture_url, created_at. Google details stay empty until the first login. No picture means the page shows the first letter of the display name.
+
 ## Planned schema
 
 | Table | Key rules |
 |---|---|
-| users | unique lowercase email; role; clubs and vendors need admin activation |
 | sessions | hashed token, expiry |
 | bookings | end > start; approved bookings for a venue cannot overlap |
 | events | one per booking; time and venue come from the booking |
@@ -27,10 +30,43 @@ In development Vite serves the client and forwards `/api` to Express. In product
 | passes | held by exactly one of a guest or a student; checked in once |
 | audit_log | append-only |
 
+## Roles and login (planned)
+
+Login is with Google, so the app stores no passwords. The server checks Google's proof of identity, then creates its own session.
+
+Role, decided in this order:
+1. Email in the admin list (kept in `.env`): admin
+2. Email added by an admin: any role except admin, as chosen
+3. Email ending in exactly `@hyderabad.bits-pilani.ac.in`: student
+4. Anyone else: refused
+
+One role per person. Admins add people by typing several emails or uploading a CSV of `mail,role`. The admin role cannot be given this way.
+
+Default permissions (Y = on, o = admin can turn on, X = can never be given). Admin has everything and cannot be edited.
+
+| Permission | Student | Attendee | Club | Vendor | Coordinator |
+|---|---|---|---|---|---|
+| Get event passes | Y | Y | Y | o | Y |
+| Use wallet, buy coupons | Y | Y | Y | o | Y |
+| Request a room | o | X | Y | X | o |
+| Manage own events, invite guests | X | X | Y | X | o |
+| Scan passes at the gate | o | X | Y | X | o |
+| Redeem coupons | X | X | Y | Y | o |
+| Approve bookings | o | o | o | o | Y |
+| See dashboard | X | X | X | X | X |
+| Manage users and permissions | X | X | X | X | X |
+
+Coordinator is an ordinary role, like any an admin creates: it can be renamed or deleted. The other five are built in.
+
+Nobody may approve or reject a booking they requested themselves, whatever their permissions (to be enforced on the server with booking).
+
+Admins may create more roles. PostgreSQL refuses the last two rows for every role except admin. The other X limits will be enforced on the server when the permissions page is built, not only greyed out on the page.
+
 ## Decisions
 
 | Decision | Reason |
 |---|---|
+| Permissions as columns on `roles` | The set is small and fixed by our code; no extra table or join. Adding one needs a migration |
 | One Express app, no microservices | One developer; simple to deploy and debug |
 | Shared Zod schemas | Runtime validation and types come from one definition |
 | Exclusion constraint for bookings (planned) | PostgreSQL rejects overlaps even when approvals arrive together |

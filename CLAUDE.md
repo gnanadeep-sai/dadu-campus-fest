@@ -27,6 +27,7 @@ After changing `server/src/db/schema.ts`: `npm run db:generate`, read the SQL, t
 - Money is integer paise. Times are `timestamptz`, shown in IST.
 - Integrity rules live in PostgreSQL (constraints, conditional updates), not only in code.
 - Seed data is fictional: the rules forbid real personal data.
+- Commit messages follow Conventional Commits: `type(scope): summary`, e.g. `feat(bookings): add approval route`. Types: feat, fix, docs, test, refactor, style, chore. One purpose per commit.
 - Log significant AI-assisted work in `docs/ai-usage.md`. Keep `docs/prompts.md` current by adding new prompts word for word from the session transcript; leave out private details.
 
 ## Teaching
@@ -39,6 +40,13 @@ Learning matters as much as shipping. Keep replies calm and short, with one main
 - Let the developer write or predict small parts, then review them. Use exercises when they help, not in every reply.
 - Keep `docs/learning-progress.md` current. Never mark something understood only because it was explained.
 
+## Access decisions (details in `docs/architecture.md`)
+- Google login only, no passwords. One role per person, from the `roles` table. Built-in: student, attendee, club, vendor, admin. Also added: coordinator (approves bookings). Admins can create more.
+- When building booking: nobody may approve or reject their own request.
+- Admin emails come from `.env`. Admins add other users by typing emails or by CSV (`mail,role`); Excel files and detailed upload error handling come later.
+- Admins can edit role permissions, within limits fixed in code.
+- Demo data uses made-up emails, which cannot log in with Google, so a demo login is needed (proposed, not yet agreed).
+
 ## Status
 - [x] Foundation: venue list from PostgreSQL to React
 - [ ] Full schema, sessions, login, roles
@@ -47,6 +55,7 @@ Learning matters as much as shipping. Keep replies calm and short, with one main
 - [ ] Wallet, coupons, QR
 - [ ] Events, guests, passes, check-in
 - [ ] Admin dashboard
+- [ ] UI/UX polish, after the creative features: consistent look, phone layout, clear loading/error/empty messages, accessibility, first-time user walkthrough
 - [ ] Security review, small load test, one-page security note, pitch
 
 ## After the MVP (do not build earlier)

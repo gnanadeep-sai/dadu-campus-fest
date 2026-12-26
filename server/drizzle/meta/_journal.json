@@ -22,6 +22,48 @@
       "when": 1798179005719,
       "tag": "0002_venue_name_case_insensitive",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798277712391,
+      "tag": "0003_users",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798277865119,
+      "tag": "0004_drop_role_enum",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798277869860,
+      "tag": "0005_roles_table",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798278161409,
+      "tag": "0006_role_permissions",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798278270034,
+      "tag": "0007_unlock_approve_bookings",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798278406966,
+      "tag": "0008_coordinator_role",
+      "breakpoints": true
     }
   ]
 }

@@ -46,5 +46,38 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **AI produced:** `docs/prompts.md`, extracted by script from the saved session transcripts.
 - **Checked by the AI:** searched the log for email addresses, local paths and leftover system text; none found.
 
+### 2026-12-26: Roles design and users table
+- **Developer decided:** Google login, five roles, one role per person, editable permissions with fixed limits, CSV import, and the name, display name and profile picture columns.
+- **AI produced:** the permission table, the remaining columns (email, role, Google ID, created date), the code and migration `0003_users`.
+- **Tested by the AI:** invalid role and differently cased duplicate email rejected, two users without a Google ID accepted, role change works.
+- **Developer review:** pending.
+
+### 2026-12-26: Roles table
+- **Prompt:** "let us not go with enum. let us go with a table of roles and if a user is to be added their role shd be one of the entry in this table"
+- **Developer decided:** a roles table instead of the AI's suggested enum, so that new roles can be added.
+- **AI produced:** the `roles` table, foreign key and migrations `0004_drop_role_enum` and `0005_roles_table`.
+- **Tested by the AI:** new role usable, unknown role rejected, differently cased duplicate rejected, role in use cannot be deleted.
+- **Developer review:** pending.
+
+### 2026-12-26: Permissions as columns
+- **Prompt:** "no there is no need for a separate table for permissions. let permissions be columns in the roles table."
+- **Developer decided:** permission columns instead of the AI's suggested separate table.
+- **AI produced:** nine columns, their defaults, the admin-only check and migration `0006_role_permissions`.
+- **Tested by the AI:** defaults listed, normal permission can be switched on, admin-only permission rejected for another role.
+- **Developer review:** pending.
+
+### 2026-12-26: Approve bookings unlocked
+- **Prompt:** "approve bookings need not be hardlocked."
+- **AI produced:** the changed rule and migration `0007_unlock_approve_bookings`.
+- **Tested by the AI:** another role can now be given approval; dashboard and user management are still refused.
+- **Developer review:** pending.
+
+### 2026-12-26: Coordinator role
+- **Prompt:** "yea fine coordinator role seems fair"
+- **Developer decided:** a separate role for approving bookings, and nobody approves their own request.
+- **AI produced:** migration `0008_coordinator_role` and its default permissions.
+- **Tested by the AI:** the role and its permissions listed from the database.
+- **Developer review:** pending.
+
 ## Chat links
 To be added by the developer.

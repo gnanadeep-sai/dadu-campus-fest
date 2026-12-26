@@ -1,0 +1,2 @@
+ALTER TABLE "roles" DROP CONSTRAINT "roles_admin_only_permissions";--> statement-breakpoint
+ALTER TABLE "roles" ADD CONSTRAINT "roles_admin_only_permissions" CHECK ("roles"."name" = 'admin' or not ("roles"."can_view_dashboard" or "roles"."can_manage_users"));
