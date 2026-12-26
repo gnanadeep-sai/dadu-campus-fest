@@ -1,39 +1,43 @@
-import { useState, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 
-type Theme = "light" | "dark";
+export type ThemeChoice = "light" | "dark" | "system";
 
 const deviceDark = window.matchMedia("(prefers-color-scheme: dark)");
 
-function watchDevice(onChange: () => void) {
-  deviceDark.addEventListener("change", onChange);
-  return () => deviceDark.removeEventListener("change", onChange);
-}
-
-// public/theme.js puts a saved choice on <html> before React starts.
-function savedChoice(): Theme | undefined {
+// The choice lives on <html>, where index.css reads it. public/theme.js puts a saved
+// choice there before React starts. Nothing there means "system": follow the device.
+function readChoice(): ThemeChoice {
   const { theme } = document.documentElement.dataset;
-  return theme === "light" || theme === "dark" ? theme : undefined;
+  return theme === "light" || theme === "dark" ? theme : "system";
 }
 
-export function useTheme() {
-  const device: Theme = useSyncExternalStore(watchDevice, () => deviceDark.matches) ? "dark" : "light";
-  const [choice, setChoice] = useState(savedChoice);
-  const theme = choice ?? device;
+// Every component using the theme, so that all of them update together.
+const watchers = new Set<() => void>();
 
-  function toggle() {
-    const next = theme === "dark" ? "light" : "dark";
-    // Picking what the device already uses means following the device again.
-    const nextChoice = next === device ? undefined : next;
-    setChoice(nextChoice);
-    if (nextChoice) document.documentElement.dataset.theme = nextChoice;
-    else delete document.documentElement.dataset.theme;
-    try {
-      if (nextChoice) localStorage.setItem("theme", nextChoice);
-      else localStorage.removeItem("theme");
-    } catch {
-      // Storage is blocked: the choice lasts until the page is closed.
-    }
+function watch(onChange: () => void) {
+  watchers.add(onChange);
+  deviceDark.addEventListener("change", onChange);
+  return () => {
+    watchers.delete(onChange);
+    deviceDark.removeEventListener("change", onChange);
+  };
+}
+
+function setChoice(choice: ThemeChoice) {
+  if (choice === "system") delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = choice;
+  try {
+    if (choice === "system") localStorage.removeItem("theme");
+    else localStorage.setItem("theme", choice);
+  } catch {
+    // Storage is blocked: the choice lasts until the page is closed.
   }
+  for (const update of watchers) update();
+}
 
-  return { theme, toggle };
+// choice is what the person picked; theme is what they see right now.
+export function useTheme() {
+  const choice = useSyncExternalStore(watch, readChoice);
+  const device = useSyncExternalStore(watch, () => deviceDark.matches) ? "dark" : "light";
+  return { choice, theme: choice === "system" ? device : choice, setChoice };
 }

@@ -17,3 +17,8 @@ export const fittedPage = "flex flex-col md:h-full";
 export const pageTitle = "mb-4 flex shrink-0 items-center justify-between gap-4";
 export const panel = "rounded-xl border border-line-strong bg-surface md:min-h-0 md:flex-col";
 export const panelScroll = "relative md:min-h-0 md:flex-1 md:overflow-y-auto";
+
+// Every small panel that opens from a button. It fades in, unless the device asks for less movement.
+// Only opening is animated: colours must change at once when the theme does.
+export const popup =
+  "rounded-lg border border-line-strong bg-raised text-sm text-ink shadow-lg transition-[opacity,translate] duration-150 starting:opacity-0 motion-safe:starting:-translate-y-1 motion-reduce:transition-none";

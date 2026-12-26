@@ -85,3 +85,45 @@ describe("sessions", () => {
     await request(app).get("/api/venues").set("Cookie", cookie).expect(401);
   });
 });
+
+describe("profile", () => {
+  const save = (cookie: string, body: object) =>
+    request(app).patch("/api/auth/me").set("Cookie", cookie).send(body);
+
+  it("needs a login", async () => {
+    await request(app).patch("/api/auth/me").send({ displayName: "New" }).expect(401);
+  });
+
+  it("saves the display name, without spaces around it", async () => {
+    const cookie = await loginAs("student");
+    const reply = await save(cookie, { displayName: "  New Name " }).expect(200);
+    expect(reply.body.displayName).toBe("New Name");
+    const me = await request(app).get("/api/auth/me").set("Cookie", cookie);
+    expect(me.body).toEqual(reply.body);
+  });
+
+  it("refuses empty, invisible and too long names", async () => {
+    const cookie = await loginAs("student");
+    for (const displayName of ["", "   ", "\u200b", "x".repeat(51), 5]) {
+      await save(cookie, { displayName }).expect(400);
+    }
+  });
+
+  it("changes nothing else, and nobody else", async () => {
+    await loginAs("vendor", "other@example.com");
+    const [other] = await db.select().from(users);
+    const cookie = await loginAs("student", "me@example.com");
+    await save(cookie, { displayName: "Me", id: other?.id, role: "admin", email: "x@example.com" }).expect(200);
+    const me = await request(app).get("/api/auth/me").set("Cookie", cookie);
+    expect(me.body).toMatchObject({ displayName: "Me", role: "student", email: "me@example.com" });
+    expect(await db.select().from(users).where(eq(users.email, "other@example.com"))).toEqual([other]);
+  });
+
+  it("keeps the chosen name at the next Google login", async () => {
+    const id = await signInUser(person("1", `a${BITS}`));
+    await db.update(users).set({ displayName: "Chosen" });
+    await signInUser(person("1", `a${BITS}`));
+    const [row] = await db.select().from(users);
+    expect(row).toMatchObject({ id, displayName: "Chosen", name: "Test Person" });
+  });
+});

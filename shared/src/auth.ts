@@ -30,3 +30,17 @@ export const currentUserSchema = z.object({
 });
 
 export type CurrentUser = z.infer<typeof currentUserSchema>;
+
+export const DISPLAY_NAME_MAX = 50;
+
+// What people may change about themselves.
+export const profileSchema = z.object({
+  displayName: z
+    .string()
+    .trim()
+    .max(DISPLAY_NAME_MAX, `Use at most ${DISPLAY_NAME_MAX} characters`)
+    // Also refuses names made only of spaces or invisible characters.
+    .regex(/[\p{L}\p{N}]/u, "Use at least one letter or number"),
+});
+
+export type Profile = z.infer<typeof profileSchema>;

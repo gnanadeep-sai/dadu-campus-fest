@@ -1,4 +1,4 @@
-import { isBitsEmail } from "@fest/shared";
+import { isBitsEmail, type Profile } from "@fest/shared";
 import { eq, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { roles, users } from "../../db/schema";
@@ -71,4 +71,8 @@ export async function signInUser(person: GooglePerson): Promise<string | null> {
     .returning({ id: users.id });
   // Nothing inserted means another login created the row a moment ago, so use that one.
   return created?.id ?? signInUser(person);
+}
+
+export async function updateProfile(userId: string, profile: Profile): Promise<void> {
+  await db.update(users).set({ displayName: profile.displayName }).where(eq(users.id, userId));
 }

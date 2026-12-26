@@ -58,7 +58,8 @@ Learning matters as much as shipping. Keep replies calm and short, with one main
 - [x] Google login, sessions, users and roles tables, role given at login
 - [x] Roles page (Discord-style): permissions tab, members tab, create and delete roles, add people by typed emails or CSV
 - [x] Members page: everyone in role order, search, role filter, change role or remove several at once
-- [ ] Demo login, profile page
+- [x] Profile page, barebones: edit display name (picture and more details later)
+- [ ] Demo login
 - [ ] First deployment (needed early: phone cameras require HTTPS)
 - [ ] Booking
 - [ ] Wallet, coupons, QR

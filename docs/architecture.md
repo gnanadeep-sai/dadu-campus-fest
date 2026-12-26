@@ -14,7 +14,7 @@ In development Vite serves the client and forwards `/api` to Express. In product
 
 `roles`: id (uuid), name (unique ignoring case), built_in, and one on/off column per permission (`can_request_rooms`, ...). New roles start with none. Only `admin` may view the dashboard or manage users (check constraint). The five built-in roles are added by a migration, because the app needs them.
 
-`users`: id (uuid), email (unique ignoring case), role_id (must exist in `roles`; a role in use cannot be deleted), google_id (unique), name (from Google), display_name (editable by the user), picture_url, created_at. Google details stay empty until the first login. No picture means the page shows the first letter of the display name.
+`users`: id (uuid), email (unique ignoring case), role_id (must exist in `roles`; a role in use cannot be deleted), google_id (unique), name (from Google), display_name (editable by the user on the profile page; later Google logins keep it), picture_url, created_at. Google details stay empty until the first login. No picture means the page shows the first letter of the display name.
 
 `sessions`: token_hash (primary key), user_id, expires_at. The cookie holds a random code; the database keeps only its hash. Sessions last 7 days and end at once on logout.
 

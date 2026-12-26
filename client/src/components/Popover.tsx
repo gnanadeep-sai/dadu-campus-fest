@@ -1,4 +1,5 @@
 import { type ReactNode, useRef, useState } from "react";
+import { popup } from "./styles";
 
 interface PopoverProps {
   label: string; // read out by screen readers, for the button and the panel
@@ -7,6 +8,8 @@ interface PopoverProps {
   // Where the panel sits. It is placed against the nearest "relative" element, by default this one.
   panelClass: string;
   wrapperClass?: string;
+  width?: string;
+  position?: string; // just under the button, unless the parent would cut the panel off
   disabled?: boolean;
   children: (close: () => void) => ReactNode;
 }
@@ -21,6 +24,8 @@ export function Popover({
   triggerClass,
   panelClass,
   wrapperClass = "relative",
+  width = "w-60",
+  position = "absolute top-full mt-1",
   disabled = false,
   children,
 }: PopoverProps) {
@@ -57,7 +62,7 @@ export function Popover({
             onKeyDown={(event) => {
               if (event.key === "Escape") close();
             }}
-            className={`absolute top-full z-20 mt-1 w-60 rounded-md border border-line-strong bg-raised p-3 text-sm font-normal text-ink shadow-lg ${panelClass}`}
+            className={`${popup} ${position} z-20 ${width} p-3 font-normal ${panelClass}`}
           >
             {children(close)}
           </div>

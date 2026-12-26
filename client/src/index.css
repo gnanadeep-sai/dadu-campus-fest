@@ -29,7 +29,7 @@
   --color-danger-tint: light-dark(var(--color-red-50), color-mix(in oklab, var(--color-red-500) 20%, var(--color-slate-900)));
 }
 
-/* Follows the device, unless the person picked one with the button in the top bar. */
+/* Follows the device, unless the person picked one in the account menu. */
 :root {
   color-scheme: light dark;
   background-color: var(--color-page);

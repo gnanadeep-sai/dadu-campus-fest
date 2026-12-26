@@ -1,5 +1,5 @@
 const iconClass = "size-4 fill-none stroke-current stroke-2";
-const largeIcon = "size-5 fill-none stroke-current stroke-2";
+const largeIcon = "size-4.5 fill-none stroke-current stroke-2";
 
 export function FilterIcon({ filled }: { filled: boolean }) {
   return (
@@ -48,6 +48,22 @@ export function MoonIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" strokeLinejoin="round" className={largeIcon}>
       <path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500Z" />
+    </svg>
+  );
+}
+
+const menuIcons = {
+  person: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 8c.6-3.500 3.800-5 8-5s7.400 1.500 8 5",
+  palette: "M12 3a9 9 0 1 0 0 18c1.500 0 2-1 1.500-2.200-.6-1.400.2-2.800 2-2.800H18a3 3 0 0 0 3-3c0-5.500-4-10-9-10ZM7.500 12h.01M9.500 7.800h.01M14.500 7.800h.01",
+  screen: "M4 5h16v11H4V5Zm5 15h6m-3-4v4",
+  tick: "m5 12.500 4.500 4.500L19 7.500",
+  leave: "M10 4H5v16h5m5-4 4-4-4-4m4 4H10",
+};
+
+export function MenuIcon({ name }: { name: keyof typeof menuIcons }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" strokeLinecap="round" strokeLinejoin="round" className={largeIcon}>
+      <path d={menuIcons[name]} />
     </svg>
   );
 }

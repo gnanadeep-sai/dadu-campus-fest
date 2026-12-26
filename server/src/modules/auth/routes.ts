@@ -1,10 +1,10 @@
-import { googleLoginSchema } from "@fest/shared";
+import { googleLoginSchema, profileSchema } from "@fest/shared";
 import { type CookieOptions, Router } from "express";
 import { env } from "../../env";
-import { readSessionToken, SESSION_COOKIE } from "../../middleware/auth";
+import { readSessionToken, requireLogin, SESSION_COOKIE } from "../../middleware/auth";
 import { checkGoogleNote } from "./google";
 import { createSession, deleteSession, findSessionUser, SESSION_LENGTH_MS } from "./sessions";
-import { signInUser } from "./users";
+import { signInUser, updateProfile } from "./users";
 
 export const authRouter = Router();
 
@@ -48,6 +48,18 @@ authRouter.post("/google", async (req, res) => {
 // "Who am I?" The page asks this when it opens. Null means not logged in.
 authRouter.get("/me", (req, res) => {
   res.json(req.user ?? null);
+});
+
+// People can only change their own details: the id comes from the session, not from the request.
+authRouter.patch("/me", requireLogin, async (req, res) => {
+  const body = profileSchema.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: body.error.issues[0]?.message ?? "Check the details" });
+    return;
+  }
+  const user = req.user!; // requireLogin made sure of this
+  await updateProfile(user.id, body.data);
+  res.json({ ...user, ...body.data });
 });
 
 authRouter.post("/logout", async (req, res) => {

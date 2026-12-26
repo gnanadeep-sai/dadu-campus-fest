@@ -871,6 +871,58 @@ add dark mode
 make members page consistent with the roles page
 ```
 
+**151.** 18:10
+```text
+what would the conv commit be for add dark mode and clean up ui
+```
+
+**152.** 18:11
+```text
+ill add it as style
+```
+
+**153.** 18:12
+```text
+now focus on the top bar
+```
+
+**154.** 18:16 (with a screenshot of the account menu)
+```text
+in this, for now just add profile and theme. profile will take to the profile page where they can edit it which for now will be barebones. theme will have a > icon next to it with options of light dark and system
+```
+
+**155.** 18:18
+```text
+fancy out that pop up a bit. the theme shd open the list on the side and make that list a bit fancy too. i want you to keep the design consistent
+```
+
+**156.** 18:21
+```text
+make the items right aligned and the arrow < on the left because shit opens on the left
+
+remove the dark mode toggle in the top bar now. when u hover over logout, make it highlight in reddish tint unlike others
+```
+
+**157.** 18:22
+```text
+make it such that the theme menu opens over a hover like how standard menus work
+```
+
+**158.** 18:23 (with a screenshot of the account menu)
+```text
+this whole thing feels weird. clean it up
+```
+
+**159.** 18:24
+```text
+no dawg make it left aligned and make the theme open on the right
+```
+
+**160.** 18:52
+```text
+when it is clicked make the theme menu stay despite not in focus
+```
+
 ## Side chat, 2026-12-25
 
 A side chat split off from the main session.

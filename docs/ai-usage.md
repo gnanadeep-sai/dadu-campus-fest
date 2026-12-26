@@ -173,5 +173,33 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **Tested by the AI:** scrolling, popups at the end of a list, and changing page, in the browser on desktop and phone sizes and in dark mode.
 - **Developer review:** pending.
 
+### 2026-12-26: Top bar
+- **Prompt:** "now focus on the top bar"
+- **AI produced:** a one-row top bar (`TopBar.tsx`) with the page links beside the name, and an account menu holding the email, role and Log out.
+- **AI choices to review:** Log out now takes two clicks; on phones the page links stay on a second row.
+- **Tested by the AI:** links, the menu, logging out and the theme switch in the browser on desktop and phone sizes, in light and dark mode.
+- **Developer review:** pending.
+
+### 2026-12-26: Profile page and theme menu
+- **Prompt:** "in this, for now just add profile and theme. profile will take to the profile page where they can edit it which for now will be barebones. theme will have a > icon next to it with options of light dark and system"
+- **AI produced:** Profile and Theme in the account menu, a profile page for editing the display name, and `PATCH /api/auth/me` to save it.
+- **AI choices to review:** names are 1 to 50 characters with at least one letter or number; two people may have the same name; the sun/moon button stays in the top bar.
+- **Tested by the AI:** 5 new tests (57 in total pass), and the menu, themes and saving in the browser on desktop and phone sizes.
+- **Developer review:** pending.
+
+### 2026-12-26: Account popup restyled
+- **Prompt:** "fancy out that pop up a bit. the theme shd open the list on the side and make that list a bit fancy too. i want you to keep the design consistent"
+- **AI produced:** icons, a role label and a theme list that opens beside the menu; one shared popup style now used by every small popup.
+- **AI choices to review:** on phones the theme list opens underneath, because there is no room beside the menu.
+- **Tested by the AI:** the menu, theme list and role filter in the browser on desktop and phone sizes. This caught popups staying light for a moment after switching to dark, now fixed.
+- **Developer review:** pending.
+
+### 2026-12-26: Account menu cleaned up
+- **Prompts:** 156 to 160 in `prompts.md` (right-aligned items, red Log out, theme list on hover, "this whole thing feels weird. clean it up", then left-aligned with the list on the right, then a click keeps the list open).
+- **AI produced:** one alignment and one row style for the menu and the theme list, opening on hover, and no theme switch in the top bar.
+- **AI choices to review:** the picture is no longer repeated inside the menu; the list closes 0.2 seconds after the mouse leaves; the login page has no theme switch; on narrower windows the menu moves left so the theme list fits.
+- **Tested by the AI:** hovering, clicking, touch and Escape in the browser, on desktop and phone sizes, in light and dark mode.
+- **Developer review:** pending.
+
 ## Chat links
 To be added by the developer.

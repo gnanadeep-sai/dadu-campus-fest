@@ -1,7 +1,7 @@
-import { currentUserSchema } from "@fest/shared";
+import { currentUserSchema, type Profile } from "@fest/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
-import { apiGet, apiPost } from "./api";
+import { apiGet, apiPatch, apiPost } from "./api";
 
 const ME = ["me"];
 
@@ -26,6 +26,18 @@ export function useLogout() {
       queryClient.setQueryData(ME, null);
       // Forget everything else, so the next person on this computer cannot see it.
       queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== "me" });
+    },
+  });
+}
+
+export function useUpdateProfile() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (profile: Profile) => apiPatch("/auth/me", profile, currentUserSchema),
+    onSuccess: (user) => {
+      queryClient.setQueryData(ME, user);
+      // Lists such as Members show the name too, so fetch them again.
+      queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] !== "me" });
     },
   });
 }
