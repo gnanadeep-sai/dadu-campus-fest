@@ -8,7 +8,7 @@ export function RoleDot({ roleId }: { roleId: string }) {
   return (
     <span
       aria-hidden="true"
-      className={`size-2.5 shrink-0 rounded-full ${colours[place % colours.length] ?? "bg-slate-300"}`}
+      className={`size-2.5 shrink-0 rounded-full ${colours[place % colours.length] ?? "bg-track"}`}
     />
   );
 }

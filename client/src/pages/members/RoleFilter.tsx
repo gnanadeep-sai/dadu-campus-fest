@@ -27,8 +27,8 @@ export function RoleFilter({ roles, chosen, onChange }: RoleFilterProps) {
       }
       triggerClass={`flex h-10 items-center gap-2 rounded-md border px-3 font-medium ${
         active
-          ? "border-indigo-600 bg-indigo-50 text-indigo-700"
-          : "border-slate-300 bg-white hover:bg-slate-100"
+          ? "border-brand-ink bg-brand-tint text-brand-ink"
+          : "border-line-strong bg-surface hover:bg-subtle"
       }`}
       wrapperClass="relative shrink-0"
       panelClass="right-0"
@@ -87,11 +87,11 @@ function FilterMenu({ roles, chosen, onCancel, onApply }: FilterMenuProps) {
         value={search}
         onChange={(event) => setSearch(event.target.value)}
         autoFocus
-        className="w-full rounded-md border border-slate-300 px-2 py-1.5"
+        className="w-full rounded-md border border-line-strong px-2 py-1.5"
       />
-      <div className="mt-2 max-h-60 overflow-y-auto rounded-md border border-slate-200 p-1">
+      <div className="mt-2 max-h-60 overflow-y-auto rounded-md border border-line p-1">
         {visible.length === 0 ? (
-          <p className="p-1 text-slate-600">No matching roles</p>
+          <p className="p-1 text-ink-soft">No matching roles</p>
         ) : (
           <FilterOption
             label={`(${allTicked ? "Deselect" : "Select"} all${search.trim() ? " search results" : ""})`}
@@ -115,14 +115,14 @@ function FilterMenu({ roles, chosen, onCancel, onApply }: FilterMenuProps) {
         <button
           type="submit"
           disabled={visibleTicked.length === 0}
-          className="rounded-md bg-indigo-600 px-4 py-1.5 font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+          className="rounded-md bg-brand px-4 py-1.5 font-medium text-white hover:bg-brand-hover disabled:opacity-50"
         >
           OK
         </button>
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-md border border-slate-300 px-3 py-1.5 hover:bg-slate-100"
+          className="rounded-md border border-line-strong px-3 py-1.5 hover:bg-subtle"
         >
           Cancel
         </button>
@@ -142,7 +142,7 @@ interface FilterOptionProps {
 
 function FilterOption({ label, roleId, count, ticked, partly = false, onToggle }: FilterOptionProps) {
   return (
-    <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 hover:bg-slate-100">
+    <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 hover:bg-subtle">
       <input
         type="checkbox"
         checked={ticked}
@@ -151,11 +151,11 @@ function FilterOption({ label, roleId, count, ticked, partly = false, onToggle }
           if (box) box.indeterminate = partly;
         }}
         onChange={onToggle}
-        className="size-4 shrink-0 accent-indigo-600"
+        className="size-4 shrink-0 accent-tick"
       />
       {roleId && <RoleDot roleId={roleId} />}
       <span className="truncate">{label}</span>
-      {count !== undefined && <span className="ml-auto text-slate-500">{count}</span>}
+      {count !== undefined && <span className="ml-auto text-ink-faint">{count}</span>}
     </label>
   );
 }

@@ -17,7 +17,7 @@ export function VenuesPage() {
         <button
           type="button"
           onClick={() => venues.refetch()}
-          className="mt-3 rounded-md bg-slate-900 px-4 py-2 text-white"
+          className="mt-3 rounded-md bg-brand px-4 py-2 font-medium text-white hover:bg-brand-hover"
         >
           Try again
         </button>
@@ -43,7 +43,7 @@ export function VenuesPage() {
 
 function VenueCard({ venue }: { venue: Venue }) {
   return (
-    <li className="rounded-lg border border-slate-200 bg-white p-4">
+    <li className="rounded-lg border border-line bg-surface p-4">
       <h2 className="font-medium">{venue.name}</h2>
       <p className="mt-2 text-sm">Holds {venue.capacity.toLocaleString("en-IN")} people</p>
     </li>

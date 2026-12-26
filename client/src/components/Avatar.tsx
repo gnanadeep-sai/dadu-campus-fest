@@ -9,7 +9,7 @@ export function Avatar({ displayName, pictureUrl }: AvatarProps) {
   return (
     <span
       aria-hidden="true"
-      className="flex size-9 shrink-0 items-center justify-center rounded-full bg-indigo-600 font-medium text-white"
+      className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand font-medium text-white"
     >
       {[...displayName.trim()][0]?.toUpperCase()}
     </span>

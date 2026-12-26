@@ -37,7 +37,7 @@ export function MemberRow({ member, busy, otherRoles, onChangeRole, onRemove, se
   return (
     <li
       className={`group flex items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-4 ${
-        selection?.selected ? "bg-indigo-50" : "hover:bg-slate-50"
+        selection?.selected ? "bg-brand-tint" : "hover:bg-subtle"
       }`}
     >
       {selection && (
@@ -47,13 +47,13 @@ export function MemberRow({ member, busy, otherRoles, onChangeRole, onRemove, se
           checked={selection.selected}
           disabled={selection.disabled || busy}
           onChange={selection.onToggle}
-          className="size-5 shrink-0 accent-indigo-600 disabled:opacity-40"
+          className="size-5 shrink-0 accent-tick disabled:opacity-40"
         />
       )}
       <Avatar displayName={name} pictureUrl={member.pictureUrl} />
       <div className="min-w-0 flex-1 leading-snug">
         <p className="truncate font-medium">{name}</p>
-        <p className="truncate text-sm text-slate-600">
+        <p className="truncate text-sm text-ink-soft">
           {member.displayName ? member.email : "Has not signed in yet"}
         </p>
       </div>
@@ -64,12 +64,12 @@ export function MemberRow({ member, busy, otherRoles, onChangeRole, onRemove, se
             trigger={
               <>
                 {role}
-                <span className="ml-auto hidden text-slate-500 sm:block">
+                <span className="ml-auto hidden text-ink-faint sm:block">
                   <ArrowIcon direction="down" />
                 </span>
               </>
             }
-            triggerClass={`${roleBox} border border-slate-300 bg-white hover:bg-slate-100`}
+            triggerClass={`${roleBox} border border-line-strong bg-surface hover:bg-subtle`}
             panelClass="right-0"
             roles={choices}
             disabled={busy}

@@ -60,14 +60,14 @@ function ConfirmDialog({ question, onAnswer }: { question: Question; onAnswer: (
       onClick={(event) => {
         if (event.target === event.currentTarget) event.currentTarget.close();
       }}
-      className="m-auto w-[min(26rem,calc(100%-2rem))] rounded-xl bg-white text-left text-slate-900 shadow-xl backdrop:bg-slate-900/50"
+      className="m-auto w-[min(26rem,calc(100%-2rem))] rounded-xl bg-raised text-left text-ink shadow-xl backdrop:bg-black/50"
     >
       <form method="dialog" className="p-5">
         <h2 id="confirm-title" className="text-lg font-semibold wrap-break-word">
           {question.title}
         </h2>
         {question.details && (
-          <div id="confirm-details" className="mt-2 space-y-1 text-sm text-slate-600">
+          <div id="confirm-details" className="mt-2 space-y-1 text-sm text-ink-soft">
             {question.details.map((line) => (
               <p key={line}>{line}</p>
             ))}
@@ -78,7 +78,7 @@ function ConfirmDialog({ question, onAnswer }: { question: Question; onAnswer: (
           <button
             type="submit"
             value="no"
-            className="rounded-md border border-slate-300 px-4 py-2 font-medium hover:bg-slate-100"
+            className="rounded-md border border-line-strong px-4 py-2 font-medium hover:bg-subtle"
           >
             Cancel
           </button>
@@ -86,7 +86,7 @@ function ConfirmDialog({ question, onAnswer }: { question: Question; onAnswer: (
             type="submit"
             value="yes"
             className={`rounded-md px-4 py-2 font-medium text-white ${
-              question.danger ? "bg-red-700 hover:bg-red-800" : "bg-indigo-600 hover:bg-indigo-700"
+              question.danger ? "bg-danger hover:bg-danger-hover" : "bg-brand hover:bg-brand-hover"
             }`}
           >
             {question.action}

@@ -51,7 +51,7 @@ function RoleChoices({ roles, onChoose }: { roles: Role[]; onChoose: (role: Role
         value={search}
         onChange={(event) => setSearch(event.target.value)}
         autoFocus
-        className="w-full rounded-md border border-slate-300 px-2 py-1.5"
+        className="w-full rounded-md border border-line-strong px-2 py-1.5"
       />
       <ul className="mt-2 max-h-60 overflow-y-auto">
         {visible.map((role) => (
@@ -59,7 +59,7 @@ function RoleChoices({ roles, onChoose }: { roles: Role[]; onChoose: (role: Role
             <button
               type="button"
               onClick={() => onChoose(role)}
-              className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left hover:bg-slate-100"
+              className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left hover:bg-subtle"
             >
               <RoleDot roleId={role.id} />
               <span className="truncate">{role.name}</span>
@@ -67,7 +67,7 @@ function RoleChoices({ roles, onChoose }: { roles: Role[]; onChoose: (role: Role
           </li>
         ))}
       </ul>
-      {visible.length === 0 && <p className="px-2 py-1.5 text-slate-600">No matching roles</p>}
+      {visible.length === 0 && <p className="px-2 py-1.5 text-ink-soft">No matching roles</p>}
     </form>
   );
 }

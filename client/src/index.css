@@ -1,1 +1,42 @@
 @import "tailwindcss";
+
+/* Every colour, named by its job: light-dark(in light mode, in dark mode).
+   Use these (bg-surface, text-ink, ...) instead of fixed ones such as bg-white. */
+@theme inline {
+  --color-page: light-dark(var(--color-slate-50), var(--color-slate-950));
+  --color-surface: light-dark(var(--color-white), var(--color-slate-900)); /* boxes and inputs */
+  --color-raised: light-dark(var(--color-white), var(--color-slate-800)); /* popups, above everything */
+  --color-subtle: light-dark(var(--color-slate-100), rgb(255 255 255 / 0.07)); /* pointed at */
+  --color-chosen: light-dark(var(--color-slate-200), rgb(255 255 255 / 0.13)); /* the open one */
+  --color-track: light-dark(var(--color-slate-300), var(--color-slate-600)); /* a switch that is off */
+
+  --color-line: light-dark(var(--color-slate-200), rgb(255 255 255 / 0.1));
+  --color-line-strong: light-dark(var(--color-slate-300), rgb(255 255 255 / 0.2));
+
+  --color-ink: light-dark(var(--color-slate-900), var(--color-slate-100));
+  --color-ink-soft: light-dark(var(--color-slate-600), var(--color-slate-400));
+  --color-ink-faint: light-dark(var(--color-slate-500), var(--color-slate-400));
+
+  /* brand and danger go behind white text; the -ink ones are for text and lines */
+  --color-brand: var(--color-indigo-600);
+  --color-brand-hover: var(--color-indigo-700);
+  --color-tick: light-dark(var(--color-indigo-600), var(--color-indigo-400)); /* checkboxes */
+  --color-brand-ink: light-dark(var(--color-indigo-700), var(--color-indigo-300));
+  --color-brand-tint: light-dark(var(--color-indigo-50), color-mix(in oklab, var(--color-indigo-500) 22%, var(--color-slate-900)));
+  --color-danger: var(--color-red-700);
+  --color-danger-hover: var(--color-red-800);
+  --color-danger-ink: light-dark(var(--color-red-700), var(--color-red-400));
+  --color-danger-tint: light-dark(var(--color-red-50), color-mix(in oklab, var(--color-red-500) 20%, var(--color-slate-900)));
+}
+
+/* Follows the device, unless the person picked one with the button in the top bar. */
+:root {
+  color-scheme: light dark;
+  background-color: var(--color-page);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}

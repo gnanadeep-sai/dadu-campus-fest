@@ -27,6 +27,8 @@ After changing `server/src/db/schema.ts`: `npm run db:generate`, read the SQL, t
 ## Conventions
 - No `any`; prefer inferred types. Validate all input with Zod on the server.
 - Authorization is enforced on the server; frontend checks are only for display.
+- Colours: use the names in `client/src/index.css` (`bg-surface`, `text-ink`, ...), never fixed ones such as `bg-white`, so dark mode keeps working.
+- Pages with lists use `fittedPage`, `pageTitle`, `panel` and `panelScroll` from `client/src/components/styles.ts`, so they share one layout.
 - Money is integer paise. Times are `timestamptz`, shown in IST.
 - Integrity rules live in PostgreSQL (constraints, conditional updates), not only in code.
 - Seed data is fictional: the rules forbid real personal data.

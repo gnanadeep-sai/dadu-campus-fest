@@ -159,5 +159,19 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **Tested by the AI:** all 52 automated tests; pages, selection, role changes, filter and popups in the browser on desktop and phone sizes.
 - **Developer review:** pending.
 
+### 2026-12-26: Dark mode
+- **Prompt:** "add dark mode"
+- **AI produced:** one list of colours named by their job, each with a light and a dark value (`client/src/index.css`), and a switch in the top bar. No new libraries.
+- **AI choices to review:** it follows the device until someone uses the switch; the choice is saved in that browser only, not in the account.
+- **Tested by the AI:** every page and popup in dark mode, switching both ways, reloading, a device set to dark, phone size, and the built version.
+- **Developer review:** pending.
+
+### 2026-12-26: One layout for Roles and Members
+- **Prompt:** "make members page consistent with the roles page"
+- **AI produced:** shared layout styles used by both pages: a title that stays in place, and boxes that scroll inside.
+- **AI choices to review:** the Roles page was put in boxes too, instead of removing them from Members; page arrows below the list show only on phones.
+- **Tested by the AI:** scrolling, popups at the end of a list, and changing page, in the browser on desktop and phone sizes and in dark mode.
+- **Developer review:** pending.
+
 ## Chat links
 To be added by the developer.

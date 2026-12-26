@@ -861,6 +861,16 @@ Rebuild Members like the drawing, and match Manage Members on Roles to it
 make it in a single line
 ```
 
+**149.** 18:03
+```text
+add dark mode
+```
+
+**150.** 18:07
+```text
+make members page consistent with the roles page
+```
+
 ## Side chat, 2026-12-25
 
 A side chat split off from the main session.

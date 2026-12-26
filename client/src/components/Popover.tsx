@@ -57,7 +57,7 @@ export function Popover({
             onKeyDown={(event) => {
               if (event.key === "Escape") close();
             }}
-            className={`absolute top-full z-20 mt-1 w-60 rounded-md border border-slate-300 bg-white p-3 text-sm font-normal text-slate-900 shadow-lg ${panelClass}`}
+            className={`absolute top-full z-20 mt-1 w-60 rounded-md border border-line-strong bg-raised p-3 text-sm font-normal text-ink shadow-lg ${panelClass}`}
           >
             {children(close)}
           </div>

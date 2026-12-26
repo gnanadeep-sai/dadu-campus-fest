@@ -21,25 +21,25 @@ export function MembersTab({ role }: { role: Role }) {
   return (
     <>
       {role.name === "admin" && (
-        <p className="mt-3 text-sm text-slate-600">Admins are set in the server settings, not here.</p>
+        <p className="px-4 pt-3 text-sm text-ink-soft">Admins are set in the server settings, not here.</p>
       )}
       {role.name === "student" && (
-        <p className="mt-3 text-sm text-slate-600">Everyone who signs in with a BITS email becomes a student.</p>
+        <p className="px-4 pt-3 text-sm text-ink-soft">Everyone who signs in with a BITS email becomes a student.</p>
       )}
       {adding && <AddMembersForm role={role} />}
       {remove.isError && (
-        <p role="alert" className="mt-3 text-sm text-red-700">
+        <p role="alert" className="px-4 pt-3 text-sm text-danger-ink">
           {remove.error.message}
         </p>
       )}
 
       {changeRole.isError && (
-        <p role="alert" className="mt-3 text-sm text-red-700">
+        <p role="alert" className="px-4 pt-3 text-sm text-danger-ink">
           {changeRole.error.message}
         </p>
       )}
       {changeRole.data && (
-        <p role="status" className="mt-3 text-sm text-slate-600">
+        <p role="status" className="px-4 pt-3 text-sm text-ink-soft">
           {changeRole.data.email}: {changeRole.data.message}
         </p>
       )}
@@ -107,11 +107,11 @@ function AddMembersForm({ role }: { role: Role }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-3 rounded-lg border border-slate-200 bg-white p-4">
+    <form onSubmit={handleSubmit} className="border-b border-line p-4">
       <label htmlFor="emails" className="font-medium">
         Add people as {role.name}
       </label>
-      <p id="emails-help" className="text-sm text-slate-600">
+      <p id="emails-help" className="text-sm text-ink-soft">
         Separate emails with commas. Each person has one role, so anyone who already has another is moved here.
       </p>
       <textarea
@@ -122,17 +122,17 @@ function AddMembersForm({ role }: { role: Role }) {
         rows={3}
         required
         placeholder="one@example.com, two@example.com"
-        className="mt-2 w-full rounded-md border border-slate-300 px-3 py-2"
+        className="mt-2 w-full rounded-md border border-line-strong px-3 py-2"
       />
       <button
         type="submit"
         disabled={add.isPending}
-        className="mt-2 rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+        className="mt-2 rounded-md bg-brand px-4 py-2 font-medium text-white hover:bg-brand-hover disabled:opacity-50"
       >
         {add.isPending ? "Adding…" : "Add"}
       </button>
       {add.isError && (
-        <p role="alert" className="mt-2 text-sm text-red-700">
+        <p role="alert" className="mt-2 text-sm text-danger-ink">
           {add.error.message}
         </p>
       )}
@@ -150,7 +150,7 @@ function AddResults({ results }: { results: AddMemberResult[] }) {
       </p>
       <ul className="mt-1 max-h-40 overflow-y-auto">
         {results.map((result) => (
-          <li key={result.email} className={result.status === "failed" ? "text-red-700" : "text-slate-600"}>
+          <li key={result.email} className={result.status === "failed" ? "text-danger-ink" : "text-ink-soft"}>
             {result.email}: {result.message}
           </li>
         ))}

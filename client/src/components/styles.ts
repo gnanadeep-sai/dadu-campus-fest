@@ -1,11 +1,19 @@
 // Shared by every round symbol button, so they all look the same.
 const symbolButton =
-  "flex size-9 shrink-0 items-center justify-center rounded-full text-slate-500 disabled:opacity-40";
+  "flex size-9 shrink-0 items-center justify-center rounded-full text-ink-faint disabled:opacity-40";
 
-export const arrowButton = `${symbolButton} enabled:hover:bg-slate-200 enabled:hover:text-slate-900`;
-export const deleteButton = `${symbolButton} enabled:hover:bg-red-50 enabled:hover:text-red-700`;
+export const arrowButton = `${symbolButton} enabled:hover:bg-chosen enabled:hover:text-ink`;
+export const deleteButton = `${symbolButton} enabled:hover:bg-danger-tint enabled:hover:text-danger-ink`;
 
 // Controls that sit side by side in a toolbar have the same height.
-export const toolbarSearch = "h-10 w-full min-w-0 rounded-md border border-slate-300 bg-white px-3";
+export const toolbarSearch = "h-10 w-full min-w-0 rounded-md border border-line-strong bg-surface px-3";
 export const toolbarButton =
-  "h-10 shrink-0 rounded-md border border-slate-300 bg-white px-3 font-medium whitespace-nowrap hover:bg-slate-100 disabled:opacity-50";
+  "h-10 shrink-0 rounded-md border border-line-strong bg-surface px-3 font-medium whitespace-nowrap hover:bg-subtle disabled:opacity-50";
+
+// The layout of the Roles and Members pages. On a computer the page fits the window: the title
+// stays put and each box scrolls inside. On a phone the whole page scrolls.
+// The page's outer element also needs data-own-scroll (see App.tsx).
+export const fittedPage = "flex flex-col md:h-full";
+export const pageTitle = "mb-4 flex shrink-0 items-center justify-between gap-4";
+export const panel = "rounded-xl border border-line-strong bg-surface md:min-h-0 md:flex-col";
+export const panelScroll = "relative md:min-h-0 md:flex-1 md:overflow-y-auto";

@@ -23,18 +23,18 @@ export function PermissionsTab({ role }: { role: Role }) {
   const change = useChangePermission(role.id);
 
   return (
-    <>
-      <p className="text-sm text-slate-600">
+    <div className="px-4 pt-3">
+      <p className="text-sm text-ink-soft">
         {role.name === "admin"
           ? "Admins always have every permission."
           : "Changes apply immediately, even to people who are already signed in."}
       </p>
       {change.isError && (
-        <p role="alert" className="mt-2 text-sm text-red-700">
+        <p role="alert" className="mt-2 text-sm text-danger-ink">
           {change.error.message}
         </p>
       )}
-      <ul className="divide-y divide-slate-200">
+      <ul className="divide-y divide-line">
         {permissionSchema.options.map((permission) => (
           <li key={permission}>
             <PermissionSwitch
@@ -47,7 +47,7 @@ export function PermissionsTab({ role }: { role: Role }) {
           </li>
         ))}
       </ul>
-    </>
+    </div>
   );
 }
 
@@ -64,8 +64,8 @@ function PermissionSwitch({ label, description, on, locked, busy, onChange }: Pe
   return (
     <label className={`flex items-center justify-between gap-6 py-4 ${locked ? "" : "cursor-pointer"}`}>
       <span>
-        <span className={`block font-medium ${locked ? "text-slate-500" : ""}`}>{label}</span>
-        <span className="block text-sm text-slate-600">
+        <span className={`block font-medium ${locked ? "text-ink-faint" : ""}`}>{label}</span>
+        <span className="block text-sm text-ink-soft">
           {description}
           {locked && !on && " Not available for this role."}
         </span>
@@ -80,7 +80,7 @@ function PermissionSwitch({ label, description, on, locked, busy, onChange }: Pe
       />
       <span
         aria-hidden="true"
-        className={`relative h-6 w-11 shrink-0 rounded-full bg-slate-300 transition-colors after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-indigo-600 peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-indigo-600 ${locked ? "opacity-40" : ""}`}
+        className={`relative h-6 w-11 shrink-0 rounded-full bg-track transition-colors after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-brand peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-ink ${locked ? "opacity-40" : ""}`}
       />
     </label>
   );

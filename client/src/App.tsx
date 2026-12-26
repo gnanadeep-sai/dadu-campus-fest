@@ -1,7 +1,10 @@
 import type { CurrentUser } from "@fest/shared";
 import { NavLink, Route, Routes, useLocation } from "react-router";
 import { Avatar } from "./components/Avatar";
+import { MoonIcon, SunIcon } from "./components/icons";
+import { arrowButton } from "./components/styles";
 import { useCurrentUser, useLogout } from "./lib/auth";
+import { useTheme } from "./lib/theme";
 import { LoginPage } from "./pages/LoginPage";
 import { MembersPage } from "./pages/members/MembersPage";
 import { RolesPage } from "./pages/roles/RolesPage";
@@ -14,11 +17,14 @@ export function App() {
   return (
     // The app fills the window exactly and only <main> scrolls, so the top bar stays put.
     // Both keep room for a scroll bar, so their contents always line up.
-    <div className="flex h-dvh flex-col bg-slate-50 text-slate-900">
-      <header className="shrink-0 overflow-hidden border-b border-slate-200 bg-white [scrollbar-gutter:stable]">
+    <div className="flex h-dvh flex-col bg-page text-ink">
+      <header className="shrink-0 overflow-hidden border-b border-line bg-surface [scrollbar-gutter:stable]">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-4 py-3">
           <p className="shrink-0 text-lg font-semibold">Campus Fest</p>
-          {me.data && <UserMenu user={me.data} />}
+          <div className="flex min-w-0 items-center gap-2">
+            <ThemeButton />
+            {me.data && <UserMenu user={me.data} />}
+          </div>
         </div>
         {me.data && <Navigation user={me.data} />}
       </header>
@@ -57,7 +63,7 @@ function Pages({ user }: { user: CurrentUser }) {
 function Navigation({ user }: { user: CurrentUser }) {
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     `border-b-2 px-1 py-2 text-sm font-medium ${
-      isActive ? "border-indigo-600 text-indigo-700" : "border-transparent text-slate-600 hover:text-slate-900"
+      isActive ? "border-brand-ink text-brand-ink" : "border-transparent text-ink-soft hover:text-ink"
     }`;
   return (
     <nav aria-label="Main" className="mx-auto flex max-w-4xl gap-6 px-4">
@@ -78,20 +84,33 @@ function Navigation({ user }: { user: CurrentUser }) {
   );
 }
 
+function ThemeButton() {
+  const { theme, toggle } = useTheme();
+  const label = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
+  return (
+    <button type="button" aria-label={label} title={label} onClick={toggle} className={arrowButton}>
+      {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+    </button>
+  );
+}
+
 function UserMenu({ user }: { user: CurrentUser }) {
   const logout = useLogout();
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <Avatar displayName={user.displayName} pictureUrl={user.pictureUrl} />
+      {/* A phone has room for the name or the picture, not both */}
+      <span className="hidden sm:block">
+        <Avatar displayName={user.displayName} pictureUrl={user.pictureUrl} />
+      </span>
       <div className="min-w-0 text-sm leading-tight">
         <p className="truncate font-medium">{user.displayName}</p>
-        <p className="text-slate-600">{user.role}</p>
+        <p className="text-ink-soft">{user.role}</p>
       </div>
       <button
         type="button"
         onClick={() => logout.mutate()}
         disabled={logout.isPending}
-        className="shrink-0 rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-100 disabled:opacity-50"
+        className="shrink-0 rounded-md border border-line-strong px-3 py-1.5 text-sm hover:bg-subtle disabled:opacity-50"
       >
         {logout.isError ? "Try again" : "Log out"}
       </button>
