@@ -17,7 +17,7 @@ export function ProfilePage({ user }: { user: CurrentUser }) {
   return (
     <section>
       <div className={pageTitle}>
-        <h1 className="text-xl font-semibold">Profile</h1>
+        <h1 className="text-xl font-bold">Profile</h1>
       </div>
       <div className={`${panel} max-w-xl p-4`}>
         <div className="flex items-center gap-3 text-sm">
@@ -51,7 +51,7 @@ export function ProfilePage({ user }: { user: CurrentUser }) {
             <button
               type="submit"
               disabled={unchanged || update.isPending}
-              className="rounded-md bg-brand px-4 py-2 font-medium text-white hover:bg-brand-hover disabled:opacity-50"
+              className="rounded-md bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
             >
               {update.isPending ? "Saving…" : "Save"}
             </button>

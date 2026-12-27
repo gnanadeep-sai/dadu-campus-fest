@@ -5,6 +5,7 @@ import {
   index,
   integer,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -138,6 +139,82 @@ export const bookings = pgTable(
     check("bookings_cancellation_reason_only_if_cancelled", sql`${t.cancellationReason} is null or ${t.status} = 'cancelled'`),
     check("bookings_rejection_has_reason", sql`${t.status} <> 'rejected' or ${t.rejectionReason} is not null`),
   ],
+);
+
+// "Any 2 to 4 hours between these times", instead of one exact slot. When rooms are allotted,
+// a request that gets one becomes an approved booking. See docs/flexible-booking.md.
+export const flexibleRequests = pgTable(
+  "flexible_requests",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    requestedBy: uuid("requested_by")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    purpose: text().notNull(),
+    headcount: integer().notNull(),
+    requirements: text(),
+
+    minMinutes: integer("min_minutes").notNull(),
+    maxMinutes: integer("max_minutes").notNull(),
+    earliestStart: timestamp("earliest_start", { withTimezone: true }).notNull(),
+    latestEnd: timestamp("latest_end", { withTimezone: true }).notNull(),
+    anyRoom: boolean("any_room").notNull(), // rooms outside the preferences are fine too
+
+    // What a coordinator decided before the allotment. Whatever is empty is left to the algorithm.
+    priority: integer(), // 1 is the highest; several requests can share a number
+    fixedVenueId: uuid("fixed_venue_id").references(() => venues.id, { onDelete: "restrict" }),
+    fixedStart: timestamp("fixed_start", { withTimezone: true }),
+    fixedMinutes: integer("fixed_minutes"),
+
+    status: text({ enum: ["waiting", "placed", "rejected", "withdrawn"] }).notNull().default("waiting"),
+    bookingId: uuid("booking_id")
+      .unique()
+      .references(() => bookings.id, { onDelete: "restrict" }),
+    decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "restrict" }),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    rejectionReason: text("rejection_reason"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("flexible_requests_status_idx").on(t.status, t.createdAt),
+    index("flexible_requests_requested_by_idx").on(t.requestedBy),
+    check("flexible_requests_status_known", sql`${t.status} in ('waiting', 'placed', 'rejected', 'withdrawn')`),
+    check("flexible_requests_headcount_positive", sql`${t.headcount} > 0`),
+    check("flexible_requests_durations", sql`${t.minMinutes} > 0 and ${t.minMinutes} <= ${t.maxMinutes}`),
+    check("flexible_requests_minimum_fits", sql`${t.latestEnd} - ${t.earliestStart} >= ${t.minMinutes} * interval '1 minute'`),
+    check("flexible_requests_priority_range", sql`${t.priority} between 1 and 9`),
+    check(
+      "flexible_requests_fixed_has_priority",
+      sql`${t.priority} is not null or (${t.fixedVenueId} is null and ${t.fixedStart} is null and ${t.fixedMinutes} is null)`,
+    ),
+    check("flexible_requests_fixed_minutes_accepted", sql`${t.fixedMinutes} between ${t.minMinutes} and ${t.maxMinutes}`),
+    check(
+      "flexible_requests_fixed_start_accepted",
+      sql`${t.fixedStart} >= ${t.earliestStart} and ${t.fixedStart} + coalesce(${t.fixedMinutes}, ${t.minMinutes}) * interval '1 minute' <= ${t.latestEnd}`,
+    ),
+    check("flexible_requests_placed_has_booking", sql`(${t.status} = 'placed') = (${t.bookingId} is not null)`),
+    check("flexible_requests_not_decided_by_requester", sql`${t.decidedBy} <> ${t.requestedBy}`),
+    check(
+      "flexible_requests_rejection_recorded",
+      sql`${t.status} <> 'rejected' or (${t.rejectionReason} is not null and ${t.decidedBy} is not null and ${t.decidedAt} is not null)`,
+    ),
+  ],
+);
+
+// The rooms and start times a club likes best. Rank 0 is the first choice.
+export const flexibleChoices = pgTable(
+  "flexible_choices",
+  {
+    requestId: uuid("request_id")
+      .notNull()
+      .references(() => flexibleRequests.id, { onDelete: "cascade" }),
+    rank: integer().notNull(),
+    venueId: uuid("venue_id")
+      .notNull()
+      .references(() => venues.id, { onDelete: "restrict" }),
+    startsAt: timestamp("starts_at", { withTimezone: true }), // empty means any time
+  },
+  (t) => [primaryKey({ columns: [t.requestId, t.rank] })],
 );
 
 // Settings for the whole fest. The table always has exactly one row.

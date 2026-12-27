@@ -85,7 +85,8 @@ pending ──approve──> approved ──cancel──> cancelled
 ```
 
 - **No double booking.** `bookings_no_overlap` in PostgreSQL refuses two approved bookings with the same venue and overlapping times, even if two approvals arrive together. Bookings may touch: 10-12 and 12-2 are both fine. The rule is written by hand in the migrations (`0010`, extended in `0012`), because Drizzle cannot describe it.
-- Several people may request the same time; approving one marks the others as clashing. A request for a time that is already approved is refused at once.
+- Every request goes through the flexible form (see below). Clubs could once ask for one exact time as well; rows in `bookings` with the status `pending` are left from then, and can still be decided.
+- Several people may request the same time; approving one marks the others as clashing.
 - Approving is one conditional update (still pending, not your own, not started), so each request is decided once. Decisions about the same venue wait for each other, which avoids deadlocks.
 - The requester can cancel before the start. An admin can cancel only by blocking the room. Cancelling frees the time.
 - **Booking hours.** `fest_settings` has one row with the start and end of the fest. An admin changes them on the Venues page (at most 14 days), and the server refuses requests outside them. Bookings that end up outside are kept, and the admin is told how many.
@@ -93,6 +94,8 @@ pending ──approve──> approved ──cancel──> cancelled
 - The Venues page is one timeline of the whole fest: venues go down, time goes sideways, in Indian time. Clicking a free time opens the request form for it. Everyone sees approved bookings. People who can request or approve also see that a time has been requested, but not by whom or why.
 - It is built for about 50 rooms: one line each, with a search box. Pressing a room lists its bookings.
 - Lists show at most 200 bookings, and open pages refresh every 30 seconds.
+
+- **Flexible requests** (`flexible_requests`, `flexible_choices`) say what a club can accept instead of one exact slot. A coordinator allots rooms to all of them at once, see `flexible-booking.md`. A placed request becomes an approved row in `bookings`, so `bookings_no_overlap` still has the last word.
 
 ## Managing members
 - Each email gets its own result, so valid ones are added even when others have mistakes.

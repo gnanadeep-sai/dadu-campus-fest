@@ -257,5 +257,44 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **Tested by the AI:** 110 tests. Not tried in the browser, because the page did not change.
 - **Developer review:** pending.
 
+### 2026-12-27: Font
+- **Prompts:** 177 and 178 in `docs/prompts.md` (the developer chose the font from five options)
+- **AI produced:** Plus Jakarta Sans stored in the project, and one job for each of four weights.
+- **AI choices to review:** a new dependency, `@fontsource-variable/plus-jakarta-sans` (open font licence); slightly wider spaces between words.
+- **Tested by the AI:** types and build; login, Venues, Bookings, Roles and Members on desktop, and Members and Venues at phone size.
+- **Developer review:** pending.
+
+### 2026-12-27: Design of flexible room booking
+- **Prompts:** 179 to 190 in `docs/prompts.md`
+- **Developer's idea:** flexible durations and cutoffs, allotment in an order the coordinator chooses, and an optional list of preferred rooms and start times.
+- **AI suggested:** minimum time first, chained moves, and trying many plans with a score.
+- **Developer decided:** fit the most clubs by default, search for up to 7 seconds, and show text while it runs.
+- **Result:** `docs/flexible-booking.md`
+
+### 2026-12-27: Flexible room booking
+- **Prompt:** 191. The developer chose to build it before the wallet.
+- **AI produced:** the allotment algorithm, two tables, the server routes, the flexible form, the "Allot rooms" tab and sample requests.
+- **AI choices to review:** waiting requests for an exact time take part too; one search at a time; the draft can be changed only by unticking (bookings can be moved since prompt 210).
+- **Mistake found and fixed by the AI:** refusing a plan halfway first kept the bookings already saved; now an error undoes them all.
+- **Tested by the AI:** 146 tests, including 40 made-up fests; in the browser as a club and a coordinator, on desktop and phone.
+- **Developer review:** pending.
+
+### 2026-12-27: Deciding by hand and priorities
+- **Prompts:** 193 to 198, then 201 to 204 (club preferences in the popup, fewer priority numbers, and one form for every request)
+- **Developer's idea:** the three steps (review, priority, allot), setting any mix of room, start and duration, and clubs sharing a priority. The developer also found that listing a single slot is an advantage, and chose to keep "fit the most clubs".
+- **AI produced:** priority levels in the algorithm, migration `0015`, the three steps and their tests.
+- **Mistakes found and fixed by the AI:** the search used all 7 seconds when a request was set to a room that was not its first preference; an older test file left bookings behind, so other tests could fail depending on their order.
+- **Tested by the AI:** 156 tests; the whole flow in the browser on desktop, two of the three steps at phone size.
+- **Developer review:** pending.
+
+### 2026-12-27: Request popup and room view of the draft
+- **Prompts:** 205 to 214
+- **Developer's idea:** the two-column popup, the room view with its colours, and changing a booking from both views.
+- **AI produced:** the layout, the room view (it reuses the Venues timeline), the change popup and two tests.
+- **AI choices to review:** a booking can only move to what its club accepts. The developer questioned why requests without a room could not be placed from the draft, so that was added.
+- **Mistake found by the developer:** priority numbers kept their gaps (5 and 7) after other requests left the list. They now close up to 1, 2, ...
+- **Tested by the AI:** 159 tests; in the browser: moving, a clash, leaving out, a blocked time and approving on desktop, both views at phone size.
+- **Developer review:** pending.
+
 ## Chat links
 To be added by the developer.

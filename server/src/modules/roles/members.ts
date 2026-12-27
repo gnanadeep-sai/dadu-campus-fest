@@ -2,7 +2,7 @@ import { type AddMemberResult, isBitsEmail, MEMBERS_PER_PAGE, type Role } from "
 import { and, count, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../../db";
-import { bookings, roles, users } from "../../db/schema";
+import { bookings, flexibleRequests, roles, users } from "../../db/schema";
 import { env } from "../../env";
 import { isDemoAccount, isMadeUp } from "../auth/demo";
 import { roleOrder } from "./roles";
@@ -163,7 +163,11 @@ export async function removePeople(userIds: string[], madeUpOnly: boolean): Prom
       .select({ requestedBy: bookings.requestedBy, decidedBy: bookings.decidedBy })
       .from(bookings)
       .where(or(inArray(bookings.requestedBy, ids), inArray(bookings.decidedBy, ids)));
-    const hasBookings = new Set(theirs.flatMap(({ requestedBy, decidedBy }) => [requestedBy, decidedBy]));
+    const theirRequests = await tx
+      .select({ requestedBy: flexibleRequests.requestedBy, decidedBy: flexibleRequests.decidedBy })
+      .from(flexibleRequests)
+      .where(or(inArray(flexibleRequests.requestedBy, ids), inArray(flexibleRequests.decidedBy, ids)));
+    const hasBookings = new Set([...theirs, ...theirRequests].flatMap(({ requestedBy, decidedBy }) => [requestedBy, decidedBy]));
 
     const toStudent: string[] = [];
     const toDelete: string[] = [];

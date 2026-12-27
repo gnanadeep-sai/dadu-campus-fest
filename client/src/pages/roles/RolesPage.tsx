@@ -36,7 +36,7 @@ export function RolesPage() {
   return (
     <div ref={page} data-own-scroll className={fittedPage}>
       <div className={`${pageTitle} ${roleId ? "max-md:hidden" : ""}`}>
-        <h1 className="text-xl font-semibold">Roles</h1>
+        <h1 className="text-xl font-bold">Roles</h1>
         <ImportButton />
       </div>
       <div className="gap-4 md:flex md:min-h-0 md:flex-1">
@@ -66,7 +66,7 @@ function RoleList({ roles, selectedId }: { roles: Role[]; selectedId: string | u
   return (
     <>
       <div className="flex items-center justify-between border-b border-line-strong py-2 pr-2 pl-4">
-        <h2 className="font-medium">All roles</h2>
+        <h2 className="font-semibold">All roles</h2>
         <button
           type="button"
           aria-label="Add a role"
@@ -133,7 +133,7 @@ function NewRoleForm({ onDone }: { onDone: () => void }) {
         <button
           type="submit"
           disabled={createRole.isPending}
-          className="rounded-md bg-brand px-3 py-1.5 font-medium text-white hover:bg-brand-hover disabled:opacity-50"
+          className="rounded-md bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
         >
           Add
         </button>

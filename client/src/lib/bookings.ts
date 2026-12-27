@@ -5,7 +5,6 @@ import {
   bookingWindowSchema,
   calendarBookingSchema,
   type NewBlock,
-  type NewBooking,
   savedWindowSchema,
   venueSchema,
 } from "@fest/shared";
@@ -14,8 +13,8 @@ import { z } from "zod";
 import { apiDelete, apiGet, apiPatch, apiPost } from "./api";
 
 // Every booking list is saved under a key starting with "bookings", so one change refreshes them all.
-const BOOKINGS = ["bookings"];
-const HALF_A_MINUTE = 30_000; // how often open lists look for changes other people made
+export const BOOKINGS = ["bookings"];
+export const HALF_A_MINUTE = 30_000; // how often open lists look for changes other people made
 
 export type BookingList = "mine" | "waiting" | "decided";
 
@@ -39,24 +38,18 @@ export function useBookingWindow() {
   });
 }
 
-export function useBookings(list: BookingList) {
+export function useBookings(list: BookingList, enabled = true) {
   return useQuery({
     queryKey: [...BOOKINGS, list],
     queryFn: () => apiGet(`/bookings/${list}`, z.array(bookingSchema)),
+    enabled,
     refetchInterval: HALF_A_MINUTE,
   });
 }
 
-function useRefreshBookings() {
+export function useRefreshBookings() {
   const queryClient = useQueryClient();
   return () => queryClient.invalidateQueries({ queryKey: BOOKINGS });
-}
-
-export function useRequestBooking() {
-  return useMutation({
-    mutationFn: (booking: NewBooking) => apiPost("/bookings", booking, z.object({ id: z.uuid() })),
-    onSettled: useRefreshBookings(),
-  });
 }
 
 export function useSaveWindow() {

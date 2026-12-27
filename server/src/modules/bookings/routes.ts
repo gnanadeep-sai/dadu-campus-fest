@@ -1,7 +1,7 @@
-import { bookingWindowSchema, newBlockSchema, newBookingSchema, rejectBookingSchema } from "@fest/shared";
+import { bookingWindowSchema, newBlockSchema, rejectBookingSchema } from "@fest/shared";
 import { type Request, Router } from "express";
 import { z } from "zod";
-import { requirePermission } from "../../middleware/auth";
+import { requirePermission, userOf } from "../../middleware/auth";
 import {
   blockRooms,
   cancelBooking,
@@ -11,7 +11,6 @@ import {
   listDecided,
   listOwn,
   listWaiting,
-  requestBooking,
   saveWindow,
   unblockRoom,
 } from "./bookings";
@@ -19,10 +18,6 @@ import {
 // app.ts already checks that the person is logged in before anything here runs.
 export const bookingsRouter = Router();
 
-const userOf = (req: Request) => {
-  if (!req.user) throw new Error("bookingsRouter needs requireLogin in front of it");
-  return req.user;
-};
 const canRequest = requirePermission("canRequestRooms");
 const canApprove = requirePermission("canApproveBookings");
 // Only admins can have this permission, see isLocked.
@@ -77,17 +72,6 @@ bookingsRouter.get("/waiting", canApprove, async (_req, res) => {
 
 bookingsRouter.get("/decided", canApprove, async (_req, res) => {
   res.json(await listDecided());
-});
-
-bookingsRouter.post("/", canRequest, async (req, res) => {
-  const body = newBookingSchema.safeParse(req.body);
-  if (!body.success) {
-    res.status(400).json({ error: body.error.issues[0]?.message ?? "Check the details" });
-    return;
-  }
-  const outcome = await requestBooking(userOf(req).id, body.data);
-  if (outcome.ok) res.status(201).json({ id: outcome.id });
-  else res.status(outcome.status).json({ error: outcome.error });
 });
 
 bookingsRouter.post("/:id/approve", canApprove, async (req: Request<{ id: string }>, res) => {

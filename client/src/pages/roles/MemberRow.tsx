@@ -16,7 +16,7 @@ interface MemberRowProps {
   selection?: { selected: boolean; disabled: boolean; onToggle: () => void };
 }
 
-const roleBox = "flex h-9 w-28 items-center gap-1.5 rounded-md px-2 text-sm sm:w-36 sm:gap-2 sm:px-3";
+const roleBox = "flex h-9 w-32 items-center gap-1.5 rounded-md px-2 text-sm sm:w-40 sm:gap-2 sm:px-3";
 
 export function MemberRow({ member, busy, otherRoles, onChangeRole, onRemove, selection }: MemberRowProps) {
   const confirm = useConfirm();

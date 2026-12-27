@@ -1,4 +1,14 @@
 @import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans";
+
+/* The font of the whole app; the others are used until it has loaded. One job per weight:
+   font-bold       the app's name, page titles and big numbers
+   font-semibold   popup and section titles, action buttons, badges
+   font-medium     labels, names, links and tabs
+   font-normal     everything else */
+@theme {
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+}
 
 /* Every colour, named by its job: light-dark(in light mode, in dark mode).
    Use these (bg-surface, text-ink, ...) instead of fixed ones such as bg-white. */
@@ -33,6 +43,14 @@
 :root {
   color-scheme: light dark;
   background-color: var(--color-page);
+  word-spacing: 0.08em; /* this font has narrow spaces */
+}
+/* Browsers reset the word spacing inside these. */
+button,
+input,
+select,
+textarea {
+  word-spacing: inherit;
 }
 :root[data-theme="light"] {
   color-scheme: light;

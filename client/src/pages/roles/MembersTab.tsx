@@ -127,7 +127,7 @@ function AddMembersForm({ role }: { role: Role }) {
       <button
         type="submit"
         disabled={add.isPending}
-        className="mt-2 rounded-md bg-brand px-4 py-2 font-medium text-white hover:bg-brand-hover disabled:opacity-50"
+        className="mt-2 rounded-md bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
       >
         {add.isPending ? "Adding…" : "Add"}
       </button>

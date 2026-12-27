@@ -3,8 +3,12 @@ import { type ReactNode, useState } from "react";
 import { Navigate, NavLink, useParams } from "react-router";
 import { useConfirm } from "../../components/ConfirmDialog";
 import { fittedPage, mainButton, pageTitle, panel, panelScroll, toolbarButton } from "../../components/styles";
+import { useFlexibleAction, useOwnRequests } from "../../lib/allotment";
 import { type BookingList, useBookingAction, useBookings } from "../../lib/bookings";
 import { formatRange } from "../../lib/time";
+import { AllotTab } from "./AllotTab";
+import { Badge } from "./Badge";
+import { FlexibleItem } from "./FlexibleItem";
 import { RejectDialog } from "./RejectDialog";
 
 const emptyText: Record<BookingList, string> = {
@@ -16,8 +20,12 @@ const emptyText: Record<BookingList, string> = {
 export function BookingsPage({ user }: { user: CurrentUser }) {
   const { tab } = useParams();
   const { canRequestRooms, canApproveBookings } = user.permissions;
-  const tabs: { list: BookingList; label: string }[] = [
-    ...(canApproveBookings ? [{ list: "waiting" as const, label: "Requests" }] : []),
+  // Clubs used to be able to ask for one exact time. This tab goes away once those are decided.
+  const exact = useBookings("waiting", canApproveBookings);
+  const showExact = tab === "waiting" || (exact.data?.length ?? 0) > 0;
+  const tabs: { list: BookingList | "allot"; label: string }[] = [
+    ...(canApproveBookings ? [{ list: "allot" as const, label: "Allot rooms" }] : []),
+    ...(canApproveBookings && showExact ? [{ list: "waiting" as const, label: "Exact requests" }] : []),
     ...(canRequestRooms ? [{ list: "mine" as const, label: "My bookings" }] : []),
     ...(canApproveBookings ? [{ list: "decided" as const, label: "Decided" }] : []),
   ];
@@ -27,7 +35,7 @@ export function BookingsPage({ user }: { user: CurrentUser }) {
   return (
     <section data-own-scroll className={fittedPage}>
       <div className={pageTitle}>
-        <h1 className="text-xl font-semibold">Bookings</h1>
+        <h1 className="text-xl font-bold">Bookings</h1>
       </div>
       <div className={`${panel} md:flex md:flex-1`}>
         <nav aria-label="Booking lists" className="flex shrink-0 gap-6 overflow-x-auto border-b border-line px-4 text-sm font-medium">
@@ -46,7 +54,7 @@ export function BookingsPage({ user }: { user: CurrentUser }) {
           ))}
         </nav>
         {/* The key starts each list afresh, so a message from one does not stay on another */}
-        <BookingItems key={open.list} list={open.list} userId={user.id} />
+        {open.list === "allot" ? <AllotTab userId={user.id} /> : <BookingItems key={open.list} list={open.list} userId={user.id} />}
       </div>
     </section>
   );
@@ -54,7 +62,9 @@ export function BookingsPage({ user }: { user: CurrentUser }) {
 
 function BookingItems({ list, userId }: { list: BookingList; userId: string }) {
   const bookings = useBookings(list);
+  const flexible = useOwnRequests(list === "mine");
   const action = useBookingAction();
+  const flexibleAction = useFlexibleAction();
   const confirm = useConfirm();
   const [rejecting, setRejecting] = useState<Booking | null>(null);
 
@@ -69,33 +79,65 @@ function BookingItems({ list, userId }: { list: BookingList; userId: string }) {
     if (await confirm(question)) action.mutate({ id: booking.id, type: "cancel" });
   }
 
-  if (bookings.isPending) {
+  async function withdraw(id: string, purpose: string) {
+    const question = {
+      title: `Cancel "${purpose}"?`,
+      details: ["You will not get a room for this request."],
+      action: "Cancel request",
+      dismiss: "Keep request",
+      danger: true,
+    };
+    if (await confirm(question)) flexibleAction.mutate({ id, type: "withdraw" });
+  }
+
+  const isPending = bookings.isPending || (list === "mine" && flexible.isPending);
+  const isError = bookings.isError || flexible.isError;
+  if (isPending) {
     return (
       <p role="status" className="p-4">
         Loading…
       </p>
     );
   }
-  if (bookings.isError) {
+  if (isError) {
     return (
       <div role="alert" className="p-4">
         <p>Could not load the bookings.</p>
-        <button type="button" onClick={() => bookings.refetch()} className={`${mainButton} mt-3`}>
+        <button type="button" onClick={() => {
+            bookings.refetch();
+            if (list === "mine") flexible.refetch();
+          }} className={`${mainButton} mt-3`}>
           Try again
         </button>
       </div>
     );
   }
+  const own = flexible.data ?? [];
+  const problem = action.error ?? flexibleAction.error;
   return (
     <div className={panelScroll}>
-      {action.isError && (
+      {problem && (
         <p role="alert" className="border-b border-line bg-danger-tint px-4 py-3 text-sm text-danger-ink">
-          {action.error.message}
+          {problem.message}
         </p>
       )}
-      {bookings.data.length === 0 && <p className="p-4 text-ink-soft">{emptyText[list]}</p>}
+      {bookings.data?.length === 0 && own.length === 0 && <p className="p-4 text-ink-soft">{emptyText[list]}</p>}
       <ul className="divide-y divide-line">
-        {bookings.data.map((booking) => (
+        {own.map((request) => (
+          <FlexibleItem key={request.id} request={request} showRequester={false}>
+            {request.status === "waiting" && (
+              <button
+                type="button"
+                disabled={flexibleAction.isPending}
+                onClick={() => withdraw(request.id, request.purpose)}
+                className={toolbarButton}
+              >
+                Cancel request
+              </button>
+            )}
+          </FlexibleItem>
+        ))}
+        {bookings.data?.map((booking) => (
           <BookingItem key={booking.id} booking={booking} showRequester={list !== "mine"}>
             {list === "mine" && canCancel(booking) && (
               <button type="button" disabled={action.isPending} onClick={() => cancel(booking)} className={toolbarButton}>
@@ -111,7 +153,7 @@ function BookingItems({ list, userId }: { list: BookingList; userId: string }) {
                     type="button"
                     disabled={action.isPending || booking.clashes}
                     onClick={() => action.mutate({ id: booking.id, type: "approve" })}
-                    className="h-10 rounded-md bg-brand px-3 font-medium text-white hover:bg-brand-hover disabled:opacity-50"
+                    className="h-10 rounded-md bg-brand px-3 font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
                   >
                     Approve
                   </button>
@@ -125,7 +167,8 @@ function BookingItems({ list, userId }: { list: BookingList; userId: string }) {
       </ul>
       {rejecting && (
         <RejectDialog
-          booking={rejecting}
+          purpose={rejecting.purpose}
+          requester={rejecting.requestedBy.name}
           onClose={() => setRejecting(null)}
           onReject={(reason) => action.mutate({ id: rejecting.id, type: "reject", reason })}
         />
@@ -149,7 +192,7 @@ function BookingItem({ booking, showRequester, children }: BookingItemProps) {
   return (
     <li className="p-4 text-sm">
       <div className="flex items-start justify-between gap-3">
-        <h2 className="min-w-0 text-base font-medium wrap-break-word">{purpose}</h2>
+        <h2 className="min-w-0 text-base font-semibold wrap-break-word">{purpose}</h2>
         <StatusBadge booking={booking} />
       </div>
       <p className="mt-1">
@@ -178,18 +221,14 @@ function BookingItem({ booking, showRequester, children }: BookingItemProps) {
 }
 
 const badges = {
-  pending: { label: "Waiting", look: "bg-subtle text-ink-soft" },
-  approved: { label: "Approved", look: "bg-brand-tint text-brand-ink" },
-  rejected: { label: "Rejected", look: "bg-danger-tint text-danger-ink" },
-  cancelled: { label: "Cancelled", look: "bg-subtle text-ink-soft" },
-  blocked: { label: "Blocked", look: "bg-subtle text-ink-soft" },
-};
+  pending: { label: "Waiting", look: "quiet" },
+  approved: { label: "Approved", look: "good" },
+  rejected: { label: "Rejected", look: "bad" },
+  cancelled: { label: "Cancelled", look: "quiet" },
+  blocked: { label: "Blocked", look: "quiet" },
+} as const;
 
 function StatusBadge({ booking }: { booking: Booking }) {
   const { label, look } = badges[booking.status];
-  return (
-    <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${look}`}>
-      {booking.status === "pending" && hasStarted(booking) ? "Not decided in time" : label}
-    </span>
-  );
+  return <Badge look={look} label={booking.status === "pending" && hasStarted(booking) ? "Not decided in time" : label} />;
 }

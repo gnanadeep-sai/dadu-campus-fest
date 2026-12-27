@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@fest/shared": "^0.0.0",
+    "@fontsource-variable/plus-jakarta-sans": "^6.0.0",
     "@react-oauth/google": "^0.13.5",
     "@tanstack/react-query": "^5.108.9",
     "react": "^19.3.1",

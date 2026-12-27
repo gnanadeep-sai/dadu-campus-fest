@@ -45,7 +45,7 @@ export function MembersPage() {
   return (
     <section data-own-scroll className={fittedPage}>
       <div className={pageTitle}>
-        <h1 className="text-xl font-semibold">Members</h1>
+        <h1 className="text-xl font-bold">Members</h1>
         <ImportButton />
       </div>
       {action.isError && (

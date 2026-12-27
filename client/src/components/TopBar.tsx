@@ -15,7 +15,7 @@ export function TopBar({ user }: { user: CurrentUser | null | undefined }) {
     // Keeps room for a scroll bar, as <main> does, so the two always line up.
     <header className="shrink-0 overflow-hidden border-b border-line bg-surface [scrollbar-gutter:stable]">
       <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-x-8 px-4 md:flex-nowrap">
-        <Link to="/" className="flex h-14 shrink-0 items-center text-lg font-semibold">
+        <Link to="/" className="flex h-14 shrink-0 items-center text-lg font-bold">
           Campus Fest
         </Link>
         {user && <Navigation user={user} />}
@@ -94,7 +94,7 @@ function AccountMenu({ user }: { user: CurrentUser }) {
           <div className="px-0.5">
             <p className="flex items-center justify-between gap-3">
               <span className="truncate font-medium">{user.displayName}</span>
-              <span className="max-w-24 shrink-0 truncate rounded-full bg-brand-tint px-2 py-0.5 text-xs font-medium text-brand-ink">
+              <span className="max-w-24 shrink-0 truncate rounded-full bg-brand-tint px-2 py-0.5 text-xs font-semibold text-brand-ink">
                 {user.role}
               </span>
             </p>

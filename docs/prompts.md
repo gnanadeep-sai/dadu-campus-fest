@@ -1006,6 +1006,207 @@ if admin tries blocking and there is already a block just let it happen. block 1
 old 1-3, new 2-4, change to 1 to 4. you get what i mean?
 ```
 
+**177.** 2026-12-27 01:09
+```text
+i want to change this to a different font.
+```
+
+**178.** 2026-12-27 01:11
+```text
+Use Plus Jakarta Sans as the font
+update it at places with suitable weights
+```
+
+**179.** 2026-12-27 01:18
+```text
+ok discuss this with me. since there will be times where the slots the clubs want are not necessarily strict, why cant we have a system of slot booking where:
+u ask them min duration, max duration
+start cutoff, end cutoff
+preferred rooms
+and then we go about allotting things based on fcfs or whatever order the coordinator chooses
+```
+
+**180.** 2026-12-27 01:19
+```text
+what other ways can we handle this
+```
+
+**181.** 2026-12-27 01:20
+```text
+how does best tt work
+```
+
+**182.** 2026-12-27 01:30
+```text
+ranked choices is just batch allotment but worse
+```
+
+**183.** 2026-12-27 01:35
+```text
+i mean yea below the earliest start and latest end we can give them an option to add a preference list of start times and rooms. 
+
+whatcha say
+```
+
+**184.** 2026-12-27 01:39
+```text
+okay cool. how would the allotment algorithm work
+```
+
+**185.** 2026-12-27 01:43
+```text
+hmm is there no better algo
+```
+
+**186.** 2026-12-27 01:45
+```text
+i mean if the draft is given after all passes, what explanation do we owe?
+```
+
+**187.** 2026-12-27 01:47
+```text
+how efficient is the scoring algo? we have to go thru a lot of possible shit righ
+```
+
+**188.** 2026-12-27 01:49
+```text
+eh 130M shd be around a sec right 10^8
+```
+
+**189.** 2026-12-27 01:49
+```text
+i mean it is fine lol we can keep em waiting for a few secs
+```
+
+**190.** 2026-12-27 01:52
+```text
+keep most clubs as default. it can search for plans upto 7 seconds. we can show some text on screen while it is taking place.
+```
+
+**191.** 2026-12-27 01:54
+```text
+Flexible booking now
+I'll build this first, while it's fresh, and the wallet after it
+```
+
+**192.** 2026-12-27 02:10
+```text
+show the plan
+```
+
+**193.** 2026-12-27 10:56
+```text
+a qn, if a club just puts one slot, dont they have a higher chance of getting that slot?
+```
+
+**194.** 2026-12-27 11:00
+```text
+we shall keep it this way. how does the scoring work now
+```
+
+**195.** 2026-12-27 11:08
+```text
+so the coordinator side shd look like: they first manually approve and reject things which they think shd be filtered or given priority. so the ones approved, they can allot the room/slot/time themselves or any combination of it or even neither. explain what u understood
+```
+
+**196.** 2026-12-27 11:10
+```text
+ion get ur qn
+```
+
+**197.** 2026-12-27 11:24
+```text
+ok so the first step, they reject shit, then they manually set certain things for clubs or check add to priority. then in the next step they get a list of events they manually did something to and they can reorder the priority. (i am thinking of clubs having same priority can be a thing). then after these are done, the remaining allotment is done
+```
+
+**198.** 2026-12-27 11:26
+```text
+do this feature bich
+```
+
+**199.** 2026-12-27 11:29
+```text
+remember this feature we can add as creative shit: activity graph of say the last 6hrs or wtv is suitable and we include coupon redemptions, qr scans in the activity.
+```
+
+**200.** 2026-12-27 11:38
+```text
+Add sample requests
+I'll run the seed on your database: 18 made-up flexible requests to try it with
+```
+
+**201.** 2026-12-27 11:40
+```text
+what happens to the priorities set by the club when i try to set by hand? i think i shd be able to see their priorities?
+```
+
+**202.** 2026-12-27 11:42
+```text
+why do i see numbers 1-9 even when theres only one in the priority tab
+```
+
+**203.** 2026-12-27 11:43
+```text
+what if there are more than 9
+```
+
+**204.** 2026-12-27 12:02
+```text
+remove the option to request for exact time. they can do the same using flexible booking
+```
+
+**205.** 2026-12-27 12:06
+```text
+on desktop, widen the pop up such that it is fit to screen without a need to scroll
+```
+
+**206.** 2026-12-27 12:07
+```text
+add the duration to the right column
+```
+
+**207.** 2026-12-27 12:08
+```text
+Need one exact slot? Use the same time for "At least" and "At most", let the start and end match it, and pick only that room.
+make this more obvious. yea delete the entries and seed em again
+```
+
+**208.** 2026-12-27 12:10
+```text
+Need one exact slot?
+make this more clear
+```
+
+**209.** 2026-12-27 12:11 (With a screenshot of the request popup)
+```text
+align them properly
+```
+
+**210.** 2026-12-27 12:17
+```text
+give a room view in the draft which is kindof like the one in the venues page grays out the old requests, crosses blocks and shows the new ones in accent color. only shows the rooms which had a new booking. give an option there to click on a booking and modify it in both the current view and room wise view
+```
+
+**211.** 2026-12-27 12:25 (Replying to the AI's line "requests that got no room can't be placed from the draft.")
+```text
+why not?
+```
+
+**212.** 2026-12-27 12:26
+```text
+yeah
+```
+
+**213.** 2026-12-27 12:28 (With a screenshot of the Priority step: two requests, numbered 5 and 7)
+```text
+why do i see 5 and 7??
+```
+
+**214.** 2026-12-27 12:28
+```text
+seed requests
+```
+
 ## Side chat, 2026-12-25
 
 A side chat split off from the main session.

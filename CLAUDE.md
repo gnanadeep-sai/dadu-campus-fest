@@ -28,6 +28,7 @@ After changing `server/src/db/schema.ts`: `npm run db:generate`, read the SQL, t
 - No `any`; prefer inferred types. Validate all input with Zod on the server.
 - Authorization is enforced on the server; frontend checks are only for display.
 - Colours: use the names in `client/src/index.css` (`bg-surface`, `text-ink`, ...), never fixed ones such as `bg-white`, so dark mode keeps working.
+- Font: Plus Jakarta Sans, stored in the project. Each weight has one job, listed in `client/src/index.css`.
 - Pages with lists use `fittedPage`, `pageTitle`, `panel` and `panelScroll` from `client/src/components/styles.ts`, so they share one layout.
 - Money is integer paise. Times are `timestamptz`, shown in IST.
 - Integrity rules live in PostgreSQL (constraints, conditional updates), not only in code.
@@ -61,7 +62,9 @@ Learning matters as much as shipping. Keep replies calm and short, with one main
 - [x] Profile page, barebones: edit display name (picture and more details later)
 - [x] Demo login: one shared made-up account per role, switched on by `DEMO_LOGIN=on`
 - [x] Booking: request, approve or reject with a reason, cancel, no-overlap rule in PostgreSQL, one scrollable timeline of all venues, booking hours set by an admin (`fest_settings`), rooms blocked by an admin (status `blocked`)
+- [x] Flexible booking: clubs give durations, cutoffs and preferences, and a coordinator reviews, sets things by hand, orders priorities and allots everyone together (`docs/flexible-booking.md`). Built before the wallet at the developer's request
 - [ ] Wallet, coupons, QR
+- [ ] Booking additions, after the wallet (their list, 2026-12-27): an option for normal bookings (one exact room and time) instead of flexible ones; go through the club side of booking; better logs (ask what they should cover)
 - [ ] Events, guests, passes, check-in
 - [ ] Admin dashboard
 - [ ] UI/UX polish, after the creative features: consistent look, phone layout, clear loading/error/empty messages, accessibility, first-time user walkthrough
@@ -70,8 +73,8 @@ Learning matters as much as shipping. Keep replies calm and short, with one main
 
 ## After the MVP (do not build earlier)
 1. **Fest Pulse** (main creative feature): live page of what's on now/next and how full each event is, from check-ins vs capacity, suggesting less crowded alternatives. Shows people admitted, not currently inside.
-2. **Smart slot suggestions**: nearest free times and other suitable venues when a booking clashes.
-3. **Decision timeline**: who approved or rejected a request, when and why.
+2. **Decision timeline**: who approved or rejected a request, when and why.
+3. **Activity graph** (their idea, 2026-12-27): activity over about the last 6 hours, counting coupon redemptions and QR scans. Needs the wallet and check-in first; fits next to Fest Pulse.
 
 ## Known issues
 - With demo login on, the demo admin and coordinator can decide, cancel and block real people's bookings, and change the booking hours. Decide before going online.

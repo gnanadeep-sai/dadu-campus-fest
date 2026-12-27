@@ -11,27 +11,18 @@ export const istTime = (date: string, time = "00:00") => new Date(`${date}T${tim
 export const bookingStatusSchema = z.enum(["pending", "approved", "rejected", "cancelled", "blocked"]);
 export type BookingStatus = z.infer<typeof bookingStatusSchema>;
 
-const time = z.iso.datetime({ offset: true, error: "Choose a date and time" });
+export const bookingTime = z.iso.datetime({ offset: true, error: "Choose a date and time" });
 
-export const newBookingSchema = z
-  .object({
-    venueId: z.uuid("Choose a venue"),
-    purpose: z
-      .string()
-      .trim()
-      .min(3, "Say what the room is for, in at least 3 characters")
-      .max(100, "Keep the purpose under 100 characters"),
-    headcount: z.number("Enter how many people will come").int("Enter a whole number of people").min(1, "At least one person has to come").max(100_000),
-    requirements: z.string().trim().max(500, "Keep the requirements under 500 characters"),
-    startsAt: time,
-    endsAt: time,
-  })
-  .refine(({ startsAt, endsAt }) => Date.parse(endsAt) > Date.parse(startsAt), "The end must be after the start")
-  .refine(
-    ({ startsAt, endsAt }) => Date.parse(endsAt) - Date.parse(startsAt) <= MAX_BOOKING_HOURS * HOUR,
-    `A booking can last at most ${MAX_BOOKING_HOURS} hours`,
-  );
-export type NewBooking = z.infer<typeof newBookingSchema>;
+// What every request says about itself.
+export const bookingAbout = {
+  purpose: z
+    .string()
+    .trim()
+    .min(3, "Say what the room is for, in at least 3 characters")
+    .max(100, "Keep the purpose under 100 characters"),
+  headcount: z.number("Enter how many people will come").int("Enter a whole number of people").min(1, "At least one person has to come").max(100_000),
+  requirements: z.string().trim().max(500, "Keep the requirements under 500 characters"),
+};
 
 export const rejectBookingSchema = z.object({
   reason: z
@@ -64,8 +55,8 @@ export type Booking = z.infer<typeof bookingSchema>;
 export const newBlockSchema = z
   .object({
     venueIds: z.array(z.uuid()).min(1, "Choose at least one room").max(500),
-    startsAt: time,
-    endsAt: time,
+    startsAt: bookingTime,
+    endsAt: bookingTime,
     reason: z
       .string()
       .trim()
@@ -97,7 +88,7 @@ export const MAX_FEST_DAYS = 14;
 
 // When rooms can be booked. An admin sets it for the whole fest.
 export const bookingWindowSchema = z
-  .object({ opensAt: time, closesAt: time })
+  .object({ opensAt: bookingTime, closesAt: bookingTime })
   .refine(({ opensAt, closesAt }) => Date.parse(closesAt) > Date.parse(opensAt), "The end must be after the start")
   .refine(
     ({ opensAt, closesAt }) => Date.parse(closesAt) - Date.parse(opensAt) <= MAX_FEST_DAYS * 24 * HOUR,

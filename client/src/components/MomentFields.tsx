@@ -17,9 +17,10 @@ interface MomentFieldsProps {
   onChange: (moment: Moment) => void;
   min?: string;
   max?: string;
+  step?: number; // seconds between the times that can be chosen
 }
 
-export function MomentFields({ name, value, onChange, min, max }: MomentFieldsProps) {
+export function MomentFields({ name, value, onChange, min, max, step }: MomentFieldsProps) {
   return (
     <fieldset>
       <legend className="font-medium">{name}</legend>
@@ -29,6 +30,7 @@ export function MomentFields({ name, value, onChange, min, max }: MomentFieldsPr
           type="time"
           aria-label={`${name} time`}
           required
+          step={step}
           value={value.time}
           onChange={(event) => onChange({ ...value, time: event.target.value })}
           className={field.replace("mt-1 ", "")}

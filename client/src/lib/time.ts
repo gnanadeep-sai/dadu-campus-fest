@@ -24,6 +24,20 @@ export const formatTime = (iso: string) => clock.format(new Date(iso));
 // "26 Dec, Sat"
 export const formatDay = (iso: string) => `${dayMonth.format(new Date(iso))}, ${weekday.format(new Date(iso))}`;
 
+// Every half hour at which something of this length still fits between two moments.
+export function startsBetween(from: string, to: string, minutes: number): string[] {
+  const starts: string[] = [];
+  const last = Date.parse(to) - minutes * 60_000;
+  for (let start = Date.parse(from); start <= last; start += HOUR / 2) starts.push(new Date(start).toISOString());
+  return starts;
+}
+
+// "1 h 30 min"
+export function formatMinutes(minutes: number) {
+  const hours = Math.floor(minutes / 60);
+  return [hours > 0 && `${hours} h`, minutes % 60 > 0 && `${minutes % 60} min`].filter(Boolean).join(" ");
+}
+
 // "27 Dec, Sun, 10:00 am – 12:00 pm", with the second day added only when it is a different one.
 export function formatRange(startsAt: string, endsAt: string) {
   const sameDay = dayOf(new Date(startsAt)) === dayOf(new Date(endsAt));

@@ -14,7 +14,7 @@ export function LoginPage() {
 
   return (
     <section>
-      <h1 className="text-2xl font-semibold">Sign in</h1>
+      <h1 className="text-2xl font-bold">Sign in</h1>
       <p className="mt-2 mb-4 text-ink-soft">Use your BITS email, or the email the fest team added.</p>
       <GoogleButton onSignIn={(credential) => login.mutate(credential)} error={login.error?.message} />
       <DemoAccounts onChoose={(role) => demoLogin.mutate(role)} error={demoLogin.error?.message} />
@@ -69,7 +69,7 @@ function DemoAccounts({ onChoose, error }: { onChoose: (role: DemoRole) => void;
 
   return (
     <div className="mt-8 max-w-2xl border-t border-line pt-6">
-      <h2 className="font-medium">Or try a demo account</h2>
+      <h2 className="font-semibold">Or try a demo account</h2>
       <p className="text-sm text-ink-soft">No sign-up needed. Everyone shares these accounts, and their data is made up.</p>
       <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
         {demoRoles.data.map((role) => (

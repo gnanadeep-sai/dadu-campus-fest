@@ -2,18 +2,18 @@ import type { CalendarBooking, CurrentUser, Venue } from "@fest/shared";
 import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { useConfirm } from "../../components/ConfirmDialog";
-import { fittedPage, mainButton, pageTitle, panel, plainButton, toolbarButton, toolbarSearch } from "../../components/styles";
+import { fittedPage, mainButton, pageTitle, panel, plainButton, toolbarSearch } from "../../components/styles";
 import { useBookingWindow, useCalendar, useUnblockRoom, useVenues } from "../../lib/bookings";
-import { formatDay, formatRange, nextFullHour } from "../../lib/time";
+import { formatRange, nextFullHour } from "../../lib/time";
 import { BlockDialog } from "./BlockDialog";
 import { BookingHoursDialog } from "./BookingHoursDialog";
 import { RequestDialog } from "./RequestDialog";
-import { blockedLook, festDays, placeOf, Timeline } from "./Timeline";
+import { blockedLook, DayButtons, LegendItem, Timeline } from "./Timeline";
 
 // Every venue over the whole fest: when it is booked, and when it is free.
 export function VenuesPage({ user }: { user: CurrentUser }) {
   const [search, setSearch] = useState("");
-  const [requesting, setRequesting] = useState<{ venueId: string; startsAt: Date } | null>(null);
+  const [requesting, setRequesting] = useState<{ venueId: string | null; startsAt: Date } | null>(null);
   const [sent, setSent] = useState(false);
   const [editingHours, setEditingHours] = useState(false);
   const [blocking, setBlocking] = useState(false);
@@ -24,7 +24,7 @@ export function VenuesPage({ user }: { user: CurrentUser }) {
   const bookings = useCalendar();
   const hours = useBookingWindow();
 
-  const { canRequestRooms, canApproveBookings, canManageUsers } = user.permissions;
+  const { canRequestRooms, canManageUsers } = user.permissions;
   const times = hours.data;
   const isOver = times !== undefined && Date.parse(times.closesAt) <= Date.now();
   const firstVenue = venues.data?.[0];
@@ -33,7 +33,7 @@ export function VenuesPage({ user }: { user: CurrentUser }) {
   // Nothing can start in the past, so suggest the next full hour instead.
   const notPast = (moment: Date) => (moment.getTime() > Date.now() ? moment : nextFullHour());
 
-  function openRequest(venueId: string, startsAt: Date) {
+  function openRequest(venueId: string | null, startsAt: Date) {
     setSent(false);
     setRequesting({ venueId, startsAt: notPast(startsAt) });
   }
@@ -51,7 +51,7 @@ export function VenuesPage({ user }: { user: CurrentUser }) {
     <section data-own-scroll className={fittedPage}>
       <div className={`${pageTitle} max-sm:flex-wrap`}>
         <div className="min-w-0 max-sm:basis-full">
-          <h1 className="text-xl font-semibold">Venues</h1>
+          <h1 className="text-xl font-bold">Venues</h1>
           {times && (
             <p className="text-sm text-ink-soft">
               {formatRange(times.opensAt, times.closesAt)}
@@ -79,7 +79,7 @@ export function VenuesPage({ user }: { user: CurrentUser }) {
               type="button"
               disabled={isOver}
               title={isOver ? "The booking hours are over" : undefined}
-              onClick={() => openRequest(firstVenue.id, new Date(times.opensAt))}
+              onClick={() => openRequest(null, new Date(times.opensAt))}
               className={mainButton}
             >
               Request a room
@@ -116,32 +116,11 @@ export function VenuesPage({ user }: { user: CurrentUser }) {
             />
           </div>
           <div className="flex gap-4 text-xs text-ink-soft md:order-last">
-            <span className="flex items-center gap-1.5">
-              <span className="size-3 rounded-sm bg-brand" /> Booked
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className={`size-3 rounded-sm border border-line-strong ${blockedLook}`} /> Blocked
-            </span>
-            {(canRequestRooms || canApproveBookings) && (
-              <span className="flex items-center gap-1.5">
-                <span className="size-3 rounded-sm bg-track" /> Requested
-              </span>
-            )}
+            <LegendItem look="bg-brand" label="Booked" />
+            <LegendItem look={`border border-line-strong ${blockedLook}`} label="Blocked" />
+            {bookings.data?.some(({ status }) => status === "pending") && <LegendItem look="bg-track" label="Requested" />}
           </div>
-          {times && (
-            <div role="group" aria-label="Go to a day" className="flex max-w-full gap-1 overflow-x-auto [scrollbar-width:none]">
-              {festDays(times).map(({ day, start }) => (
-                <button
-                  key={day}
-                  type="button"
-                  onClick={() => scroller.current?.scrollTo({ left: placeOf(start, times), behavior: "smooth" })}
-                  className={toolbarButton}
-                >
-                  {formatDay(new Date(start).toISOString())}
-                </button>
-              ))}
-            </div>
-          )}
+          {times && <DayButtons times={times} scroller={scroller} />}
         </div>
 
         {venues.isError || bookings.isError || hours.isError ? (
@@ -180,7 +159,7 @@ export function VenuesPage({ user }: { user: CurrentUser }) {
       {requesting && venues.data && times && (
         <RequestDialog
           venues={venues.data}
-          venueId={requesting.venueId}
+          wanted={requesting.venueId ? { venueId: requesting.venueId, startsAt: requesting.startsAt.toISOString() } : null}
           startsAt={requesting.startsAt}
           times={times}
           onClose={() => setRequesting(null)}

@@ -1,4 +1,4 @@
-import type { BlockResult, Booking, BookingWindow, CalendarBooking, CurrentUser, NewBlock, NewBooking } from "@fest/shared";
+import type { BlockResult, Booking, BookingWindow, CalendarBooking, CurrentUser, NewBlock } from "@fest/shared";
 import { and, asc, count, desc, eq, gt, inArray, lt, ne, or, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "../../db";
@@ -6,14 +6,13 @@ import { dbErrorCode, OVERLAP } from "../../db/errors";
 import { bookings, festSettings, users, venues } from "../../db/schema";
 
 // Either it worked, or the reason it did not, with the HTTP status to send.
-type Refusal = { ok: false; status: 400 | 403 | 404 | 409; error: string };
-type Outcome = { ok: true; id: string } | Refusal;
-const refuse = (status: Refusal["status"], error: string): Refusal => ({ ok: false, status, error });
+export type Refusal = { ok: false; status: 400 | 403 | 404 | 409; error: string };
+export type Outcome = { ok: true; id: string } | Refusal;
+export const refuse = (status: Refusal["status"], error: string): Refusal => ({ ok: false, status, error });
 
-const TAKEN = "This venue is not free for part of that time";
 const MOST_SHOWN = 200;
 const REASON_BREAK = "; "; // between the reasons of blocks that were merged
-const takesRoom: ("approved" | "blocked")[] = ["approved", "blocked"];
+export const takesRoom: ("approved" | "blocked")[] = ["approved", "blocked"];
 
 const requester = alias(users, "requester");
 const decider = alias(users, "decider");
@@ -70,7 +69,7 @@ export const listWaiting = () =>
 export const listDecided = () =>
   findBookings(inArray(bookings.status, ["approved", "rejected"]), desc(bookings.decidedAt));
 
-async function festTimes() {
+export async function festTimes() {
   const [settings] = await db.select().from(festSettings);
   if (!settings) throw new Error("fest_settings has no row. The migration adds it");
   return { opens: settings.bookingsOpenAt, closes: settings.bookingsCloseAt };
@@ -131,48 +130,6 @@ export async function listCalendar(viewer: CurrentUser): Promise<CalendarBooking
       requestedBy: status === "approved" ? name : null,
     };
   });
-}
-
-export async function requestBooking(userId: string, wanted: NewBooking): Promise<Outcome> {
-  const startsAt = new Date(wanted.startsAt);
-  const endsAt = new Date(wanted.endsAt);
-  if (startsAt <= new Date()) return refuse(400, "Choose a time that has not started yet");
-  const { opens, closes } = await festTimes();
-  if (startsAt < opens || endsAt > closes) return refuse(400, "Rooms can only be booked during the fest");
-
-  const [venue] = await db.select().from(venues).where(eq(venues.id, wanted.venueId));
-  if (!venue) return refuse(404, "This venue no longer exists");
-  if (wanted.headcount > venue.capacity) return refuse(400, `${venue.name} holds only ${venue.capacity} people`);
-
-  // Saves everyone a wait. The real protection is when the booking is approved.
-  const [taken] = await db
-    .select({ id: bookings.id })
-    .from(bookings)
-    .where(
-      and(
-        eq(bookings.venueId, venue.id),
-        inArray(bookings.status, takesRoom),
-        lt(bookings.startsAt, endsAt),
-        gt(bookings.endsAt, startsAt),
-      ),
-    )
-    .limit(1);
-  if (taken) return refuse(409, TAKEN);
-
-  const [created] = await db
-    .insert(bookings)
-    .values({
-      venueId: venue.id,
-      requestedBy: userId,
-      purpose: wanted.purpose,
-      headcount: wanted.headcount,
-      requirements: wanted.requirements || null,
-      startsAt,
-      endsAt,
-    })
-    .returning({ id: bookings.id });
-  if (!created) throw new Error("The booking was not created");
-  return { ok: true, id: created.id };
 }
 
 type Decision = { status: "approved" } | { status: "rejected"; reason: string };

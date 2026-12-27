@@ -5,7 +5,7 @@ import { app } from "../src/app";
 import { db, pool } from "../src/db";
 import { dbErrorCode, OVERLAP } from "../src/db/errors";
 import { bookings, festSettings, users, venues } from "../src/db/schema";
-import { loginAs } from "./helpers";
+import { addExactRequest, loginAs } from "./helpers";
 
 // A fixed hour the day after tomorrow, in Indian time.
 const day = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000 + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -20,19 +20,15 @@ let coordinator: string;
 const get = (cookie: string, path: string) => request(app).get(`/api/bookings${path}`).set("Cookie", cookie);
 const post = (cookie: string, path: string, body: object = {}) =>
   request(app).post(`/api/bookings${path}`).set("Cookie", cookie).send(body);
-const details = (from: string, to: string, extra: object = {}) => ({
-  venueId: hall,
-  purpose: "Dance practice",
-  headcount: 50,
-  requirements: "",
-  startsAt: at(from),
-  endsAt: at(to),
-  ...extra,
-});
-async function ask(from: string, to: string, extra: object = {}, cookie = club): Promise<string> {
-  const reply = await post(cookie, "", details(from, to, extra)).expect(201);
-  return reply.body.id;
-}
+const ask = (from: string, to: string, extra: object = {}, cookie = club) =>
+  addExactRequest(cookie, {
+    venueId: hall,
+    purpose: "Dance practice",
+    headcount: 50,
+    startsAt: new Date(at(from)),
+    endsAt: new Date(at(to)),
+    ...extra,
+  });
 const statusOf = async (id: string) =>
   (await db.select({ status: bookings.status }).from(bookings).where(eq(bookings.id, id)))[0]?.status;
 
@@ -53,19 +49,21 @@ beforeEach(async () => {
   club = await loginAs("club", "club@example.com");
   coordinator = await loginAs("coordinator", "coordinator@example.com");
 });
-afterAll(() => pool.end());
+afterAll(async () => {
+  // Other test files delete people, which these bookings would prevent.
+  await db.delete(bookings);
+  await pool.end();
+});
 
 describe("who may do what", () => {
   it("needs a login", async () => {
     await request(app).get("/api/bookings/calendar").expect(401);
-    await request(app).post("/api/bookings").send(details("10:00", "12:00")).expect(401);
+    await request(app).post(`/api/bookings/${crypto.randomUUID()}/approve`).expect(401);
   });
 
-  it("lets only people with the permission request or decide", async () => {
+  it("lets only people with the permission decide", async () => {
     const id = await ask("10:00", "12:00");
     const student = await loginAs("student");
-    await post(student, "", details("13:00", "14:00")).expect(403);
-    await post(coordinator, "", details("13:00", "14:00")).expect(403);
     for (const cookie of [student, club]) {
       await get(cookie, "/waiting").expect(403);
       await get(cookie, "/decided").expect(403);
@@ -91,62 +89,13 @@ describe("who may do what", () => {
   });
 });
 
-describe("requesting a room", () => {
-  it("saves the details and starts as pending", async () => {
-    const id = await ask("10:00", "12:00", { requirements: "  Projector ", purpose: " Quiz final " });
-    const { body } = await get(club, "/mine");
-    expect(body[0]).toMatchObject({
-      id,
-      purpose: "Quiz final",
-      requirements: "Projector",
-      headcount: 50,
-      status: "pending",
-      venue: { name: "Hall" },
-      startsAt: new Date(at("10:00")).toISOString(),
-      clashes: false,
-    });
-  });
-
-  it("refuses wrong details", async () => {
-    const wrong: object[] = [
-      { endsAt: at("10:00") }, // no length
-      { endsAt: at("09:00") }, // ends before it starts
-      { startsAt: at("10:00", "2020-01-01"), endsAt: at("11:00", "2020-01-01") }, // in the past
-      { startsAt: "tomorrow" },
-      { startsAt: `${day}T10:00:00` }, // no time zone, so it could mean anything
-      { headcount: 0 },
-      { headcount: 1.5 },
-      { headcount: 101 }, // more than the hall holds
-      { purpose: "  " },
-      { requirements: "x".repeat(501) },
-      { venueId: "hall" },
-    ];
-    for (const extra of wrong) await post(club, "", details("10:00", "12:00", extra)).expect(400);
-    await post(club, "", details("10:00", "12:00", { venueId: crypto.randomUUID() })).expect(404);
-    expect(await db.select().from(bookings)).toEqual([]);
-  });
-
-  it("allows at most 24 hours", async () => {
-    const next = new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
-    await post(club, "", details("10:00", "12:00", { endsAt: at("10:00", next) })).expect(201);
-    await post(club, "", details("10:00", "12:00", { endsAt: at("10:01", next) })).expect(400);
-  });
-
-  it("ignores attempts to set the status or the requester", async () => {
-    const id = await ask("10:00", "12:00", { status: "approved", requestedBy: crypto.randomUUID() });
-    expect(await statusOf(id)).toBe("pending");
-    expect((await get(club, "/mine")).body).toHaveLength(1);
-  });
+it("no longer takes requests for one exact time", async () => {
+  const body = { venueId: hall, purpose: "Quiz", headcount: 5, requirements: "", startsAt: at("10:00"), endsAt: at("12:00") };
+  await post(club, "", body).expect(404);
+  expect(await db.select().from(bookings)).toEqual([]);
 });
 
 describe("no double booking", () => {
-  it("refuses a request for a time that is already approved", async () => {
-    await post(coordinator, `/${await ask("10:00", "12:00")}/approve`).expect(200);
-    for (const [from, to] of [["10:00", "12:00"], ["11:00", "13:00"], ["09:00", "10:01"], ["10:30", "11:00"], ["09:00", "13:00"]]) {
-      await post(club, "", details(from ?? "", to ?? "")).expect(409);
-    }
-  });
-
   it("allows bookings that touch, and the same time in another venue", async () => {
     await post(coordinator, `/${await ask("10:00", "12:00")}/approve`).expect(200);
     for (const id of [await ask("08:00", "10:00"), await ask("12:00", "14:00"), await ask("10:00", "12:00", { venueId: studio })]) {
@@ -290,13 +239,6 @@ describe("the fest's booking hours", () => {
     await setHours(admin, "now", at("18:00")).expect(400);
   });
 
-  it("limits requests: the exact edges are fine, a minute outside is not", async () => {
-    await setHours(await loginAs("admin", "admin@example.com"), at("09:00"), at("18:00")).expect(200);
-    await post(club, "", details("08:59", "10:00")).expect(400);
-    await post(club, "", details("17:00", "18:01")).expect(400);
-    await post(club, "", details("09:00", "18:00")).expect(201);
-  });
-
   it("keeps existing bookings and says how many are outside", async () => {
     const id = await ask("10:00", "12:00");
     await ask("14:00", "15:00");
@@ -335,10 +277,9 @@ describe("blocking rooms", () => {
     expect((await get(admin, "/mine")).body).toEqual([]); // not a booking of the admin
   });
 
-  it("stops requests and approvals for that time, but not next to it", async () => {
+  it("stops approvals for that time, but not next to it", async () => {
     const early = await ask("11:00", "13:00");
     await block(admin, "10:00", "12:00").expect(200);
-    await post(club, "", details("10:30", "11:00")).expect(409);
     await post(coordinator, `/${early}/approve`).expect(409);
     expect((await get(coordinator, "/waiting")).body).toMatchObject([{ id: early, clashes: true }]);
     await post(coordinator, `/${await ask("12:00", "13:00")}/approve`).expect(200);

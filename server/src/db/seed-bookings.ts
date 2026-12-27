@@ -1,5 +1,5 @@
 import { istTime } from "@fest/shared";
-import { bookings, type venues } from "./schema";
+import { bookings, type flexibleChoices, type flexibleRequests, type venues } from "./schema";
 
 type Venue = typeof venues.$inferSelect;
 type NewBooking = typeof bookings.$inferInsert;
@@ -61,7 +61,7 @@ export function sampleBookings({ venues, clubs, deciderId, opens, closes }: Setu
     { club, purpose, hours, needs }: Activity,
     start: number,
     headcount: number,
-    status: "approved" | "pending" | "rejected",
+    status: "approved" | "rejected",
   ) {
     const end = start + hours * HOUR;
     const requestedBy = clubs.get(club);
@@ -75,7 +75,8 @@ export function sampleBookings({ venues, clubs, deciderId, opens, closes }: Setu
       startsAt: new Date(start),
       endsAt: new Date(end),
       status,
-      ...(status !== "pending" && { decidedBy: deciderId, decidedAt: new Date() }),
+      decidedBy: deciderId,
+      decidedAt: new Date(),
       ...(status === "rejected" && { rejectionReason: "The room is being set up at that time" }),
     });
   }
@@ -94,18 +95,96 @@ export function sampleBookings({ venues, clubs, deciderId, opens, closes }: Setu
         const activity = activities[(v * 3 + day * 5 + slot * 4) % activities.length];
         if (!activity) continue;
         const pick = (v + day * 2 + slot) % 7;
-        const status = pick === 3 || pick === 5 ? "pending" : pick === 6 ? "rejected" : "approved";
         const headcount = Math.round(venue.capacity * (0.5 + ((v + slot) % 5) / 10));
-        add(venue, activity, at(day, hour), headcount, status);
+        if (pick !== 3 && pick !== 5) add(venue, activity, at(day, hour), headcount, pick === 6 ? "rejected" : "approved");
         hour += activity.hours + 1 + ((v + slot) % 3); // the next one never overlaps
       }
     }
   });
 
-  // One request that clashes with the battle of the bands, to show the warning.
-  const auditorium = venues.find(({ name }) => name === "Main Auditorium");
-  if (auditorium) {
-    add(auditorium, { club: "Film Club", purpose: "Film screening", hours: 3, needs: "Projector" }, at(1, 19), 300, "pending");
-  }
   return list;
+}
+
+// Flexible requests that wait for the allotment. Many want the big rooms on the same evenings.
+interface FlexibleSample {
+  club: string;
+  purpose: string;
+  headcount: number;
+  hours: [least: number, most: number];
+  day: number;
+  between: [from: number, to: number]; // hours of that day; more than 24 is the next day
+  rooms?: [name: string, hour?: number][];
+  onlyThese?: true;
+  needs?: string;
+}
+const flexibleSamples: FlexibleSample[] = [
+  { club: "Dance Club", purpose: "Group dance finals", headcount: 700, hours: [2, 4], day: 2, between: [8, 16], rooms: [["Main Auditorium", 9]], onlyThese: true },
+  { club: "Music Club", purpose: "Acoustic evening", headcount: 550, hours: [2, 3], day: 2, between: [8, 23], rooms: [["Main Auditorium", 14], ["Indoor Sports Hall"]] },
+  { club: "Drama Club", purpose: "Stage play", headcount: 600, hours: [2, 3], day: 3, between: [9, 20], rooms: [["Main Auditorium", 11], ["Main Auditorium"]] },
+  { club: "Quiz Club", purpose: "Mega quiz", headcount: 500, hours: [2, 3], day: 3, between: [9, 14], rooms: [["Main Auditorium"]], needs: "Projector, buzzers" },
+  { club: "Film Club", purpose: "Movie night", headcount: 400, hours: [3, 4], day: 1, between: [18, 28], rooms: [["Exhibition Hall", 20], ["Main Auditorium"]], needs: "Projector" },
+  { club: "Robotics Club", purpose: "Robot wars", headcount: 450, hours: [3, 6], day: 1, between: [12, 22], rooms: [["Indoor Sports Hall", 14], ["Exhibition Hall"]], onlyThese: true },
+  { club: "Photography Club", purpose: "Photo walk exhibition", headcount: 400, hours: [4, 8], day: 1, between: [9, 20], rooms: [["Exhibition Hall"]], onlyThese: true },
+  { club: "Art Club", purpose: "Live mural", headcount: 350, hours: [4, 8], day: 1, between: [9, 21], rooms: [["Exhibition Hall", 10], ["Indoor Sports Hall"]] },
+  { club: "Coding Club", purpose: "Hackathon kickoff", headcount: 250, hours: [1, 2], day: 1, between: [9, 13], rooms: [["F101"], ["F102"]] },
+  { club: "Coding Club", purpose: "Hackathon demos", headcount: 250, hours: [2, 4], day: 3, between: [10, 18], rooms: [["F101", 14]] },
+  { club: "Debate Club", purpose: "Parliamentary debate", headcount: 140, hours: [2, 3], day: 2, between: [9, 18], rooms: [["Seminar Hall A", 10], ["Seminar Hall B", 10]] },
+  { club: "Literary Club", purpose: "Slam poetry", headcount: 130, hours: [1.5, 3], day: 2, between: [15, 22], rooms: [["Seminar Hall A", 18]], needs: "Microphone" },
+  { club: "Astronomy Club", purpose: "Night sky show", headcount: 150, hours: [2, 3], day: 2, between: [18, 26], rooms: [["Seminar Hall A", 20], ["Seminar Hall B"]], needs: "Projector" },
+  { club: "Music Club", purpose: "Unplugged sessions", headcount: 30, hours: [1, 2], day: 1, between: [16, 21], rooms: [["Music Room", 18]], onlyThese: true },
+  { club: "Drama Club", purpose: "Mime workshop", headcount: 50, hours: [1.5, 3], day: 1, between: [10, 17], rooms: [["Dance Studio"]] },
+  { club: "Dance Club", purpose: "Salsa workshop", headcount: 55, hours: [1, 2], day: 1, between: [15, 20], rooms: [["Dance Studio", 17]], onlyThese: true },
+  { club: "Art Club", purpose: "Pottery basics", headcount: 40, hours: [2, 3], day: 3, between: [9, 15], rooms: [["Art Studio", 10]] },
+  { club: "Quiz Club", purpose: "Pop culture quiz", headcount: 110, hours: [1.5, 2.5], day: 1, between: [14, 20] },
+  // A second round, for trying the allotment again after the first one was approved.
+  { club: "Drama Club", purpose: "Improv night", headcount: 140, hours: [2, 3], day: 1, between: [17, 24], rooms: [["Seminar Hall A", 19], ["Seminar Hall B", 19]] },
+  { club: "Debate Club", purpose: "Model UN opening", headcount: 280, hours: [2, 3], day: 2, between: [9, 15], rooms: [["F101", 10], ["F102", 10]], needs: "Projector, 4 microphones" },
+  { club: "Debate Club", purpose: "Model UN closing", headcount: 280, hours: [1.5, 3], day: 3, between: [14, 21], rooms: [["F101", 16], ["F102"]] },
+  { club: "Film Club", purpose: "Documentary screening", headcount: 280, hours: [2, 3], day: 2, between: [10, 18], rooms: [["F101", 10], ["G101"]], needs: "Projector" },
+  { club: "Coding Club", purpose: "AI workshop", headcount: 260, hours: [2, 4], day: 2, between: [9, 17], rooms: [["F102", 10], ["F101"]], needs: "Projector, extension boards" },
+  { club: "Robotics Club", purpose: "Drone race", headcount: 500, hours: [2, 4], day: 2, between: [9, 20], rooms: [["Indoor Sports Hall", 15]], onlyThese: true },
+  { club: "Dance Club", purpose: "Garba night", headcount: 550, hours: [3, 5], day: 2, between: [16, 26], rooms: [["Indoor Sports Hall", 18]], onlyThese: true },
+  { club: "Quiz Club", purpose: "Escape room", headcount: 40, hours: [3, 6], day: 3, between: [9, 21], rooms: [["Conference Room"]] },
+  { club: "Literary Club", purpose: "Book swap", headcount: 40, hours: [2, 5], day: 3, between: [10, 18], rooms: [["Conference Room", 10], ["Art Studio"]] },
+  { club: "Literary Club", purpose: "Storytelling circle", headcount: 35, hours: [1, 2], day: 2, between: [16, 21], rooms: [["Conference Room", 18]] },
+  { club: "Art Club", purpose: "Origami workshop", headcount: 40, hours: [1.5, 2], day: 2, between: [9, 15], rooms: [["Art Studio", 11]], onlyThese: true },
+  { club: "Photography Club", purpose: "Portrait studio", headcount: 40, hours: [2, 5], day: 2, between: [9, 18], rooms: [["Art Studio", 10]] },
+  { club: "Photography Club", purpose: "Photo awards", headcount: 450, hours: [2, 3], day: 3, between: [15, 22], rooms: [["Exhibition Hall", 18], ["Main Auditorium"]], needs: "Projector" },
+  { club: "Film Club", purpose: "Film awards", headcount: 480, hours: [2, 3], day: 3, between: [16, 22], rooms: [["Exhibition Hall", 18]], needs: "Projector" },
+  { club: "Music Club", purpose: "Open mic", headcount: 30, hours: [2, 4], day: 2, between: [16, 23], rooms: [["Music Room", 19]] },
+  { club: "Music Club", purpose: "Guitar clinic", headcount: 25, hours: [1, 2], day: 2, between: [17, 21], rooms: [["Music Room", 19], ["Music Room"]], onlyThese: true },
+  { club: "Dance Club", purpose: "Hip hop workshop", headcount: 55, hours: [1.5, 2], day: 3, between: [9, 16], rooms: [["Dance Studio", 11]] },
+  { club: "Astronomy Club", purpose: "Telescope making", headcount: 50, hours: [2, 3], day: 3, between: [9, 17], rooms: [["F107"], ["F108"]] },
+];
+
+export function sampleRequests({ venues, clubs, opens, closes }: Omit<Setup, "deciderId">) {
+  const firstDay = new Date(opens.getTime() + 5.5 * HOUR).toISOString().slice(0, 10);
+  const at = (day: number, hour: number) => new Date(istTime(firstDay).getTime() + (day * 24 + hour) * HOUR);
+  const requests: (typeof flexibleRequests.$inferInsert & { id: string })[] = [];
+  const choices: (typeof flexibleChoices.$inferInsert)[] = [];
+  flexibleSamples.forEach(({ club, purpose, headcount, hours, day, between, rooms = [], onlyThese, needs }, i) => {
+    const requestedBy = clubs.get(club);
+    const earliestStart = at(day, between[0]);
+    const latestEnd = at(day, between[1]);
+    if (!requestedBy || earliestStart < opens || latestEnd > closes) return;
+    const id = crypto.randomUUID();
+    requests.push({
+      id,
+      requestedBy,
+      purpose,
+      headcount,
+      requirements: needs ?? null,
+      minMinutes: hours[0] * 60,
+      maxMinutes: hours[1] * 60,
+      earliestStart,
+      latestEnd,
+      anyRoom: !onlyThese,
+      createdAt: new Date(Date.now() + i), // keeps this order
+    });
+    rooms.forEach(([name, hour], rank) => {
+      const venue = venues.find((one) => one.name === name);
+      if (venue) choices.push({ requestId: id, rank, venueId: venue.id, startsAt: hour === undefined ? null : at(day, hour) });
+    });
+  });
+  return { requests, choices };
 }

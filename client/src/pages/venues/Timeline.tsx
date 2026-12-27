@@ -1,11 +1,15 @@
 import { type BookingWindow, type CalendarBooking, istTime, type Venue } from "@fest/shared";
 import { type MouseEvent, type RefObject, useState } from "react";
 import { ArrowIcon } from "../../components/icons";
+import { toolbarButton } from "../../components/styles";
 import { addDays, dayOf, formatDay, formatRange, formatTime, HOUR } from "../../lib/time";
 
 // Striped, so it does not rely on colour alone. Also used by the legend.
 export const blockedLook =
   "bg-surface bg-[repeating-linear-gradient(135deg,var(--color-track)_0_2px,transparent_2px_7px)] text-ink-soft";
+
+// In a draft, only the new bookings get the accent colour.
+export type TimelineBooking = CalendarBooking & { isNew?: boolean };
 
 const HOUR_WIDTH = 24; // pixels
 const LINE_EVERY = 3; // hours between two lines
@@ -41,18 +45,44 @@ function lineTimes(times: BookingWindow) {
   return lines;
 }
 
+export function LegendItem({ look, label }: { look: string; label: string }) {
+  return (
+    <span className="flex items-center gap-1.5">
+      <span className={`size-3 rounded-sm ${look}`} /> {label}
+    </span>
+  );
+}
+
+export function DayButtons({ times, scroller }: Pick<TimelineProps, "times" | "scroller">) {
+  return (
+    <div role="group" aria-label="Go to a day" className="flex max-w-full gap-1 overflow-x-auto [scrollbar-width:none]">
+      {festDays(times).map(({ day, start }) => (
+        <button
+          key={day}
+          type="button"
+          onClick={() => scroller.current?.scrollTo({ left: placeOf(start, times), behavior: "smooth" })}
+          className={toolbarButton}
+        >
+          {formatDay(new Date(start).toISOString())}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 interface TimelineProps {
   venues: Venue[];
-  bookings: CalendarBooking[];
+  bookings: TimelineBooking[];
   times: BookingWindow;
   scroller: RefObject<HTMLDivElement | null>;
   onRequest?: (venueId: string, startsAt: Date) => void;
   onUnblock?: (block: CalendarBooking, venue: Venue) => void;
+  onChange?: (booking: TimelineBooking) => void; // makes this a draft, where new bookings can be changed
 }
 
 // Venues go down, time goes sideways. One box scrolls both ways: the hours stay at the top
 // and the venue names stay on the left.
-export function Timeline({ venues, bookings, times, scroller, onRequest, onUnblock }: TimelineProps) {
+export function Timeline({ venues, bookings, times, scroller, onRequest, onUnblock, onChange }: TimelineProps) {
   const width = placeOf(Date.parse(times.closesAt), times);
   const lines = lineTimes(times);
   return (
@@ -76,6 +106,7 @@ export function Timeline({ venues, bookings, times, scroller, onRequest, onUnblo
               firstLine={lines[0] === undefined ? 0 : placeOf(lines[0], times)}
               onRequest={onRequest && ((startsAt) => onRequest(venue.id, startsAt))}
               onUnblock={onUnblock && ((block) => onUnblock(block, venue))}
+              onChange={onChange}
             />
           ))}
         </ul>
@@ -93,7 +124,7 @@ function Header({ times, width, lines }: { times: BookingWindow; width: number; 
           {festDays(times).map(({ day, start, end }) => (
             <div key={day} style={{ width: ((end - start) / HOUR) * HOUR_WIDTH }} className="shrink-0 border-l border-line-strong pt-1">
               {/* Stays in view until its day has scrolled past */}
-              <span className="sticky left-0 inline-block px-1.5 font-medium md:left-60">{formatDay(istTime(day).toISOString())}</span>
+              <span className="sticky left-0 inline-block px-1.5 font-semibold md:left-60">{formatDay(istTime(day).toISOString())}</span>
             </div>
           ))}
         </div>
@@ -122,15 +153,16 @@ const blockLook = {
 
 interface VenueRowProps {
   venue: Venue;
-  bookings: CalendarBooking[];
+  bookings: TimelineBooking[];
   times: BookingWindow;
   width: number;
   firstLine: number;
   onRequest?: (startsAt: Date) => void;
   onUnblock?: (block: CalendarBooking) => void;
+  onChange?: (booking: TimelineBooking) => void;
 }
 
-function VenueRow({ venue, bookings, times, width, firstLine, onRequest, onUnblock }: VenueRowProps) {
+function VenueRow({ venue, bookings, times, width, firstLine, onRequest, onUnblock, onChange }: VenueRowProps) {
   const [open, setOpen] = useState(false);
   const free = bookings.length === 0;
   const name = (
@@ -184,21 +216,23 @@ function VenueRow({ venue, bookings, times, width, firstLine, onRequest, onUnblo
             .sort((a, b) => b.status.localeCompare(a.status))
             .map((booking) => {
               const left = Math.max(0, placeOf(Date.parse(booking.startsAt), times));
+              const isOld = onChange && !booking.isNew && booking.status === "approved";
               const right = Math.min(width, placeOf(Date.parse(booking.endsAt), times));
               return (
                 <span
                   key={booking.id}
-                  title={`${formatRange(booking.startsAt, booking.endsAt)}: ${describe(booking)}`}
+                  title={`${formatRange(booking.startsAt, booking.endsAt)}: ${describe(booking)}${booking.isNew ? ". Click to change" : ""}`}
                   onClick={(event) => {
                     event.stopPropagation(); // this time is not free, so do not open the request form
-                    setOpen(!open);
+                    if (booking.isNew && onChange) onChange(booking);
+                    else setOpen(!open);
                   }}
                   style={{ left, width: right - left }}
-                  className={`absolute inset-y-1 min-w-1 cursor-pointer truncate rounded-sm border-x border-surface px-1.5 text-xs leading-6 ${blockLook[booking.status]}`}
+                  className={`absolute inset-y-1 min-w-1 cursor-pointer truncate rounded-sm border-x border-surface px-1 text-[0.6875rem] leading-6 font-medium ${isOld ? "bg-track text-ink" : blockLook[booking.status]}`}
                 >
                   {booking.status === "blocked" ? (
                     // A plain background, so the stripes do not run through the words
-                    <span className="-ml-1.5 bg-surface px-1.5">{booking.purpose}</span>
+                    <span className="-ml-1 bg-surface px-1">{booking.purpose}</span>
                   ) : booking.status === "pending" ? (
                     "Requested"
                   ) : (
@@ -216,6 +250,11 @@ function VenueRow({ venue, bookings, times, width, firstLine, onRequest, onUnblo
             <li key={booking.id} className="wrap-break-word">
               <span className="font-medium">{formatRange(booking.startsAt, booking.endsAt)}</span>{" "}
               <span className="text-ink-soft">{describe(booking)}</span>
+              {booking.isNew && onChange && (
+                <button type="button" onClick={() => onChange(booking)} className="ml-3 font-medium text-brand-ink hover:underline">
+                  Change
+                </button>
+              )}
               {booking.status === "blocked" && onUnblock && (
                 <button type="button" onClick={() => onUnblock(booking)} className="ml-3 font-medium text-brand-ink hover:underline">
                   Unblock

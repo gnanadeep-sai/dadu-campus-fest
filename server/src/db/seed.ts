@@ -1,7 +1,7 @@
 import { eq, inArray } from "drizzle-orm";
 import { db, pool } from "./index";
-import { bookings, festSettings, roles, users, venues } from "./schema";
-import { sampleBookings } from "./seed-bookings";
+import { bookings, festSettings, flexibleChoices, flexibleRequests, roles, users, venues } from "./schema";
+import { sampleBookings, sampleRequests } from "./seed-bookings";
 
 const demoVenues: (typeof venues.$inferInsert)[] = [
   { name: "Main Auditorium", capacity: 800 },
@@ -104,5 +104,27 @@ if (!anyBooking) {
   }
 }
 
-console.log(`Seed complete: added ${addedVenues.length} venues, ${addedPeople} made-up people, ${addedBookings} bookings`);
+// Only the ones that were never added: placed and withdrawn requests stay in the table.
+const found = await db.select().from(users).where(inArray(users.email, clubEmails));
+const [settings] = await db.select().from(festSettings);
+if (!settings) throw new Error("The seed needs the fest settings");
+const samples = sampleRequests({
+  venues: await db.select().from(venues),
+  clubs: new Map(clubs.flatMap((name) => found.filter(({ email }) => email === emailOf(name)).map(({ id }) => [name, id]))),
+  opens: settings.bookingsOpenAt,
+  closes: settings.bookingsCloseAt,
+});
+const existing = await db.select({ purpose: flexibleRequests.purpose, requestedBy: flexibleRequests.requestedBy }).from(flexibleRequests);
+const requests = samples.requests.filter(
+  (one) => !existing.some(({ purpose, requestedBy }) => purpose === one.purpose && requestedBy === one.requestedBy),
+);
+const choices = samples.choices.filter(({ requestId }) => requests.some(({ id }) => id === requestId));
+if (requests.length > 0) {
+  await db.transaction(async (tx) => {
+    await tx.insert(flexibleRequests).values(requests);
+    if (choices.length > 0) await tx.insert(flexibleChoices).values(choices);
+  });
+}
+
+console.log(`Seed complete: added ${addedVenues.length} venues, ${addedPeople} made-up people, ${addedBookings} bookings, ${requests.length} flexible requests`);
 await pool.end();

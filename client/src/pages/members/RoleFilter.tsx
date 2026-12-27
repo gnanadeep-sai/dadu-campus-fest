@@ -115,7 +115,7 @@ function FilterMenu({ roles, chosen, onCancel, onApply }: FilterMenuProps) {
         <button
           type="submit"
           disabled={visibleTicked.length === 0}
-          className="rounded-md bg-brand px-4 py-1.5 font-medium text-white hover:bg-brand-hover disabled:opacity-50"
+          className="rounded-md bg-brand px-4 py-1.5 font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
         >
           OK
         </button>

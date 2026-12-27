@@ -165,7 +165,7 @@ function CancelStep({ inTheWay, reason, onBack, onAgree }: CancelStepProps) {
         <button type="button" autoFocus onClick={onBack} className={plainButton}>
           Go back
         </button>
-        <button type="button" onClick={onAgree} className="rounded-md bg-danger px-4 py-2 font-medium text-white hover:bg-danger-hover">
+        <button type="button" onClick={onAgree} className="rounded-md bg-danger px-4 py-2 font-semibold text-white hover:bg-danger-hover">
           Cancel {total} and block
         </button>
       </div>

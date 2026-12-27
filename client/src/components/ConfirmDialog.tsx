@@ -79,14 +79,14 @@ function ConfirmDialog({ question, onAnswer }: { question: Question; onAnswer: (
           <button
             type="submit"
             value="no"
-            className="rounded-md border border-line-strong px-4 py-2 font-medium hover:bg-subtle"
+            className="rounded-md border border-line-strong px-4 py-2 font-semibold hover:bg-subtle"
           >
             {question.dismiss ?? "Cancel"}
           </button>
           <button
             type="submit"
             value="yes"
-            className={`rounded-md px-4 py-2 font-medium text-white ${
+            className={`rounded-md px-4 py-2 font-semibold text-white ${
               question.danger ? "bg-danger hover:bg-danger-hover" : "bg-brand hover:bg-brand-hover"
             }`}
           >

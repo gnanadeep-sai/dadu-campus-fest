@@ -129,14 +129,14 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
                 setFile(null);
                 upload.reset();
               }}
-              className="rounded-md border border-line-strong px-4 py-2 font-medium hover:bg-subtle"
+              className="rounded-md border border-line-strong px-4 py-2 font-semibold hover:bg-subtle"
             >
               Upload another
             </button>
             <button
               type="button"
               onClick={() => dialog.current?.close()}
-              className="rounded-md bg-brand px-4 py-2 font-medium text-white hover:bg-brand-hover"
+              className="rounded-md bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-hover"
             >
               Done
             </button>
@@ -146,7 +146,7 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
             type="button"
             disabled={!file || upload.isPending}
             onClick={() => file && upload.mutate(file)}
-            className="rounded-md bg-brand px-4 py-2 font-medium text-white hover:bg-brand-hover disabled:opacity-50"
+            className="rounded-md bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
           >
             {upload.isPending ? "Uploading…" : "Upload"}
           </button>
@@ -214,7 +214,7 @@ function ImportSummary({ fileName, results }: { fileName: string; results: Impor
         {totals.map(([label, total]) => (
           <div key={label} className="flex flex-col-reverse rounded-md bg-subtle px-3 py-2">
             <dt className="text-xs text-ink-soft">{label}</dt>
-            <dd className="text-xl font-semibold">{total}</dd>
+            <dd className="text-xl font-bold">{total}</dd>
           </div>
         ))}
       </dl>

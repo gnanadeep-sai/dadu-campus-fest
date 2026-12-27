@@ -1,0 +1,9 @@
+ALTER TABLE "flexible_requests" ADD COLUMN "priority" integer;--> statement-breakpoint
+ALTER TABLE "flexible_requests" ADD COLUMN "fixed_venue_id" uuid;--> statement-breakpoint
+ALTER TABLE "flexible_requests" ADD COLUMN "fixed_start" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "flexible_requests" ADD COLUMN "fixed_minutes" integer;--> statement-breakpoint
+ALTER TABLE "flexible_requests" ADD CONSTRAINT "flexible_requests_fixed_venue_id_venues_id_fk" FOREIGN KEY ("fixed_venue_id") REFERENCES "public"."venues"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "flexible_requests" ADD CONSTRAINT "flexible_requests_priority_range" CHECK ("flexible_requests"."priority" between 1 and 9);--> statement-breakpoint
+ALTER TABLE "flexible_requests" ADD CONSTRAINT "flexible_requests_fixed_has_priority" CHECK ("flexible_requests"."priority" is not null or ("flexible_requests"."fixed_venue_id" is null and "flexible_requests"."fixed_start" is null and "flexible_requests"."fixed_minutes" is null));--> statement-breakpoint
+ALTER TABLE "flexible_requests" ADD CONSTRAINT "flexible_requests_fixed_minutes_accepted" CHECK ("flexible_requests"."fixed_minutes" between "flexible_requests"."min_minutes" and "flexible_requests"."max_minutes");--> statement-breakpoint
+ALTER TABLE "flexible_requests" ADD CONSTRAINT "flexible_requests_fixed_start_accepted" CHECK ("flexible_requests"."fixed_start" >= "flexible_requests"."earliest_start" and "flexible_requests"."fixed_start" + coalesce("flexible_requests"."fixed_minutes", "flexible_requests"."min_minutes") * interval '1 minute' <= "flexible_requests"."latest_end");

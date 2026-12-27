@@ -4,6 +4,7 @@ import express from "express";
 import { db } from "./db";
 import { loadUser, requireLogin, requirePermission } from "./middleware/auth";
 import { errorHandler, notFound } from "./middleware/errors";
+import { allotmentRouter } from "./modules/allotment/routes";
 import { authRouter } from "./modules/auth/routes";
 import { bookingsRouter } from "./modules/bookings/routes";
 import { membersRouter, rolesRouter } from "./modules/roles/routes";
@@ -33,6 +34,7 @@ app.use("/api/roles", requirePermission("canManageUsers"), rolesRouter);
 app.use("/api/members", requirePermission("canManageUsers"), membersRouter);
 app.use("/api/venues", requireLogin, venuesRouter);
 app.use("/api/bookings", requireLogin, bookingsRouter);
+app.use("/api/allotment", requireLogin, allotmentRouter);
 
 // Order matters: these run only if nothing above handled the request.
 app.use(notFound);

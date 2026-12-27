@@ -1,5 +1,5 @@
 import type { CurrentUser, Permission } from "@fest/shared";
-import type { RequestHandler } from "express";
+import type { Request, RequestHandler } from "express";
 import { findSessionUser } from "../modules/auth/sessions";
 
 export const SESSION_COOKIE = "session";
@@ -49,3 +49,9 @@ export const requirePermission =
     }
     next();
   };
+
+// The logged-in person, for routes that already have requireLogin in front of them.
+export function userOf(req: Request) {
+  if (!req.user) throw new Error("This route needs requireLogin in front of it");
+  return req.user;
+}
