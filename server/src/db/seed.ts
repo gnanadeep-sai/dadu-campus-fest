@@ -1,7 +1,8 @@
 import { eq, inArray } from "drizzle-orm";
 import { db, pool } from "./index";
-import { bookings, festSettings, flexibleChoices, flexibleRequests, roles, users, venues } from "./schema";
+import { bookings, festSettings, flexibleChoices, flexibleRequests, roles, users, venues, wallets, walletTransactions } from "./schema";
 import { sampleBookings, sampleRequests } from "./seed-bookings";
+import { sampleWallets } from "./seed-wallets";
 
 const demoVenues: (typeof venues.$inferInsert)[] = [
   { name: "Main Auditorium", capacity: 800 },
@@ -126,5 +127,27 @@ if (requests.length > 0) {
   });
 }
 
-console.log(`Seed complete: added ${addedVenues.length} venues, ${addedPeople} made-up people, ${addedBookings} bookings, ${requests.length} flexible requests`);
+// Pretend payments, only when none of our people has a wallet yet.
+const buyers = await db.select({ id: users.id }).from(users).where(inArray(users.email, people.map(emailOf))).orderBy(users.email);
+const [anyWallet] = await db.select({ id: wallets.userId }).from(wallets).where(inArray(wallets.userId, buyers.map(({ id }) => id))).limit(1);
+let addedLines = 0;
+if (!anyWallet && buyers.length > 0) {
+  // Payments need stalls, so removed ones come back.
+  addedPeople += await addPeople({ vendor: vendors });
+  const sellers = await db.select().from(users).where(inArray(users.email, vendors.map(emailOf)));
+  const { accounts, lines } = sampleWallets({
+    buyerIds: buyers.slice(0, 80).map(({ id }) => id),
+    sellers: new Map(sellers.map(({ id, name, email }) => [name ?? email, id])),
+    now: new Date(),
+  });
+  if (lines.length > 0) {
+    await db.transaction(async (tx) => {
+      await tx.insert(wallets).values(accounts);
+      await tx.insert(walletTransactions).values(lines);
+    });
+    addedLines = lines.length;
+  }
+}
+
+console.log(`Seed complete: added ${addedVenues.length} venues, ${addedPeople} made-up people, ${addedBookings} bookings, ${requests.length} flexible requests, ${addedLines} wallet lines`);
 await pool.end();

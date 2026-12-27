@@ -1,5 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
+  bigint,
   boolean,
   check,
   index,
@@ -231,3 +233,68 @@ export const festSettings = pgTable(
     check("fest_settings_closes_after_opening", sql`${t.bookingsCloseAt} > ${t.bookingsOpenAt}`),
   ],
 );
+
+// Pretend money, in paise. The balance is what the lines in wallet_transactions add up to, kept
+// here so that paying can check and lower it in one step.
+export const wallets = pgTable(
+  "wallets",
+  {
+    userId: uuid("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "restrict" }),
+    balancePaise: integer("balance_paise").notNull().default(0),
+  },
+  (t) => [check("wallets_balance_not_negative", sql`${t.balancePaise} >= 0`)],
+);
+
+// The passbook: one line for every change of a balance. Lines are only ever added. A trigger in
+// the migration refuses changing or deleting them.
+export const walletTransactions = pgTable(
+  "wallet_transactions",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    // Counts up, so lines have a clear order even within the same moment.
+    line: bigint({ mode: "number" }).generatedAlwaysAsIdentity().notNull(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => wallets.userId, { onDelete: "restrict" }),
+    kind: text({ enum: ["coupon", "payment", "refund"] }).notNull(),
+    amountPaise: integer("amount_paise").notNull(), // negative when money leaves the wallet
+    balanceAfterPaise: integer("balance_after_paise").notNull(),
+    sellerId: uuid("seller_id").references(() => users.id, { onDelete: "restrict" }),
+    note: text(), // what was bought
+    // Sent by the page with each purchase, so repeating a request does not repeat the purchase.
+    requestKey: uuid("request_key"),
+    payCodeHash: text("pay_code_hash").unique(), // a code can pay only once, ever
+    refundOf: uuid("refund_of")
+      .unique() // a payment can be refunded only once
+      .references((): AnyPgColumn => walletTransactions.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("wallet_transactions_request_unique").on(t.userId, t.requestKey),
+    index("wallet_transactions_user_idx").on(t.userId, t.line),
+    index("wallet_transactions_seller_idx").on(t.sellerId, t.line),
+    check("wallet_transactions_balance_not_negative", sql`${t.balanceAfterPaise} >= 0`),
+    check("wallet_transactions_not_to_self", sql`${t.sellerId} <> ${t.userId}`),
+    // Each kind has exactly the details that belong to it.
+    check(
+      "wallet_transactions_kind_details",
+      sql`case ${t.kind}
+        when 'coupon' then ${t.amountPaise} > 0 and ${t.requestKey} is not null and ${t.sellerId} is null and ${t.payCodeHash} is null and ${t.refundOf} is null
+        when 'payment' then ${t.amountPaise} < 0 and ${t.requestKey} is not null and ${t.sellerId} is not null and ${t.payCodeHash} is not null and ${t.refundOf} is null
+        when 'refund' then ${t.amountPaise} > 0 and ${t.requestKey} is null and ${t.sellerId} is not null and ${t.payCodeHash} is null and ${t.refundOf} is not null
+        else false end`,
+    ),
+  ],
+);
+
+// The code in the QR a person shows to pay. One per person: a new one replaces the old one, and
+// paying removes it. Only its hash is kept, as with sessions.
+export const payCodes = pgTable("pay_codes", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  codeHash: text("code_hash").notNull().unique(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});

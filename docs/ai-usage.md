@@ -296,5 +296,15 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **Tested by the AI:** 159 tests; in the browser: moving, a clash, leaving out, a blocked time and approving on desktop, both views at phone size.
 - **Developer review:** pending.
 
+### 2026-12-27: Wallet, coupons and payments
+- **Prompts:** 219 and 220
+- **Developer decided:** a coupon is pretend money of any amount (usually ₹200 or ₹500) that goes into one balance, and people pay from that balance. The AI had suggested one coupon per item.
+- **AI produced:** migration `0016`, the wallet server code, the Wallet and Payments pages, sample payments and tests.
+- **AI choices to review:** paying with a one-time QR that lasts 2 minutes; the stall types the price; refunds of the whole amount by the same stall; at most ₹5,000 per coupon and ₹10,000 per wallet.
+- **New libraries:** `qrcode` (draws QR codes) and `qr-scanner` (reads them with the camera).
+- **Mistake found and fixed by the AI:** the shared popup told the page late that it had closed, which could close the next popup. Found by taking payments quickly one after another.
+- **Tested by the AI:** 180 tests, including ten stalls using one code at the same time; the whole flow in the browser on desktop and phone, with a simulated camera. Not yet tried with a real camera.
+- **Developer review:** pending.
+
 ## Chat links
 To be added by the developer.

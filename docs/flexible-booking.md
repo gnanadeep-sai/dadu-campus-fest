@@ -104,6 +104,8 @@ Extra clubs placed compared with a single plan, on average, with the 95% range:
 
 In the first two kinds, more plans still gave 1 to 4 more clubs their first preference.
 
+The developer kept 7 seconds: rooms are allotted only once.
+
 Priorities have a price. With the sample requests, one priority 2 event took a hall that another club needed,
 and 80 were placed instead of the 82 found without priorities.
 

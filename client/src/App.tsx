@@ -5,9 +5,11 @@ import { useCurrentUser } from "./lib/auth";
 import { BookingsPage } from "./pages/bookings/BookingsPage";
 import { LoginPage } from "./pages/LoginPage";
 import { MembersPage } from "./pages/members/MembersPage";
+import { PaymentsPage } from "./pages/payments/PaymentsPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { RolesPage } from "./pages/roles/RolesPage";
 import { VenuesPage } from "./pages/venues/VenuesPage";
+import { WalletPage } from "./pages/wallet/WalletPage";
 
 export function App() {
   const me = useCurrentUser();
@@ -45,6 +47,8 @@ function Pages({ user }: { user: CurrentUser }) {
       {(user.permissions.canRequestRooms || user.permissions.canApproveBookings) && (
         <Route path="/bookings/:tab?" element={<BookingsPage user={user} />} />
       )}
+      {user.permissions.canUseWallet && <Route path="/wallet" element={<WalletPage />} />}
+      {user.permissions.canRedeemCoupons && <Route path="/payments" element={<PaymentsPage />} />}
       <Route path="/profile" element={<ProfilePage user={user} />} />
       {user.permissions.canManageUsers && <Route path="/members" element={<MembersPage />} />}
       {user.permissions.canManageUsers && <Route path="/roles/:roleId?/:tab?" element={<RolesPage />} />}

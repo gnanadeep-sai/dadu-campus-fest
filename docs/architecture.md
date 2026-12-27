@@ -24,9 +24,6 @@ In development Vite serves the client and forwards `/api` to Express. In product
 |---|---|
 | bookings | end > start; approved bookings for a venue cannot overlap |
 | events | one per booking; time and venue come from the booking |
-| wallets | one per user; balance >= 0 |
-| wallet_transactions | append-only; unique wallet + idempotency key |
-| coupons | redeemable by exactly one of a vendor or an event; single use |
 | guests | unique event + email; invitation token stored hashed |
 | passes | held by exactly one of a guest or a student; checked in once |
 | audit_log | append-only |
@@ -74,7 +71,8 @@ Admins may create more roles. PostgreSQL refuses the last two rows for every rol
 | Shared Zod schemas | Runtime validation and types come from one definition |
 | Exclusion constraint for bookings | PostgreSQL rejects overlaps even when approvals arrive together |
 | Server-side sessions, not JWTs | Logout and suspension take effect immediately |
-| Conditional updates for redemption (planned) | Only one simultaneous scan can succeed |
+| Deleting a pay code is what uses it up | Only one simultaneous scan can succeed |
+| Balance and history are both stored | The balance can be checked and lowered in one step; the history explains it |
 
 ## Room booking
 
@@ -96,6 +94,38 @@ pending ──approve──> approved ──cancel──> cancelled
 - Lists show at most 200 bookings, and open pages refresh every 30 seconds.
 
 - **Flexible requests** (`flexible_requests`, `flexible_choices`) say what a club can accept instead of one exact slot. A coordinator allots rooms to all of them at once, see `flexible-booking.md`. A placed request becomes an approved row in `bookings`, so `bookings_no_overlap` still has the last word.
+
+## Wallet
+
+```
+buy a coupon ──> balance goes up
+Pay ──> QR with a one-time code ──> stall types the price and scans ──> balance goes down
+                                                                    └─ refund ──> balance goes back up
+```
+
+The money is pretend. A coupon is any amount from ₹1 to ₹5,000, and a wallet holds at most ₹10,000. All amounts are whole paise.
+
+| Table | Job |
+|---|---|
+| `wallets` | one balance per person, never below zero (check) |
+| `wallet_transactions` | the history: one line per coupon, payment or refund. A trigger refuses changing or deleting lines |
+| `pay_codes` | the current one-time code of each person, stored as a hash |
+
+| Attack or accident | What stops it |
+|---|---|
+| Two stalls scan one QR together | Deleting the code uses it up, and PostgreSQL lets only one delete succeed |
+| A screenshot used again later | The code is gone, and `pay_code_hash` is unique in the history for good |
+| A made-up QR | The code is 12 random characters (about 59 bits), lasts 2 minutes and holds no price or name. Only people who may take payments can try one |
+| Paying twice with the same money | The balance is checked and lowered in one update |
+| Double click or lost reply | Each request has its own key; a repeat gets the first answer |
+| Refunding twice | `refund_of` is unique |
+
+- Every change is one transaction, so a failure leaves neither half a payment nor a used code.
+- A stall can refund only its own payments, and nobody can take a payment from themselves.
+- The stall types the price, so a wrong price is possible. The buyer sees the amount at once and the stall can refund it.
+- The camera needs https or localhost. The code can also be typed.
+- People with a wallet or payments cannot be deleted, like people with bookings.
+- Clubs use the same Payments page at their events.
 
 ## Managing members
 - Each email gets its own result, so valid ones are added even when others have mistakes.

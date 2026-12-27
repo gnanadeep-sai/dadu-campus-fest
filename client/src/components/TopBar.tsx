@@ -37,6 +37,8 @@ function Navigation({ user }: { user: CurrentUser }) {
       label: "Bookings",
       show: user.permissions.canRequestRooms || user.permissions.canApproveBookings,
     },
+    { to: "/wallet", label: "Wallet", show: user.permissions.canUseWallet },
+    { to: "/payments", label: "Payments", show: user.permissions.canRedeemCoupons },
     { to: "/roles", label: "Roles", show: user.permissions.canManageUsers },
     { to: "/members", label: "Members", show: user.permissions.canManageUsers },
   ];

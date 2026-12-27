@@ -2,7 +2,7 @@ import { type AddMemberResult, isBitsEmail, MEMBERS_PER_PAGE, type Role } from "
 import { and, count, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../../db";
-import { bookings, flexibleRequests, roles, users } from "../../db/schema";
+import { bookings, flexibleRequests, roles, users, wallets, walletTransactions } from "../../db/schema";
 import { env } from "../../env";
 import { isDemoAccount, isMadeUp } from "../auth/demo";
 import { roleOrder } from "./roles";
@@ -11,6 +11,7 @@ export const ADMINS_IN_SETTINGS = "Admins are set in the server settings";
 const STUDENTS_STAY = "Everyone with a BITS email is a student. Give them another role instead";
 
 const HAS_BOOKINGS = "They have room bookings, which must keep their name. Change their role instead";
+const HAS_MONEY = "They have wallet payments, which must keep their name. Change their role instead";
 const DEMO_KEEPS_ROLE = "Demo accounts keep their role while demo login is on";
 const DEMO_LIMIT = "The demo admin can only change made-up people (@example.com)";
 
@@ -169,6 +170,13 @@ export async function removePeople(userIds: string[], madeUpOnly: boolean): Prom
       .where(or(inArray(flexibleRequests.requestedBy, ids), inArray(flexibleRequests.decidedBy, ids)));
     const hasBookings = new Set([...theirs, ...theirRequests].flatMap(({ requestedBy, decidedBy }) => [requestedBy, decidedBy]));
 
+    const withWallet = await tx.select({ id: wallets.userId }).from(wallets).where(inArray(wallets.userId, ids));
+    const sellers = await tx
+      .selectDistinct({ id: walletTransactions.sellerId })
+      .from(walletTransactions)
+      .where(inArray(walletTransactions.sellerId, ids));
+    const hasMoney = new Set([...withWallet, ...sellers].map(({ id }) => id));
+
     const toStudent: string[] = [];
     const toDelete: string[] = [];
     const results = people.map(({ id, email, roleName }): AddMemberResult => {
@@ -182,6 +190,7 @@ export async function removePeople(userIds: string[], madeUpOnly: boolean): Prom
         return { email, status: "moved", message: `Moved from ${roleName} to student` };
       }
       if (hasBookings.has(id)) return { email, status: "failed", message: HAS_BOOKINGS };
+      if (hasMoney.has(id)) return { email, status: "failed", message: HAS_MONEY };
       toDelete.push(id);
       return { email, status: "removed", message: "Removed" };
     });

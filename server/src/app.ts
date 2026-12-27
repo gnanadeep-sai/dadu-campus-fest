@@ -9,6 +9,7 @@ import { authRouter } from "./modules/auth/routes";
 import { bookingsRouter } from "./modules/bookings/routes";
 import { membersRouter, rolesRouter } from "./modules/roles/routes";
 import { venuesRouter } from "./modules/venues/routes";
+import { walletRouter } from "./modules/wallet/routes";
 
 export const app = express();
 app.disable("x-powered-by");
@@ -35,6 +36,7 @@ app.use("/api/members", requirePermission("canManageUsers"), membersRouter);
 app.use("/api/venues", requireLogin, venuesRouter);
 app.use("/api/bookings", requireLogin, bookingsRouter);
 app.use("/api/allotment", requireLogin, allotmentRouter);
+app.use("/api/wallet", requireLogin, walletRouter);
 
 // Order matters: these run only if nothing above handled the request.
 app.use(notFound);

@@ -249,6 +249,7 @@ A concept counts as **demonstrated** only after the developer explained it, pred
 ## Not covered properly yet
 - **Double booking** (introduced 2026-12-26): why checking first and saving after is not enough when two people act at once, and how an exclusion constraint in PostgreSQL solves it.
 - **Transactions and row locks** (used in `decideBooking`): several steps that succeed or fail together, and making others wait their turn.
+- **Ledger** (introduced 2026-12-27): why the wallet keeps a history that only grows, next to the balance. See `server/src/modules/wallet/wallet.ts`.
 - Generics (`apiGet<T>`)
 - Environment settings (`env.ts`), the connection pool, Docker, Tailwind
 
