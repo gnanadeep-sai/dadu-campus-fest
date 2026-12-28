@@ -18,7 +18,7 @@ const charge = (cookie: string, code: string, amountPaise: number, requestKey = 
   post(cookie, "/charge", { code, amountPaise, note: "Dosa", requestKey });
 const balance = async (cookie: string): Promise<number> => (await get(cookie).expect(200)).body.balancePaise;
 // Only TRUNCATE can empty the history: the trigger refuses DELETE.
-const empty = () => db.execute(sql`truncate wallet_transactions, wallets, pay_codes`);
+const empty = () => db.execute(sql`truncate wallet_transactions, wallets, pay_codes, passes`);
 
 let student: string;
 let vendor: string;

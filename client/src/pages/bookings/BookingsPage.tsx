@@ -4,8 +4,9 @@ import { Navigate, NavLink, useParams } from "react-router";
 import { useConfirm } from "../../components/ConfirmDialog";
 import { fittedPage, mainButton, pageTitle, panel, panelScroll, toolbarButton } from "../../components/styles";
 import { useFlexibleAction, useOwnRequests } from "../../lib/allotment";
-import { type BookingList, useBookingAction, useBookings } from "../../lib/bookings";
+import { type BookingList, useBookingAction, useBookings, useBookingWindow } from "../../lib/bookings";
 import { formatRange } from "../../lib/time";
+import { NoRoomList } from "./NoRoomList";
 import { AllotTab } from "./AllotTab";
 import { Badge } from "./Badge";
 import { FlexibleItem } from "./FlexibleItem";
@@ -20,14 +21,17 @@ const emptyText: Record<BookingList, string> = {
 export function BookingsPage({ user }: { user: CurrentUser }) {
   const { tab } = useParams();
   const { canRequestRooms, canApproveBookings } = user.permissions;
-  // Clubs used to be able to ask for one exact time. This tab goes away once those are decided.
-  const exact = useBookings("waiting", canApproveBookings);
-  const showExact = tab === "waiting" || (exact.data?.length ?? 0) > 0;
-  const tabs: { list: BookingList | "allot"; label: string }[] = [
-    ...(canApproveBookings ? [{ list: "allot" as const, label: "Allot rooms" }] : []),
-    ...(canApproveBookings && showExact ? [{ list: "waiting" as const, label: "Exact requests" }] : []),
+  // An admin chooses one kind of request for the whole fest, and only switches when none are waiting.
+  const rules = useBookingWindow();
+  if (!rules.data) {
+    return rules.isError ? <p role="alert">Could not load the bookings. Please refresh the page.</p> : <p role="status">Loading…</p>;
+  }
+  const { flexible } = rules.data;
+  const tabs: { list: BookingList | "allot" | "no-room"; label: string }[] = [
+    ...(canApproveBookings && flexible ? [{ list: "allot" as const, label: "Allot rooms" }] : []),
+    ...(canApproveBookings && !flexible ? [{ list: "waiting" as const, label: "Requests" }] : []),
     ...(canRequestRooms ? [{ list: "mine" as const, label: "My bookings" }] : []),
-    ...(canApproveBookings ? [{ list: "decided" as const, label: "Decided" }] : []),
+    ...(canApproveBookings ? [{ list: "decided" as const, label: "Decided" }, { list: "no-room" as const, label: "No room yet" }] : []),
   ];
   const open = tabs.find(({ list }) => list === tab);
   if (!open) return <Navigate to={`/bookings/${tabs[0]?.list ?? ""}`} replace />;
@@ -54,7 +58,7 @@ export function BookingsPage({ user }: { user: CurrentUser }) {
           ))}
         </nav>
         {/* The key starts each list afresh, so a message from one does not stay on another */}
-        {open.list === "allot" ? <AllotTab userId={user.id} /> : <BookingItems key={open.list} list={open.list} userId={user.id} />}
+        {open.list === "allot" ? <AllotTab userId={user.id} /> : open.list === "no-room" ? <NoRoomList /> : <BookingItems key={open.list} list={open.list} userId={user.id} />}
       </div>
     </section>
   );
@@ -71,7 +75,7 @@ function BookingItems({ list, userId }: { list: BookingList; userId: string }) {
   async function cancel(booking: Booking) {
     const question = {
       title: `Cancel "${booking.purpose}"?`,
-      details: [`${booking.venue.name}, ${formatRange(booking.startsAt, booking.endsAt)}`, "The time becomes free for others."],
+      details: [`${booking.venue.name}, ${formatRange(booking.startsAt, booking.endsAt)}`, "The time becomes free for others.", "Your event stays, and people see its room as to be announced."],
       action: "Cancel booking",
       dismiss: "Keep booking",
       danger: true,
@@ -82,7 +86,7 @@ function BookingItems({ list, userId }: { list: BookingList; userId: string }) {
   async function withdraw(id: string, purpose: string) {
     const question = {
       title: `Cancel "${purpose}"?`,
-      details: ["You will not get a room for this request."],
+      details: ["Your event stays, and you can ask for another room."],
       action: "Cancel request",
       dismiss: "Keep request",
       danger: true,

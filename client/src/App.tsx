@@ -3,6 +3,11 @@ import { Route, Routes, useLocation } from "react-router";
 import { TopBar } from "./components/TopBar";
 import { useCurrentUser } from "./lib/auth";
 import { BookingsPage } from "./pages/bookings/BookingsPage";
+import { DashboardPage } from "./pages/dashboard/DashboardPage";
+import { EventPage } from "./pages/events/EventPage";
+import { EventsPage } from "./pages/events/EventsPage";
+import { GatePage } from "./pages/gate/GatePage";
+import { InvitePage } from "./pages/InvitePage";
 import { LoginPage } from "./pages/LoginPage";
 import { MembersPage } from "./pages/members/MembersPage";
 import { PaymentsPage } from "./pages/payments/PaymentsPage";
@@ -23,7 +28,9 @@ export function App() {
       <main key={section} className="relative min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
         {/* A page marked data-own-scroll fits the window and scrolls inside itself (not on phones) */}
         <div className="mx-auto max-w-4xl px-4 py-8 md:has-data-own-scroll:h-full">
-          {me.isPending ? (
+          {section === "invite" ? (
+            <InvitePage /> // for guests, who have no account
+          ) : me.isPending ? (
             <p role="status">Loading…</p>
           ) : me.isError ? (
             <p role="alert">Could not reach the server. Please refresh the page.</p>
@@ -44,11 +51,16 @@ function Pages({ user }: { user: CurrentUser }) {
   return (
     <Routes>
       <Route path="/" element={<VenuesPage user={user} />} />
+      {user.permissions.canViewDashboard && <Route path="/dashboard" element={<DashboardPage user={user} />} />}
       {(user.permissions.canRequestRooms || user.permissions.canApproveBookings) && (
         <Route path="/bookings/:tab?" element={<BookingsPage user={user} />} />
       )}
       {user.permissions.canUseWallet && <Route path="/wallet" element={<WalletPage />} />}
       {user.permissions.canRedeemCoupons && <Route path="/payments" element={<PaymentsPage />} />}
+      <Route path="/events/:tab?" element={<EventsPage user={user} />} />
+      {user.permissions.canManageEvents && <Route path="/event/:eventId" element={<EventPage user={user} />} />}
+      {/* For the club of the event and its helpers. The server knows who they are */}
+      <Route path="/check-in/:eventId" element={<GatePage />} />
       <Route path="/profile" element={<ProfilePage user={user} />} />
       {user.permissions.canManageUsers && <Route path="/members" element={<MembersPage />} />}
       {user.permissions.canManageUsers && <Route path="/roles/:roleId?/:tab?" element={<RolesPage />} />}

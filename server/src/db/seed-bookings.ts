@@ -170,6 +170,7 @@ export function sampleRequests({ venues, clubs, opens, closes }: Omit<Setup, "de
     const id = crypto.randomUUID();
     requests.push({
       id,
+      eventId: crypto.randomUUID(),
       requestedBy,
       purpose,
       headcount,

@@ -1,4 +1,5 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { HoldButton } from "./HoldButton";
 
 interface Question {
   title: string;
@@ -6,6 +7,7 @@ interface Question {
   action: string; // the word on the button, such as "Remove"
   dismiss?: string; // the word on the other button, if "Cancel" would be unclear
   danger?: boolean; // red button, for things that delete or remove
+  hold?: boolean; // the button has to be held down for a second, for things that cannot be undone
 }
 
 type Confirm = (question: Question) => Promise<boolean>;
@@ -83,15 +85,19 @@ function ConfirmDialog({ question, onAnswer }: { question: Question; onAnswer: (
           >
             {question.dismiss ?? "Cancel"}
           </button>
-          <button
-            type="submit"
-            value="yes"
-            className={`rounded-md px-4 py-2 font-semibold text-white ${
-              question.danger ? "bg-danger hover:bg-danger-hover" : "bg-brand hover:bg-brand-hover"
-            }`}
-          >
-            {question.action}
-          </button>
+          {question.hold ? (
+            <HoldButton label={question.action} onHeld={() => dialog.current?.close("yes")} />
+          ) : (
+            <button
+              type="submit"
+              value="yes"
+              className={`rounded-md px-4 py-2 font-semibold text-white ${
+                question.danger ? "bg-danger hover:bg-danger-hover" : "bg-brand hover:bg-brand-hover"
+              }`}
+            >
+              {question.action}
+            </button>
+          )}
         </div>
       </form>
     </dialog>

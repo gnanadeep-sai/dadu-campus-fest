@@ -1,10 +1,10 @@
 import { type BuyCoupon, type chargeSchema, formatRupees, MAX_BALANCE_PAISE, type Sale, type Sales, type Wallet } from "@fest/shared";
-import { and, count, desc, eq, gte, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { z } from "zod";
 import { db } from "../../db";
 import { dbErrorCode, UNIQUE_VIOLATION } from "../../db/errors";
-import { payCodes, users, wallets, walletTransactions } from "../../db/schema";
+import { type events, passes, payCodes, users, wallets, walletTransactions } from "../../db/schema";
 import { hashCode } from "./codes";
 
 const LINES_SHOWN = 100;
@@ -160,7 +160,59 @@ export function charge(sellerId: string, { code, amountPaise, note, requestKey }
   });
 }
 
-// Gives back the whole amount of one of the seller's own payments.
+// Buys an event pass from the balance. The caller has locked the wallet and seen that there is
+// enough, and saves the pass in the same transaction. Returns the id of the payment.
+export async function payForPass(tx: Tx, { userId, event }: { userId: string; event: typeof events.$inferSelect }): Promise<string> {
+  const [wallet] = await tx
+    .update(wallets)
+    .set({ balancePaise: sql`${wallets.balancePaise} - ${event.pricePaise}` })
+    .where(eq(wallets.userId, userId))
+    .returning();
+  if (!wallet) throw new Error("The caller locks the wallet first");
+  const [saved] = await tx
+    .insert(walletTransactions)
+    .values({
+      userId,
+      kind: "payment",
+      amountPaise: -event.pricePaise,
+      balanceAfterPaise: wallet.balancePaise,
+      sellerId: event.organiserId,
+      eventId: event.id,
+      note: event.name,
+      requestKey: crypto.randomUUID(), // one pass per person and event already stops repeats
+    })
+    .returning({ id: walletTransactions.id });
+  if (!saved) throw new Error("The payment was not saved");
+  return saved.id;
+}
+
+// Pays back every pass that matches: one that a club takes away, or all of a cancelled event.
+export async function refundPasses(tx: Tx, which: SQL | undefined): Promise<void> {
+  const payments = await tx
+    .select({ payment: walletTransactions })
+    .from(passes)
+    .innerJoin(walletTransactions, eq(walletTransactions.id, passes.paymentId))
+    .where(which);
+  if (payments.length === 0) return;
+  // All wallets first, always in the same order, so two refunds never wait for each other.
+  const buyers = payments.map(({ payment }) => payment.userId);
+  const locked = await tx.select().from(wallets).where(inArray(wallets.userId, buyers)).orderBy(asc(wallets.userId)).for("update");
+  const balances = new Map(locked.map(({ userId, balancePaise }) => [userId, balancePaise]));
+  const lines = payments.map(({ payment }) => {
+    const amountPaise = -payment.amountPaise;
+    const balanceAfterPaise = (balances.get(payment.userId) ?? 0) + amountPaise;
+    balances.set(payment.userId, balanceAfterPaise);
+    const { userId, sellerId, eventId, note } = payment;
+    return { userId, kind: "refund" as const, amountPaise, balanceAfterPaise, sellerId, eventId, note, refundOf: payment.id };
+  });
+  for (const userId of new Set(buyers)) {
+    await tx.update(wallets).set({ balancePaise: balances.get(userId) }).where(eq(wallets.userId, userId));
+  }
+  await tx.insert(walletTransactions).values(lines);
+}
+
+// Gives back the whole amount of one of the seller's own payments at the stall. Event passes are
+// refunded from the event instead, so that the pass goes too.
 export async function refund(sellerId: string, paymentId: string): Promise<Outcome<null>> {
   try {
     return await attempt(async (tx) => {
@@ -172,6 +224,7 @@ export async function refund(sellerId: string, paymentId: string): Promise<Outco
             eq(walletTransactions.id, paymentId),
             eq(walletTransactions.sellerId, sellerId),
             eq(walletTransactions.kind, "payment"),
+            isNotNull(walletTransactions.payCodeHash),
           ),
         );
       if (!payment) throw new Refused(404, "This payment does not exist");
@@ -204,7 +257,7 @@ export async function refund(sellerId: string, paymentId: string): Promise<Outco
 const refundLine = alias(walletTransactions, "refund_line");
 
 export async function listSales(sellerId: string): Promise<Sales> {
-  const theirs = eq(walletTransactions.sellerId, sellerId);
+  const theirs = and(eq(walletTransactions.sellerId, sellerId), isNull(walletTransactions.eventId)); // passes are listed with their event
   const [totals] = await db
     .select({
       // Payments are negative for the buyer, so the seller took the opposite of the sum.

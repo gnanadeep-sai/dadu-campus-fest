@@ -306,5 +306,51 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **Tested by the AI:** 180 tests, including ten stalls using one code at the same time; the whole flow in the browser on desktop and phone, with a simulated camera. Not yet tried with a real camera.
 - **Developer review:** pending.
 
+### 2026-12-27: Hold to refund
+- **Prompt:** 223. The developer's idea.
+- **AI produced:** a button that works only when held for one second, by mouse, finger or keyboard. Screen readers can still click it.
+- **Tested by the AI:** short and full presses with mouse and keyboard in the browser.
+- **Developer review:** pending.
+
+### 2026-12-27: Events, guests and invitations
+- **Prompts:** 224 to 226. The developer chose to do guests before the booking additions.
+- **AI produced:** migration `0017`, events made from approved bookings, the schedule, the guest list, private invitation links and the page where a guest answers.
+- **AI choices to review:** guests need no account; the club copies and sends the link itself; a link is shown only once; guests can change their answer until the event starts.
+- **Tested by the AI:** 192 tests; in the browser as a club and as a logged-out guest, on desktop and phone.
+- **Not built yet:** passes and check-in, and sending the links by email.
+- **Developer review:** pending.
+
+### 2026-12-27: Passes and check-in
+- **Prompts:** 227 and 228
+- **Developer decided:** the size of the room does not limit how many passes are given out. The AI had built a limit that also kept seats for invited guests; it was removed.
+- **AI produced:** migration `0018` (one part moved by hand, because the generated order would have failed), passes for students and guests, the Check-in page, sample passes and tests.
+- **AI choices to review:** anyone who may scan passes can do it for every event; passes work before the event starts, so gates can open early; a new invitation link also replaces the guest's pass.
+- **Mistake found and fixed by the AI:** the camera only read the middle two thirds of the picture, so a phone held close was ignored. This also affected wallet payments.
+- **Tested by the AI:** 206 tests, including ten gates scanning one pass at the same moment; the whole flow in the browser with a simulated camera, on desktop and phone. Not yet tried with a real camera.
+- **Developer review:** pending.
+
+### 2026-12-28: Admin dashboard
+- **Prompt:** 229
+- **AI produced:** the dashboard page, the one request behind it, and tests.
+- **AI choices to review:** which numbers and lists are shown; refreshing every 5 seconds instead of a permanent connection; page links move to a second row in the top bar for people with more than six pages.
+- **Mistake found and fixed by the AI:** with the new link, Roles and Members no longer fitted in the admin's top bar.
+- **Tested by the AI:** 213 tests; in the browser, a payment and a check-in appeared without reloading; desktop, phone, dark mode, and with the server stopped.
+- **Developer review:** pending.
+
+### 2026-12-28: Booking settings and venues
+- **Prompts:** 230 to 233
+- **Developer decided:** an admin, not each club, chooses between flexible and normal bookings; every waiting request must be decided before switching; an admin can stop and start requests, and add and change venues, also by CSV.
+- **AI produced:** migration `0019`, the settings, the form for normal requests, the venue popups, a CSV reader that understands quotes, and tests. The members' CSV popup became a shared one.
+- **AI choices to review:** requests whose time has passed do not prevent switching; stopping still lets coordinators decide waiting requests; making a room smaller keeps its bookings; venues cannot be deleted yet.
+- **Tested by the AI:** 232 tests, including a request and a switch at the same moment; the whole flow in the browser as admin, club and coordinator, on desktop and phone.
+- **Developer review:** pending.
+
+### Events before rooms, paid and private events (2026-12-28)
+- **Developer decided:** an event is made first and its room is requested for it; events are public or private, free or paid; passes can be bought while the room is to be announced; the club decides about refunds; one room per event; only the club and its helpers scan; clubs have contact numbers, also shown to coordinators and admins.
+- **AI produced:** migrations `0020` (moves existing bookings to events) and `0021`, the server rules, the pages, sample data and tests.
+- **AI choices to review:** private events are always free; bookings that had no event became private events (the developer then had those removed and the samples added again); giving up only the room keeps the event; free passes can be given back by their holder; a public event needs a contact number; the "Scan passes" role permission is gone.
+- **Tested by the AI:** 261 tests, including paying twice at once, refunding while scanning, and cancelling while someone buys; the migration on a copy of the real database; the pages in the browser as student, club, helper, coordinator and admin.
+- **Developer review:** pending.
+
 ## Chat links
 To be added by the developer.

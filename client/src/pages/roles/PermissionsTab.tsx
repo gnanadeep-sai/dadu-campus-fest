@@ -9,7 +9,6 @@ const details: Record<Permission, { label: string; description: string }> = {
     label: "Manage own events",
     description: "Create events in approved bookings and invite guests to them.",
   },
-  canScanPasses: { label: "Scan passes", description: "Check people in at the venue." },
   canRedeemCoupons: { label: "Redeem coupons", description: "Scan and accept coupons at a stall or event." },
   canApproveBookings: {
     label: "Approve bookings",

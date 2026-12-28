@@ -1,0 +1,28 @@
+import { PASS_QR_PREFIX, spacedCode } from "@fest/shared";
+import { formatDay, formatTime } from "../lib/time";
+import { MenuIcon } from "./icons";
+import { QrCode } from "./QrCode";
+
+// The QR to show at the gate, for students and guests alike. Once used, it says so instead.
+export function PassCode({ code, checkedInAt }: { code: string; checkedInAt: string | null }) {
+  if (checkedInAt) {
+    return (
+      <div role="status" className="py-6 text-center">
+        <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-brand-tint text-brand-ink [&>svg]:size-7">
+          <MenuIcon name="tick" />
+        </span>
+        <p className="mt-4 text-2xl font-bold">You're in</p>
+        <p className="mt-1 text-sm text-ink-soft">
+          Pass used {formatDay(checkedInAt)}, {formatTime(checkedInAt)}
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="mx-auto max-w-64 text-center">
+      <QrCode text={PASS_QR_PREFIX + code} label="Event pass" />
+      <p className="mt-3 font-semibold tracking-wider">{spacedCode(code)}</p>
+      <p className="mt-1 text-sm text-ink-soft">Show this at the gate. It lets one person in, once.</p>
+    </div>
+  );
+}

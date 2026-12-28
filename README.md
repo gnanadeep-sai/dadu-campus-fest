@@ -2,7 +2,7 @@
 
 One platform for running a multi-day campus fest. Built for the DADU Hackathon, 2nd Semester 2026-27.
 
-**Status:** in development. Google and demo login, roles, members, room booking and the wallet work; guests and dashboard are next.
+**Status:** in development. Google and demo login, roles, members, room booking, the wallet, events, guest invitations, QR passes, check-in and the live admin dashboard work.
 
 ## Run it locally
 

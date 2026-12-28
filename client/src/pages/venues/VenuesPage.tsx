@@ -4,9 +4,12 @@ import { Link } from "react-router";
 import { useConfirm } from "../../components/ConfirmDialog";
 import { fittedPage, mainButton, pageTitle, panel, plainButton, toolbarSearch } from "../../components/styles";
 import { useBookingWindow, useCalendar, useUnblockRoom, useVenues } from "../../lib/bookings";
-import { formatRange, nextFullHour } from "../../lib/time";
+import { formatRange, notPast } from "../../lib/time";
+import { ImportVenuesDialog } from "./ImportVenuesDialog";
+import { AddVenueDialog, EditVenueDialog } from "./VenueDialog";
 import { BlockDialog } from "./BlockDialog";
 import { BookingHoursDialog } from "./BookingHoursDialog";
+import { BookingSettingsDialog } from "./BookingSettingsDialog";
 import { RequestDialog } from "./RequestDialog";
 import { blockedLook, DayButtons, LegendItem, Timeline } from "./Timeline";
 
@@ -16,7 +19,10 @@ export function VenuesPage({ user }: { user: CurrentUser }) {
   const [requesting, setRequesting] = useState<{ venueId: string | null; startsAt: Date } | null>(null);
   const [sent, setSent] = useState(false);
   const [editingHours, setEditingHours] = useState(false);
+  const [editingSettings, setEditingSettings] = useState(false);
   const [blocking, setBlocking] = useState(false);
+  const [adding, setAdding] = useState<"one" | "file" | null>(null);
+  const [editing, setEditing] = useState<Venue | null>(null);
   const unblock = useUnblockRoom();
   const confirm = useConfirm();
   const scroller = useRef<HTMLDivElement>(null);
@@ -27,11 +33,9 @@ export function VenuesPage({ user }: { user: CurrentUser }) {
   const { canRequestRooms, canManageUsers } = user.permissions;
   const times = hours.data;
   const isOver = times !== undefined && Date.parse(times.closesAt) <= Date.now();
+  const canAsk = times !== undefined && times.accepting && !isOver;
   const firstVenue = venues.data?.[0];
   const shown = (venues.data ?? []).filter(({ name }) => name.toLowerCase().includes(search.trim().toLowerCase()));
-
-  // Nothing can start in the past, so suggest the next full hour instead.
-  const notPast = (moment: Date) => (moment.getTime() > Date.now() ? moment : nextFullHour());
 
   function openRequest(venueId: string | null, startsAt: Date) {
     setSent(false);
@@ -67,8 +71,28 @@ export function VenuesPage({ user }: { user: CurrentUser }) {
               )}
             </p>
           )}
+          {times && (canManageUsers || !times.accepting) && (
+            <p className="text-sm text-ink-soft">
+              {!times.accepting ? "Room requests are stopped right now" : times.flexible ? "Flexible room requests" : "Normal room requests"}
+              {canManageUsers && (
+                <button
+                  type="button"
+                  aria-label="Change the booking settings"
+                  onClick={() => setEditingSettings(true)}
+                  className="ml-2 font-medium text-brand-ink hover:underline"
+                >
+                  Change
+                </button>
+              )}
+            </p>
+          )}
         </div>
-        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+        <div className="flex flex-wrap gap-2 max-sm:text-sm sm:shrink-0 sm:justify-end max-sm:[&>button]:px-2.5">
+          {canManageUsers && (
+            <button type="button" onClick={() => setAdding("one")} className={plainButton}>
+              Add venues
+            </button>
+          )}
           {canManageUsers && firstVenue && times && (
             <button type="button" disabled={isOver} onClick={() => setBlocking(true)} className={plainButton}>
               Block rooms
@@ -77,7 +101,7 @@ export function VenuesPage({ user }: { user: CurrentUser }) {
           {canRequestRooms && firstVenue && times && (
             <button
               type="button"
-              disabled={isOver}
+              disabled={!canAsk}
               title={isOver ? "The booking hours are over" : undefined}
               onClick={() => openRequest(null, new Date(times.opensAt))}
               className={mainButton}
@@ -150,8 +174,9 @@ export function VenuesPage({ user }: { user: CurrentUser }) {
             bookings={bookings.data}
             times={times}
             scroller={scroller}
-            onRequest={canRequestRooms && !isOver ? openRequest : undefined}
+            onRequest={canRequestRooms && canAsk ? openRequest : undefined}
             onUnblock={canManageUsers ? askToUnblock : undefined}
+            onEdit={canManageUsers ? setEditing : undefined}
           />
         )}
       </div>
@@ -159,6 +184,7 @@ export function VenuesPage({ user }: { user: CurrentUser }) {
       {requesting && venues.data && times && (
         <RequestDialog
           venues={venues.data}
+          bookings={bookings.data ?? []}
           wanted={requesting.venueId ? { venueId: requesting.venueId, startsAt: requesting.startsAt.toISOString() } : null}
           startsAt={requesting.startsAt}
           times={times}
@@ -174,6 +200,10 @@ export function VenuesPage({ user }: { user: CurrentUser }) {
           onClose={() => setBlocking(false)}
         />
       )}
+      {adding === "one" && <AddVenueDialog onClose={() => setAdding(null)} onUpload={() => setAdding("file")} />}
+      {adding === "file" && <ImportVenuesDialog onClose={() => setAdding(null)} />}
+      {editing && <EditVenueDialog venue={editing} onClose={() => setEditing(null)} />}
+      {editingSettings && <BookingSettingsDialog onClose={() => setEditingSettings(false)} />}
       {editingHours && times && <BookingHoursDialog times={times} onClose={() => setEditingHours(false)} />}
     </section>
   );

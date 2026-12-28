@@ -80,8 +80,8 @@ function SalesList() {
     const question = {
       title: `Refund ${formatRupees(sale.amountPaise)} to ${sale.buyer}?`,
       details: ["The whole amount goes back to their wallet."],
-      action: "Refund",
-      danger: true,
+      action: "Hold to refund",
+      hold: true,
     };
     if (await confirm(question)) refund.mutate(sale.id);
   }

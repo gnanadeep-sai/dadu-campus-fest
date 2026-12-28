@@ -7,12 +7,12 @@ Code: `server/src/modules/allotment/` (`allot.ts` is the algorithm and knows not
 `RequestForm.tsx` for clubs and `AllotTab.tsx` for coordinators.
 
 ## What a club fills in
-- Purpose, headcount, minimum and maximum duration
+- Which of the club's events it is for, headcount, minimum and maximum duration
 - Earliest start and latest end
 - Optional: up to 3 ranked rows, each a room with a start time or "any time". Every row must fit the cutoffs.
 - Whether any other room that is big enough is fine
 
-This is the only way to ask for a room (decided 2026-12-27). A club that needs one exact slot gives equal
+An admin chooses between this and normal requests for the whole fest (decided 2026-12-28); this is the default. A club that needs one exact slot gives equal
 durations, cutoffs that match it, one room, and no other room. Requests from the older form for one exact
 time can still be decided, and take part in the allotment as requests with no slack.
 

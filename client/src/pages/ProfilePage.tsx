@@ -1,17 +1,26 @@
-import { type CurrentUser, DISPLAY_NAME_MAX } from "@fest/shared";
+import { type CurrentUser, DISPLAY_NAME_MAX, MAX_CLUB_PHONES } from "@fest/shared";
 import { type FormEvent, useState } from "react";
 import { Avatar } from "../components/Avatar";
+import { PhoneFields } from "../components/PhoneFields";
 import { pageTitle, panel } from "../components/styles";
 import { useUpdateProfile } from "../lib/auth";
 
 export function ProfilePage({ user }: { user: CurrentUser }) {
   const [displayName, setDisplayName] = useState(user.displayName);
+  const [phones, setPhones] = useState(user.phones);
   const update = useUpdateProfile();
-  const unchanged = displayName.trim() === user.displayName;
+  const hasPhones = user.permissions.canManageEvents;
+  const typed = phones.map((phone) => phone.trim()).filter(Boolean);
+  const unchanged = displayName.trim() === user.displayName && typed.join() === user.phones.join();
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault(); // stop the browser from reloading the page
-    update.mutate({ displayName }, { onSuccess: (saved) => setDisplayName(saved.displayName) });
+    update.mutate(hasPhones ? { displayName, phones } : { displayName }, {
+      onSuccess: (saved) => {
+        setDisplayName(saved.displayName);
+        setPhones(saved.phones);
+      },
+    });
   }
 
   return (
@@ -47,6 +56,20 @@ export function ProfilePage({ user }: { user: CurrentUser }) {
             autoComplete="nickname"
             className="mt-2 w-full rounded-md border border-line-strong bg-surface px-3 py-2"
           />
+          {hasPhones && (
+            <div className="mt-4">
+              <PhoneFields
+                label="Contact number"
+                hint="(shown on all your events)"
+                most={MAX_CLUB_PHONES}
+                phones={phones}
+                onChange={(changed) => {
+                  setPhones(changed);
+                  update.reset();
+                }}
+              />
+            </div>
+          )}
           <div className="mt-3 flex items-center gap-3">
             <button
               type="submit"

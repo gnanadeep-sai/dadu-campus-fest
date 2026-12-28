@@ -1,4 +1,4 @@
-import { formatRupees, PAY_QR_PREFIX, type Wallet } from "@fest/shared";
+import { formatRupees, PAY_QR_PREFIX, spacedCode, type Wallet } from "@fest/shared";
 import { useEffect, useState } from "react";
 import { Dialog } from "../../components/Dialog";
 import { PaidMessage } from "../../components/PaidMessage";
@@ -44,7 +44,7 @@ export function PayDialog({ wallet, onClose }: { wallet: Wallet; onClose: () => 
               {secondsLeft > 0 ? (
                 <>
                   <QrCode text={PAY_QR_PREFIX + payCode.code} label="Payment code" />
-                  <p className="mt-3 font-semibold tracking-wider tabular-nums">{payCode.code.match(/.{4}/g)?.join(" ")}</p>
+                  <p className="mt-3 font-semibold tracking-wider tabular-nums">{spacedCode(payCode.code)}</p>
                   <p className="mt-1 text-sm text-ink-soft tabular-nums">
                     Works once, for {Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, "0")}
                   </p>

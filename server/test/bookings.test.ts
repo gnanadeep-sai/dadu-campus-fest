@@ -4,8 +4,8 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { app } from "../src/app";
 import { db, pool } from "../src/db";
 import { dbErrorCode, OVERLAP } from "../src/db/errors";
-import { bookings, festSettings, users, venues } from "../src/db/schema";
-import { addExactRequest, loginAs } from "./helpers";
+import { bookings, events, festSettings, users, venues } from "../src/db/schema";
+import { addEventFor, addExactRequest, clearEvents, loginAs } from "./helpers";
 
 // A fixed hour the day after tomorrow, in Indian time.
 const day = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000 + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -33,7 +33,7 @@ const statusOf = async (id: string) =>
   (await db.select({ status: bookings.status }).from(bookings).where(eq(bookings.id, id)))[0]?.status;
 
 beforeEach(async () => {
-  await db.delete(bookings);
+  await clearEvents();
   await db.delete(users);
   await db.delete(venues);
   await db.update(festSettings).set({ bookingsOpenAt: new Date(at("00:00")), bookingsCloseAt: new Date(at("00:00", twoDaysLater)) });
@@ -51,7 +51,7 @@ beforeEach(async () => {
 });
 afterAll(async () => {
   // Other test files delete people, which these bookings would prevent.
-  await db.delete(bookings);
+  await clearEvents();
   await pool.end();
 });
 
@@ -89,12 +89,6 @@ describe("who may do what", () => {
   });
 });
 
-it("no longer takes requests for one exact time", async () => {
-  const body = { venueId: hall, purpose: "Quiz", headcount: 5, requirements: "", startsAt: at("10:00"), endsAt: at("12:00") };
-  await post(club, "", body).expect(404);
-  expect(await db.select().from(bookings)).toEqual([]);
-});
-
 describe("no double booking", () => {
   it("allows bookings that touch, and the same time in another venue", async () => {
     await post(coordinator, `/${await ask("10:00", "12:00")}/approve`).expect(200);
@@ -127,14 +121,16 @@ describe("no double booking", () => {
       requestedBy: requester?.id ?? "",
       decidedBy: decider?.id ?? "",
       decidedAt: new Date(),
+      eventId: null as string | null,
       purpose: "Direct",
       headcount: 1,
       status: "approved" as const,
       startsAt: new Date(at("10:00")),
       endsAt: new Date(at("12:00")),
     };
-    await db.insert(bookings).values(row);
-    const error = await db.insert(bookings).values(row).catch((err: unknown) => err);
+    await db.insert(bookings).values({ ...row, eventId: await addEventFor(row.requestedBy) });
+    const other = await addEventFor(row.requestedBy);
+    const error = await db.insert(bookings).values({ ...row, eventId: other }).catch((err: unknown) => err);
     expect(dbErrorCode(error)).toBe(OVERLAP);
   });
 });
@@ -208,6 +204,15 @@ describe("the timeline", () => {
     ]);
   });
 
+  it("does not say what a private event is, except to its club and the coordinators", async () => {
+    const id = await ask("10:00", "12:00");
+    await post(coordinator, `/${id}/approve`).expect(200);
+    await db.update(events).set({ visibility: "private" });
+    for (const [cookie, purpose] of [[await loginAs("student"), null], [await loginAs("club"), null], [club, "Dance practice"], [coordinator, "Dance practice"]] as const) {
+      expect((await get(cookie, "/calendar")).body).toMatchObject([{ status: "approved", purpose }]);
+    }
+  });
+
   it("hides the details of requests that are not decided", async () => {
     await ask("14:00", "15:00");
     const { body } = await get(await loginAs("club"), "/calendar");
@@ -225,7 +230,7 @@ describe("the fest's booking hours", () => {
       await setHours(cookie, at("09:00"), at("18:00")).expect(403);
     }
     await setHours(admin, at("09:00"), at("18:00")).expect(200);
-    expect((await get(club, "/window").expect(200)).body).toEqual({
+    expect((await get(club, "/window").expect(200)).body).toMatchObject({
       opensAt: new Date(at("09:00")).toISOString(),
       closesAt: new Date(at("18:00")).toISOString(),
     });

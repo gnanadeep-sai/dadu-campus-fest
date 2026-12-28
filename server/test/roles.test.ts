@@ -48,7 +48,7 @@ describe("permissions", () => {
 
   it.each([
     ["student", "canRedeemCoupons"],
-    ["attendee", "canScanPasses"],
+    ["attendee", "canManageEvents"],
     ["vendor", "canManageEvents"],
     ["club", "canManageUsers"],
     ["coordinator", "canViewDashboard"],

@@ -82,8 +82,8 @@ export type ImportResult = z.infer<typeof importResultSchema>;
 const adminOnly: Permission[] = ["canViewDashboard", "canManageUsers"];
 const neverFor: Record<string, Permission[]> = {
   student: ["canManageEvents", "canRedeemCoupons"],
-  attendee: ["canRequestRooms", "canManageEvents", "canScanPasses", "canRedeemCoupons"],
-  vendor: ["canRequestRooms", "canManageEvents", "canScanPasses"],
+  attendee: ["canRequestRooms", "canManageEvents", "canRedeemCoupons"],
+  vendor: ["canRequestRooms", "canManageEvents"],
 };
 
 // Used by the server to refuse a change, and by the page to grey out the switch.

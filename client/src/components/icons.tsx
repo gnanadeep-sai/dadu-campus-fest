@@ -27,6 +27,14 @@ export function DeleteIcon() {
   );
 }
 
+export function EditIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" strokeLinecap="round" strokeLinejoin="round" className={iconClass}>
+      <path d="M4 20h4L19 9l-4-4L4 16v4ZM13 7l4 4" />
+    </svg>
+  );
+}
+
 export function LockIcon() {
   return (
     <svg viewBox="0 0 16 16" role="img" aria-label="Cannot be edited" className="size-3.5 shrink-0 fill-ink-faint">

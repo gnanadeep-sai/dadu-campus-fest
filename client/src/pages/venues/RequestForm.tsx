@@ -5,13 +5,15 @@ import { fromMoment, MomentFields, toMoment } from "../../components/MomentField
 import { deleteButton, field, mainButton, plainButton } from "../../components/styles";
 import { useAskFlexible } from "../../lib/allotment";
 import { dayOf, formatDay, formatMinutes, formatTime, HOUR, startsBetween } from "../../lib/time";
-import { type About, AboutFields } from "./AboutFields";
+import { type About, type AboutEvent, AboutFields } from "./AboutFields";
 
 const STEP = STEP_MINUTES * 60_000;
 const durations = Array.from({ length: 24 }, (_, i) => (i + 1) * STEP_MINUTES); // up to 12 hours
 const ANY_TIME = "";
 
 interface RequestFormProps {
+  events: AboutEvent[];
+  eventId?: string; // chosen already
   venues: Venue[];
   wanted: { venueId: string; startsAt: string } | null;
   startsAt: Date;
@@ -20,8 +22,8 @@ interface RequestFormProps {
   onSent: () => void;
 }
 
-export function RequestForm({ venues, wanted, startsAt, times, close, onSent }: RequestFormProps) {
-  const [about, setAbout] = useState<About>({ purpose: "", headcount: "", requirements: "" });
+export function RequestForm({ events, eventId, venues, wanted, startsAt, times, close, onSent }: RequestFormProps) {
+  const [about, setAbout] = useState<About>({ eventId: eventId ?? events[0]?.id ?? "", headcount: "", requirements: "" });
   const opensAt = new Date(times.opensAt);
   const closesAt = new Date(times.closesAt);
   const [earliest, setEarliest] = useState(() => toMoment(new Date(Math.ceil(startsAt.getTime() / STEP) * STEP)));
@@ -67,7 +69,7 @@ export function RequestForm({ venues, wanted, startsAt, times, close, onSent }: 
     >
       <div className="grid gap-x-8 gap-y-4 md:grid-cols-2">
         <div className="min-w-0 space-y-4">
-          <AboutFields value={about} onChange={setAbout} mostPeople={Math.max(...venues.map(({ capacity }) => capacity))} />
+          <AboutFields events={events} value={about} onChange={setAbout} mostPeople={Math.max(...venues.map(({ capacity }) => capacity))} />
           <section className="rounded-lg bg-brand-tint p-3 text-brand-ink">
             <h3 className="font-semibold">Does only one room and time work for you?</h3>
             <p className="mt-1">For example, only the Main Auditorium from 6 pm to 8 pm:</p>

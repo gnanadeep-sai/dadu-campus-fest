@@ -8,17 +8,21 @@ import { ArrowIcon, MenuIcon, MoonIcon, SunIcon } from "./icons";
 import { Popover } from "./Popover";
 import { popup } from "./styles";
 
-// One row on a computer. On a phone the page links go on a second row, which slides sideways
-// if there are more than fit.
+const FIT_IN_ONE_ROW = 6;
+
+// One row on a computer, or two for someone with many pages. On a phone the page links are always
+// on a second row, which slides sideways if there are more than fit.
 export function TopBar({ user }: { user: CurrentUser | null | undefined }) {
+  const links = user ? linksFor(user) : [];
+  const oneRow = links.length <= FIT_IN_ONE_ROW;
   return (
     // Keeps room for a scroll bar, as <main> does, so the two always line up.
     <header className="shrink-0 overflow-hidden border-b border-line bg-surface [scrollbar-gutter:stable]">
-      <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-x-8 px-4 md:flex-nowrap">
+      <div className={`mx-auto flex max-w-4xl flex-wrap items-center gap-x-8 px-4 ${oneRow ? "md:flex-nowrap" : ""}`}>
         <Link to="/" className="flex h-14 shrink-0 items-center text-lg font-bold">
           Campus Fest
         </Link>
-        {user && <Navigation user={user} />}
+        {user && <Navigation links={links} oneRow={oneRow} />}
         {user && (
           <div className="ml-auto flex h-14 shrink-0 items-center">
             <AccountMenu user={user} />
@@ -29,9 +33,11 @@ export function TopBar({ user }: { user: CurrentUser | null | undefined }) {
   );
 }
 
-function Navigation({ user }: { user: CurrentUser }) {
-  const links = [
+function linksFor(user: CurrentUser) {
+  return [
+    { to: "/dashboard", label: "Dashboard", show: user.permissions.canViewDashboard },
     { to: "/", label: "Venues", show: true },
+    { to: "/events", label: "Events", show: true },
     {
       to: "/bookings",
       label: "Bookings",
@@ -41,27 +47,30 @@ function Navigation({ user }: { user: CurrentUser }) {
     { to: "/payments", label: "Payments", show: user.permissions.canRedeemCoupons },
     { to: "/roles", label: "Roles", show: user.permissions.canManageUsers },
     { to: "/members", label: "Members", show: user.permissions.canManageUsers },
-  ];
+  ].filter(({ show }) => show);
+}
+
+function Navigation({ links, oneRow }: { links: { to: string; label: string }[]; oneRow: boolean }) {
   return (
     <nav
       aria-label="Main"
-      className="order-last flex min-w-0 basis-full gap-6 overflow-x-auto text-sm font-medium [scrollbar-width:none] md:order-none md:basis-auto"
+      className={`order-last flex min-w-0 basis-full gap-6 overflow-x-auto text-sm font-medium [scrollbar-width:none] ${
+        oneRow ? "md:order-none md:basis-auto" : ""
+      }`}
     >
-      {links
-        .filter(({ show }) => show)
-        .map(({ to, label }) => (
-          <NavLink
-            key={to}
-            to={to}
-            className={({ isActive }) =>
-              `flex h-10 shrink-0 items-center border-b-2 -outline-offset-2 md:h-14 ${
-                isActive ? "border-brand-ink text-brand-ink" : "border-transparent text-ink-soft hover:text-ink"
-              }`
-            }
-          >
-            {label}
-          </NavLink>
-        ))}
+      {links.map(({ to, label }) => (
+        <NavLink
+          key={to}
+          to={to}
+          className={({ isActive }) =>
+            `flex h-10 shrink-0 items-center border-b-2 -outline-offset-2 ${oneRow ? "md:h-14" : ""} ${
+              isActive ? "border-brand-ink text-brand-ink" : "border-transparent text-ink-soft hover:text-ink"
+            }`
+          }
+        >
+          {label}
+        </NavLink>
+      ))}
     </nav>
   );
 }

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_CLUB_PHONES, phonesSchema } from "./phones";
 
 // Anyone with this kind of email is a student unless an admin gives them another role.
 export const isBitsEmail = (email: string) =>
@@ -12,7 +13,6 @@ export const permissionsSchema = z.object({
   canUseWallet: z.boolean(),
   canRequestRooms: z.boolean(),
   canManageEvents: z.boolean(),
-  canScanPasses: z.boolean(),
   canRedeemCoupons: z.boolean(),
   canApproveBookings: z.boolean(),
   canViewDashboard: z.boolean(),
@@ -25,6 +25,7 @@ export const currentUserSchema = z.object({
   email: z.string(),
   displayName: z.string(),
   pictureUrl: z.string().nullable(),
+  phones: z.array(z.string()), // for clubs: shown on their events
   role: z.string(),
   permissions: permissionsSchema,
 });
@@ -41,6 +42,8 @@ export const profileSchema = z.object({
     .max(DISPLAY_NAME_MAX, `Use at most ${DISPLAY_NAME_MAX} characters`)
     // Also refuses names made only of spaces or invisible characters.
     .regex(/[\p{L}\p{N}]/u, "Use at least one letter or number"),
+  // Only for people who organise events. Left out, the numbers stay as they are.
+  phones: phonesSchema(MAX_CLUB_PHONES).optional(),
 });
 
 export type Profile = z.infer<typeof profileSchema>;

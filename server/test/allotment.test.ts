@@ -6,7 +6,7 @@ import { app } from "../src/app";
 import { db, pool } from "../src/db";
 import { bookings, festSettings, flexibleRequests, users, venues } from "../src/db/schema";
 import { makeDraft } from "../src/modules/allotment/plan";
-import { addExactRequest, loginAs } from "./helpers";
+import { addEventFor, addExactRequest, clearEvents, idOf, loginAs } from "./helpers";
 
 // A fixed hour the day after tomorrow, in Indian time.
 const day = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000 + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -17,12 +17,13 @@ let studio: string;
 let club: string;
 let otherClub: string;
 let coordinator: string;
+let ownEvent: string; // of the club, without a request
 
 const get = (cookie: string, path: string) => request(app).get(`/api/allotment${path}`).set("Cookie", cookie);
 const post = (cookie: string, path: string, body: object = {}) =>
   request(app).post(`/api/allotment${path}`).set("Cookie", cookie).send(body);
 const details = (extra: object = {}) => ({
-  purpose: "Dance practice",
+  eventId: ownEvent,
   headcount: 80, // only the hall is big enough
   requirements: "",
   minMinutes: 120,
@@ -33,8 +34,11 @@ const details = (extra: object = {}) => ({
   anyRoom: true,
   ...extra,
 });
-const ask = async (extra: object = {}, cookie = club): Promise<string> =>
-  (await post(cookie, "/requests", details(extra)).expect(201)).body.id;
+// Every request is for an event of its own.
+const ask = async (extra: object = {}, cookie = club): Promise<string> => {
+  const eventId = await addEventFor(await idOf(cookie), { name: "Dance practice" });
+  return (await post(cookie, "/requests", { ...details(extra), eventId }).expect(201)).body.id;
+};
 const askExact = (from: string, to: string, cookie = club) =>
   addExactRequest(cookie, { venueId: hall, purpose: "Quiz final", headcount: 50, startsAt: new Date(at(from)), endsAt: new Date(at(to)) });
 async function draftFor(cookie = coordinator, body: object = { order: "first", goal: "most" }): Promise<Draft> {
@@ -58,8 +62,7 @@ const bookingsNow = () => db.select().from(bookings).orderBy(bookings.startsAt);
 const statusOf = async (id: string) => (await db.select().from(flexibleRequests).where(eq(flexibleRequests.id, id)))[0]?.status;
 
 async function clear() {
-  await db.delete(flexibleRequests);
-  await db.delete(bookings);
+  await clearEvents();
   await db.delete(users);
   await db.delete(venues);
 }
@@ -72,6 +75,7 @@ beforeEach(async () => {
   club = await loginAs("club", "club@example.com");
   otherClub = await loginAs("club", "other@example.com");
   coordinator = await loginAs("coordinator", "coordinator@example.com");
+  ownEvent = await addEventFor(await idOf(club), { name: "Dance practice" });
 });
 afterAll(async () => {
   await clear(); // other test files delete people, which these would prevent
@@ -122,7 +126,9 @@ describe("asking for a flexible time", () => {
     expect((await draftFor()).placed).toMatchObject([{ id, venue: { name: "Hall" }, startsAt: at("00:00"), endsAt: at("02:00") }]);
     await post(club, "/requests", details({ requirements: "x".repeat(501) })).expect(400);
     await post(club, "/requests", details({ headcount: 1.5 })).expect(400);
-    await post(club, "/requests", details({ purpose: "  " })).expect(400);
+    await post(club, "/requests", details({ eventId: "my event" })).expect(400);
+    await post(club, "/requests", details({ eventId: crypto.randomUUID() })).expect(404);
+    await post(otherClub, "/requests", details()).expect(404);
   });
 
   it("refuses preferences that can never work", async () => {

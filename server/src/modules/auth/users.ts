@@ -74,5 +74,5 @@ export async function signInUser(person: GooglePerson): Promise<string | null> {
 }
 
 export async function updateProfile(userId: string, profile: Profile): Promise<void> {
-  await db.update(users).set({ displayName: profile.displayName }).where(eq(users.id, userId));
+  await db.update(users).set(profile).where(eq(users.id, userId));
 }

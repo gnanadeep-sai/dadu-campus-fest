@@ -2,7 +2,7 @@ import type { FlexibleRequest, NewFlexibleRequest, WaitingRequest } from "@fest/
 import { and, asc, desc, eq, gt, inArray, ne, type SQL, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { flexibleChoices, flexibleRequests, users, venues } from "../../db/schema";
-import { festTimes, type Outcome, refuse } from "../bookings/bookings";
+import { eventToBook, festTimes, type Outcome, refuse, refuseIfClosed } from "../bookings/bookings";
 
 const MOST_SHOWN = 200;
 
@@ -100,10 +100,15 @@ export async function addRequest(userId: string, wanted: NewFlexibleRequest): Pr
   if (!rooms.some(({ capacity }) => capacity >= wanted.headcount)) return refuse(400, "No room is big enough for that many people");
 
   return db.transaction(async (tx) => {
-    const { choices, requirements, purpose, headcount, minMinutes, maxMinutes, anyRoom } = wanted;
+    const closed = await refuseIfClosed(tx, "flexible");
+    if (closed) return closed;
+    const open = await eventToBook(tx, userId, wanted.eventId);
+    if (!open.ok) return open;
+    const { id: eventId, name: purpose } = open.event;
+    const { choices, requirements, headcount, minMinutes, maxMinutes, anyRoom } = wanted;
     const [created] = await tx
       .insert(flexibleRequests)
-      .values({ requestedBy: userId, purpose, headcount, requirements: requirements || null, minMinutes, maxMinutes, earliestStart, latestEnd, anyRoom })
+      .values({ requestedBy: userId, eventId, purpose, headcount, requirements: requirements || null, minMinutes, maxMinutes, earliestStart, latestEnd, anyRoom })
       .returning({ id: flexibleRequests.id });
     if (!created) throw new Error("The request was not created");
     if (choices.length > 0) {

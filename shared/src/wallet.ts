@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { codeSchema, PAY_QR_PREFIX } from "./codes";
 
 // All money is a whole number of paise: 100 paise = ₹1. The money is pretend.
 export const MAX_COUPON_PAISE = 5_000_00;
@@ -22,19 +23,8 @@ export const buyCouponSchema = z.object({
 });
 export type BuyCoupon = z.infer<typeof buyCouponSchema>;
 
-// Codes use letters and digits that are not easily mixed up: no 0/O, 1/I, L or U.
-export const PAY_CODE_LETTERS = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
-export const PAY_CODE_LENGTH = 12;
-// Says what the QR is for, so an event pass scanned by mistake is not taken for one of these.
-export const PAY_QR_PREFIX = "FESTPAY:";
-
 export const chargeSchema = z.object({
-  // Accepts what the camera read and what a person typed: any case, with spaces or dashes.
-  code: z
-    .string()
-    .max(100, "This is not a payment code")
-    .transform((typed) => typed.trim().toUpperCase().replace(PAY_QR_PREFIX, "").replace(/[\s-]/g, ""))
-    .pipe(z.string().regex(new RegExp(`^[${PAY_CODE_LETTERS}]{${PAY_CODE_LENGTH}}$`), "This is not a payment code")),
+  code: codeSchema(PAY_QR_PREFIX, "This is not a payment code"),
   amountPaise: amountPaise.max(MAX_BALANCE_PAISE, `A payment can be at most ${formatRupees(MAX_BALANCE_PAISE)}`),
   note: z.string().trim().max(80, "Keep the description under 80 characters"),
   requestKey: z.uuid(),
@@ -55,7 +45,7 @@ export const walletLineSchema = z.object({
   balanceAfterPaise: z.number().int(),
   seller: z.string().nullable(),
   note: z.string().nullable(),
-  payCodeId: z.string().nullable(),
+  payCodeId: z.string().nullable(), // empty for an event pass, which needs no code
   createdAt: z.iso.datetime(),
 });
 export type WalletLine = z.infer<typeof walletLineSchema>;

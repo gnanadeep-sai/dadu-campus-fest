@@ -24,6 +24,13 @@ export const formatTime = (iso: string) => clock.format(new Date(iso));
 // "26 Dec, Sat"
 export const formatDay = (iso: string) => `${dayMonth.format(new Date(iso))}, ${weekday.format(new Date(iso))}`;
 
+// Where and when an event is. Both are empty until its room is confirmed.
+export const formatPlace = ({ venue, startsAt, endsAt }: { venue: string | null; startsAt: string | null; endsAt: string | null }) =>
+  venue && startsAt && endsAt ? `${venue} · ${formatRange(startsAt, endsAt)}` : "Room and time to be announced";
+
+// Nothing can start in the past, so suggest the next full hour instead.
+export const notPast = (moment: Date) => (moment.getTime() > Date.now() ? moment : nextFullHour());
+
 // Every half hour at which something of this length still fits between two moments.
 export function startsBetween(from: string, to: string, minutes: number): string[] {
   const starts: string[] = [];

@@ -1,16 +1,19 @@
-import { bookingWindowSchema, newBlockSchema, rejectBookingSchema } from "@fest/shared";
+import { bookingWindowSchema, changeBookingSettingsSchema, newBlockSchema, newBookingSchema, rejectBookingSchema } from "@fest/shared";
 import { type Request, Router } from "express";
 import { z } from "zod";
 import { requirePermission, userOf } from "../../middleware/auth";
 import {
+  addBooking,
   blockRooms,
   cancelBooking,
   decideBooking,
-  getWindow,
+  getRules,
+  getSettings,
   listCalendar,
   listDecided,
   listOwn,
   listWaiting,
+  saveSettings,
   saveWindow,
   unblockRoom,
 } from "./bookings";
@@ -34,7 +37,7 @@ bookingsRouter.get("/calendar", async (req, res) => {
 });
 
 bookingsRouter.get("/window", async (_req, res) => {
-  res.json(await getWindow());
+  res.json(await getRules());
 });
 
 bookingsRouter.patch("/window", isAdmin, async (req, res) => {
@@ -44,6 +47,32 @@ bookingsRouter.patch("/window", isAdmin, async (req, res) => {
     return;
   }
   res.json({ bookingsOutside: await saveWindow(body.data) });
+});
+
+bookingsRouter.get("/settings", isAdmin, async (_req, res) => {
+  res.json(await getSettings());
+});
+
+bookingsRouter.patch("/settings", isAdmin, async (req, res) => {
+  const body = changeBookingSettingsSchema.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: body.error.issues[0]?.message ?? "Check the settings" });
+    return;
+  }
+  const outcome = await saveSettings(body.data);
+  if (outcome.ok) res.json(null);
+  else res.status(outcome.status).json({ error: outcome.error });
+});
+
+bookingsRouter.post("/", canRequest, async (req, res) => {
+  const body = newBookingSchema.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: body.error.issues[0]?.message ?? "Check the details" });
+    return;
+  }
+  const outcome = await addBooking(userOf(req).id, body.data);
+  if (outcome.ok) res.status(201).json({ id: outcome.id });
+  else res.status(outcome.status).json({ error: outcome.error });
 });
 
 bookingsRouter.post("/blocks", isAdmin, async (req, res) => {

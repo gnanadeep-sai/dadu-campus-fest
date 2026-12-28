@@ -1,33 +1,37 @@
 import { field } from "../../components/styles";
 
 export interface About {
-  purpose: string;
+  eventId: string;
   headcount: string;
   requirements: string;
 }
 
+export interface AboutEvent {
+  id: string;
+  name: string;
+}
+
 interface AboutFieldsProps {
+  events: AboutEvent[]; // the person's own events that still need a room
   value: About;
   onChange: (about: About) => void;
   mostPeople?: number;
 }
 
 // What the request is about. The rest of the form is about rooms and times.
-export function AboutFields({ value, onChange, mostPeople }: AboutFieldsProps) {
+export function AboutFields({ events, value, onChange, mostPeople }: AboutFieldsProps) {
   const save = (name: keyof About) => (event: { target: { value: string } }) => onChange({ ...value, [name]: event.target.value });
   return (
     <>
       <label className="block font-medium">
-        What is it for?
-        <input
-          required
-          minLength={3}
-          maxLength={100}
-          placeholder="Dance practice"
-          value={value.purpose}
-          onChange={save("purpose")}
-          className={`${field} font-normal`}
-        />
+        For which event?
+        <select value={value.eventId} onChange={save("eventId")} className={`${field} font-normal`}>
+          {events.map(({ id, name }) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+        </select>
       </label>
       <label className="block font-medium">
         How many people?

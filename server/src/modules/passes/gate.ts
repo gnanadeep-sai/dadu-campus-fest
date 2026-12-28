@@ -1,0 +1,98 @@
+import type { Admitted, checkInSchema, Gate, GatePage } from "@fest/shared";
+import { and, asc, count, desc, eq, gt, isNotNull, isNull, or, type SQL, sql } from "drizzle-orm";
+import type { z } from "zod";
+import { db } from "../../db";
+import { bookings, eventHelpers, events, guests, passes, users, venues } from "../../db/schema";
+import { refuse, type Refusal } from "../bookings/bookings";
+import { NO_EVENT, roomOfEvent } from "../events/events";
+
+const LATEST_SHOWN = 20;
+
+// Only the club whose event it is, and the people it added to help. No role can scan everywhere.
+const mayScan = (userId: string) =>
+  or(
+    eq(events.organiserId, userId),
+    sql`exists (select 1 from ${eventHelpers} where ${eventHelpers.eventId} = ${events.id} and ${eventHelpers.userId} = ${userId})`,
+  );
+
+// An event has a gate once it has a room.
+async function findGates(userId: string, where?: SQL): Promise<Gate[]> {
+  const { id, name } = events;
+  const { startsAt, endsAt } = bookings;
+  const rows = await db
+    .select({ id, name, venue: venues.name, startsAt, endsAt, capacity: venues.capacity, passes: count(passes.id), admitted: count(passes.checkedInAt) })
+    .from(events)
+    .innerJoin(bookings, roomOfEvent)
+    .innerJoin(venues, eq(venues.id, bookings.venueId))
+    .leftJoin(passes, eq(passes.eventId, events.id))
+    .where(and(isNull(events.cancelledAt), gt(bookings.endsAt, new Date()), mayScan(userId), where))
+    .groupBy(events.id, bookings.id, venues.id)
+    .orderBy(asc(bookings.startsAt), events.id)
+    .limit(500);
+  return rows.map((row) => ({ ...row, startsAt: row.startsAt.toISOString(), endsAt: row.endsAt.toISOString() }));
+}
+
+export const listGates = (userId: string) => findGates(userId);
+
+const holder = {
+  name: sql<string>`coalesce(${guests.name}, ${users.displayName}, ${users.email})`,
+  kind: sql<Admitted["kind"]>`coalesce(${guests.kind}, 'visitor')`,
+};
+
+export async function getGate(userId: string, eventId: string): Promise<GatePage | undefined> {
+  const [gate] = await findGates(userId, eq(events.id, eventId));
+  if (!gate) return undefined;
+  const latest = await db
+    .select({ id: passes.id, ...holder, checkedInAt: passes.checkedInAt })
+    .from(passes)
+    .leftJoin(guests, eq(guests.id, passes.guestId))
+    .leftJoin(users, eq(users.id, passes.userId))
+    .where(and(eq(passes.eventId, eventId), isNotNull(passes.checkedInAt)))
+    .orderBy(desc(passes.checkedInAt), passes.id)
+    .limit(LATEST_SHOWN);
+  return {
+    ...gate,
+    latest: latest.flatMap(({ checkedInAt, ...person }) => (checkedInAt ? [{ ...person, checkedInAt: checkedInAt.toISOString() }] : [])),
+  };
+}
+
+const clock = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+
+// Lets one pass in, once.
+export async function checkIn(
+  scannerId: string,
+  { eventId, code }: z.output<typeof checkInSchema>,
+): Promise<{ ok: true; person: Admitted } | Refusal> {
+  const [event] = await db.select({ id: events.id }).from(events).where(and(eq(events.id, eventId), mayScan(scannerId)));
+  if (!event) return refuse(404, NO_EVENT);
+
+  const [found] = await db
+    .select({ pass: passes, ...holder, event: events.name, visibility: events.visibility, cancelledAt: events.cancelledAt, endsAt: bookings.endsAt })
+    .from(passes)
+    .innerJoin(events, eq(events.id, passes.eventId))
+    .leftJoin(bookings, roomOfEvent)
+    .leftJoin(guests, eq(guests.id, passes.guestId))
+    .leftJoin(users, eq(users.id, passes.userId))
+    .where(eq(passes.code, code));
+  if (!found) return refuse(404, "This pass is not valid");
+  if (found.pass.eventId !== eventId) {
+    return refuse(409, `This pass is for another event${found.visibility === "public" ? `: ${found.event}` : ""}`);
+  }
+  if (found.cancelledAt) return refuse(409, "This event was cancelled");
+  if (!found.endsAt) return refuse(409, "This event has no room yet");
+  if (found.endsAt <= new Date()) return refuse(409, "This event is already over");
+
+  // Only a pass that was not used yet. When two gates scan the same one together, PostgreSQL makes
+  // the second wait, and then it no longer matches.
+  const [admitted] = await db
+    .update(passes)
+    .set({ checkedInAt: new Date(), checkedInBy: scannerId })
+    .where(and(eq(passes.id, found.pass.id), isNull(passes.checkedInAt)))
+    .returning();
+  if (admitted?.checkedInAt) {
+    return { ok: true, person: { id: admitted.id, name: found.name, kind: found.kind, checkedInAt: admitted.checkedInAt.toISOString() } };
+  }
+  const [used] = await db.select().from(passes).where(eq(passes.id, found.pass.id));
+  if (!used?.checkedInAt) return refuse(404, "This pass was just given back"); // deleted a moment ago
+  return refuse(409, `Already used by ${found.name} on ${clock.format(used.checkedInAt)}`);
+}

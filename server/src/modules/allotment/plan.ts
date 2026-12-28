@@ -299,6 +299,7 @@ export async function confirmPlan(coordinatorId: string, { placed }: ConfirmPlan
           .values({
             venueId,
             requestedBy: request.requestedBy,
+            eventId: request.eventId,
             purpose: request.purpose,
             headcount: request.headcount,
             requirements: request.requirements,

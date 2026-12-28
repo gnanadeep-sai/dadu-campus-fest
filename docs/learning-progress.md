@@ -250,6 +250,10 @@ A concept counts as **demonstrated** only after the developer explained it, pred
 - **Double booking** (introduced 2026-12-26): why checking first and saving after is not enough when two people act at once, and how an exclusion constraint in PostgreSQL solves it.
 - **Transactions and row locks** (used in `decideBooking`): several steps that succeed or fail together, and making others wait their turn.
 - **Ledger** (introduced 2026-12-27): why the wallet keeps a history that only grows, next to the balance. See `server/src/modules/wallet/wallet.ts`.
+- **Conditional update** (introduced 2026-12-27): `UPDATE ... WHERE checked_in_at IS NULL` lets a pass in only once, even with two gates. See `server/src/modules/passes/gate.ts`.
+- **Database snapshot** (introduced 2026-12-28): why the dashboard reads all its numbers in one "repeatable read" transaction. See `server/src/modules/dashboard/dashboard.ts`.
+- **Shared and exclusive locks** (introduced 2026-12-28): `FOR SHARE` and `FOR UPDATE` on the settings row, so a request cannot slip in while an admin switches. See `server/src/modules/bookings/bookings.ts`.
+- **Money and goods in one transaction** (introduced 2026-12-28): a paid pass and its payment are saved together or not at all. See `getPass` in `server/src/modules/passes/passes.ts`.
 - Generics (`apiGet<T>`)
 - Environment settings (`env.ts`), the connection pool, Docker, Tailwind
 

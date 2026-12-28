@@ -23,9 +23,6 @@ In development Vite serves the client and forwards `/api` to Express. In product
 | Table | Key rules |
 |---|---|
 | bookings | end > start; approved bookings for a venue cannot overlap |
-| events | one per booking; time and venue come from the booking |
-| guests | unique event + email; invitation token stored hashed |
-| passes | held by exactly one of a guest or a student; checked in once |
 | audit_log | append-only |
 
 ## Roles and login
@@ -50,7 +47,6 @@ Default permissions (Y = on, o = admin can turn on, X = can never be given). Adm
 | Use wallet, buy coupons | Y | Y | Y | o | Y |
 | Request a room | o | X | Y | X | o |
 | Manage own events, invite guests | X | X | Y | X | o |
-| Scan passes at the gate | o | X | Y | X | o |
 | Redeem coupons | X | X | Y | Y | o |
 | Approve bookings | o | o | o | o | Y |
 | See dashboard | X | X | X | X | X |
@@ -83,7 +79,11 @@ pending ──approve──> approved ──cancel──> cancelled
 ```
 
 - **No double booking.** `bookings_no_overlap` in PostgreSQL refuses two approved bookings with the same venue and overlapping times, even if two approvals arrive together. Bookings may touch: 10-12 and 12-2 are both fine. The rule is written by hand in the migrations (`0010`, extended in `0012`), because Drizzle cannot describe it.
-- Every request goes through the flexible form (see below). Clubs could once ask for one exact time as well; rows in `bookings` with the status `pending` are left from then, and can still be decided.
+- **Two kinds of request, one at a time.** An admin chooses for the whole fest: flexible (see below) or normal, which is one exact room and time saved in `bookings` as `pending`. Switching is refused while any request can still be decided, so coordinators never have both kinds at once.
+- **Stopping requests.** An admin can stop new requests at any time. Waiting ones can still be decided.
+- Both settings are in the one row of `fest_settings`. Saving a request locks that row with `FOR SHARE` and changing a setting with `FOR UPDATE`, so a request can never slip in while an admin switches or stops.
+- A normal request is refused at once if the room is too small, or already booked or blocked. This only saves work; the rule that counts is still `bookings_no_overlap`.
+- **Venues** are added and changed by admins, also from a CSV of `name,capacity`, where each line succeeds or fails on its own. Making a room smaller keeps its bookings and says how many no longer fit; a CSV refuses such a line instead.
 - Several people may request the same time; approving one marks the others as clashing.
 - Approving is one conditional update (still pending, not your own, not started), so each request is decided once. Decisions about the same venue wait for each other, which avoids deadlocks.
 - The requester can cancel before the start. An admin can cancel only by blocking the room. Cancelling frees the time.
@@ -126,6 +126,45 @@ The money is pretend. A coupon is any amount from ₹1 to ₹5,000, and a wallet
 - The camera needs https or localhost. The code can also be typed.
 - People with a wallet or payments cannot be deleted, like people with bookings.
 - Clubs use the same Payments page at their events.
+
+## Events and guests
+
+```
+event ──> room requested ──> approved ──> passes scanned at the gate
+      └─> passes and invitations can go out at once, with the room "to be announced"
+```
+
+- **An event comes first; its room is a booking that points to it.** The room and time are read from that booking, so they can never disagree. An event has at most one waiting or approved request (`bookings_one_per_event`), and a booking always belongs to the club of its event (a foreign key over both columns).
+- **Public events** are in everyone's schedule and may have a price. **Private events** are free, and exist only for the people their club adds: for anyone else the answer is "does not exist", and the timeline just says "Private event".
+- Giving up only the room keeps the event and its passes; it goes back to "to be announced". Coordinators and admins see every event that has passes but no room, with the club's contact numbers.
+- **Cancelling an event** does everything in one transaction: requests withdrawn, room freed, everyone who paid refunded. It is not possible once the event has started.
+- **Contact numbers:** a club has up to two on its profile, shown on all its events, and up to three extra ones per event. A public event needs at least one.
+- An event belongs to whoever made it. Other clubs get "does not exist" for its page.
+- A guest sees only their own details and can change their answer until the event starts.
+- `guests_answer_recorded` keeps the answer and its time together; each email can be on a guest list once.
+
+## Passes and check-in
+
+- **A pass lets one person into one event, once.** It belongs to exactly one account or one guest (`passes_one_holder`), and nobody has two for the same event (unique).
+- Anyone with "Get event passes" can get one for a public event until it ends, even before there is a room. The size of the room does not limit this; the gate only shows it.
+- **A paid pass** takes the price from the wallet in the same transaction that saves the pass, so there is never one without the other. The app sends the price the person saw, and a different price is refused.
+- **Refunds are up to the club**, from its list of passes, and only while the pass is unused. The payment cannot be refunded from the Payments page, because the pass would stay.
+- **Who may scan:** the club of the event and the helpers it added by email, for that event only. No role can scan everywhere, not even admin.
+- A guest's pass appears on their invitation page once they accept. Declining deletes it, and a new link replaces it.
+- **Used once:** check-in is one `UPDATE ... WHERE checked_in_at IS NULL`. If two gates scan the same pass together, PostgreSQL makes the second one wait, and then nothing matches.
+- The QR holds a random 12-character code (30^12 possible) and no personal details. It is stored as it is, not hashed, because its holder must be able to open it again. Someone who shows a copied pass is stopped if the owner was already let in.
+- The gate sees the name, so staff can compare it with an ID card. A refused pass says why, and when it was used.
+- Payment and pass QRs start with different words, so neither is taken for the other.
+- People who hold passes or have let others in cannot be deleted, like people with bookings.
+
+## Dashboard
+
+- For people with "View dashboard", which only admins can have. One request, `GET /api/dashboard`, brings all numbers.
+- Nothing is stored for it: every number is counted from the real tables, so it cannot drift away from them.
+- All queries run in one read-only "repeatable read" transaction, so they see the same moment even while people pay and check in.
+- The page asks again every 5 seconds while it is open. Simpler than a permanent connection (WebSocket), and enough for a handful of admins.
+- "Today" starts at midnight in India. Sales are payments minus refunds; footfall counts people let in, not people inside now.
+- Pending approvals leave out requests whose time has already passed.
 
 ## Managing members
 - Each email gets its own result, so valid ones are added even when others have mistakes.

@@ -1,6 +1,6 @@
 import { type BookingWindow, type CalendarBooking, istTime, type Venue } from "@fest/shared";
 import { type MouseEvent, type RefObject, useState } from "react";
-import { ArrowIcon } from "../../components/icons";
+import { ArrowIcon, EditIcon } from "../../components/icons";
 import { toolbarButton } from "../../components/styles";
 import { addDays, dayOf, formatDay, formatRange, formatTime, HOUR } from "../../lib/time";
 
@@ -77,12 +77,13 @@ interface TimelineProps {
   scroller: RefObject<HTMLDivElement | null>;
   onRequest?: (venueId: string, startsAt: Date) => void;
   onUnblock?: (block: CalendarBooking, venue: Venue) => void;
+  onEdit?: (venue: Venue) => void;
   onChange?: (booking: TimelineBooking) => void; // makes this a draft, where new bookings can be changed
 }
 
 // Venues go down, time goes sideways. One box scrolls both ways: the hours stay at the top
 // and the venue names stay on the left.
-export function Timeline({ venues, bookings, times, scroller, onRequest, onUnblock, onChange }: TimelineProps) {
+export function Timeline({ venues, bookings, times, scroller, onRequest, onUnblock, onEdit, onChange }: TimelineProps) {
   const width = placeOf(Date.parse(times.closesAt), times);
   const lines = lineTimes(times);
   return (
@@ -106,6 +107,7 @@ export function Timeline({ venues, bookings, times, scroller, onRequest, onUnblo
               firstLine={lines[0] === undefined ? 0 : placeOf(lines[0], times)}
               onRequest={onRequest && ((startsAt) => onRequest(venue.id, startsAt))}
               onUnblock={onUnblock && ((block) => onUnblock(block, venue))}
+              onEdit={onEdit && (() => onEdit(venue))}
               onChange={onChange}
             />
           ))}
@@ -140,8 +142,9 @@ function Header({ times, width, lines }: { times: BookingWindow; width: number; 
   );
 }
 
+const PRIVATE = "Private event"; // whose name only its club and the coordinators see
 function describe({ status, purpose, requestedBy }: CalendarBooking) {
-  if (status === "approved") return [purpose, requestedBy].filter(Boolean).join(" · ");
+  if (status === "approved") return [purpose ?? PRIVATE, requestedBy].filter(Boolean).join(" · ");
   return status === "blocked" ? `Blocked · ${purpose}` : "Requested, not decided yet";
 }
 
@@ -159,10 +162,11 @@ interface VenueRowProps {
   firstLine: number;
   onRequest?: (startsAt: Date) => void;
   onUnblock?: (block: CalendarBooking) => void;
+  onEdit?: () => void;
   onChange?: (booking: TimelineBooking) => void;
 }
 
-function VenueRow({ venue, bookings, times, width, firstLine, onRequest, onUnblock, onChange }: VenueRowProps) {
+function VenueRow({ venue, bookings, times, width, firstLine, onRequest, onUnblock, onEdit, onChange }: VenueRowProps) {
   const [open, setOpen] = useState(false);
   const free = bookings.length === 0;
   const name = (
@@ -197,6 +201,16 @@ function VenueRow({ venue, bookings, times, width, firstLine, onRequest, onUnblo
                 <ArrowIcon direction={open ? "down" : "right"} />
               </span>
               {name}
+            </button>
+          )}
+          {onEdit && (
+            <button
+              type="button"
+              aria-label={`Edit ${venue.name}`}
+              onClick={onEdit}
+              className="ml-auto flex size-7 shrink-0 items-center justify-center rounded-full text-ink-faint hover:bg-subtle hover:text-ink"
+            >
+              <EditIcon />
             </button>
           )}
         </div>
@@ -236,7 +250,7 @@ function VenueRow({ venue, bookings, times, width, firstLine, onRequest, onUnblo
                   ) : booking.status === "pending" ? (
                     "Requested"
                   ) : (
-                    booking.purpose
+                    (booking.purpose ?? PRIVATE)
                   )}
                 </span>
               );

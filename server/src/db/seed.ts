@@ -1,7 +1,10 @@
-import { eq, inArray } from "drizzle-orm";
+import { and, count, eq, gt, inArray, isNull } from "drizzle-orm";
 import { db, pool } from "./index";
-import { bookings, festSettings, flexibleChoices, flexibleRequests, roles, users, venues, wallets, walletTransactions } from "./schema";
+import { bookings, events, festSettings, flexibleChoices, flexibleRequests, guests, passes, roles, users, venues, wallets, walletTransactions } from "./schema";
 import { sampleBookings, sampleRequests } from "./seed-bookings";
+import { randomCode } from "../random-code";
+import { getPass } from "../modules/passes/passes";
+import { sampleEvents, showpieces } from "./seed-events";
 import { sampleWallets } from "./seed-wallets";
 
 const demoVenues: (typeof venues.$inferInsert)[] = [
@@ -67,22 +70,24 @@ async function addPeople(byRole: Record<string, string[]>) {
   return (await db.insert(users).values(rows).onConflictDoNothing().returning({ id: users.id })).length;
 }
 
-// Safe to run repeatedly. Existing venues are left unchanged, and people and bookings are only
-// added when there are none of ours, so whatever an admin removed stays removed.
+// Safe to run repeatedly. Existing venues are left unchanged, people are only added when there are
+// none of ours, and bookings only when few are left.
+const FEW_BOOKINGS = 50;
 const addedVenues = await db.insert(venues).values(demoVenues).onConflictDoNothing().returning({ id: venues.id });
 
 const [anyone] = await db.select({ id: users.id }).from(users).where(inArray(users.email, people.map(emailOf))).limit(1);
 let addedPeople = anyone ? 0 : await addPeople(demoPeople);
 
 const clubEmails = clubs.map(emailOf);
-const [anyBooking] = await db
-  .select({ id: bookings.id })
+const [ours] = await db
+  .select({ bookings: count() })
   .from(bookings)
   .innerJoin(users, eq(users.id, bookings.requestedBy))
-  .where(inArray(users.email, clubEmails))
-  .limit(1);
+  .where(inArray(users.email, clubEmails));
 let addedBookings = 0;
-if (!anyBooking) {
+let addedEvents = 0;
+const newEventIds: string[] = [];
+if ((ours?.bookings ?? 0) < FEW_BOOKINGS) {
   // Bookings need someone who asked and someone who decided.
   const deciders = coordinators.slice(0, 1);
   addedPeople += await addPeople({ club: clubs, coordinator: deciders });
@@ -101,7 +106,20 @@ if (!anyBooking) {
   });
   // Skips any that clash with a booking that is already approved.
   if (rows.length > 0) {
-    addedBookings = (await db.insert(bookings).values(rows).onConflictDoNothing().returning({ id: bookings.id })).length;
+    const { newEvents, newGuests, newBookings } = sampleEvents(rows);
+    await db.transaction(async (tx) => {
+      await tx.insert(events).values(newEvents);
+      const saved = await tx.insert(bookings).values(newBookings).onConflictDoNothing().returning({ eventId: bookings.eventId });
+      const booked = new Set(saved.map(({ eventId }) => eventId));
+      const invited = newGuests.filter(({ eventId }) => booked.has(eventId));
+      if (invited.length > 0) await tx.insert(guests).values(invited);
+      // An event whose room was already taken would only repeat the one that has it.
+      const skipped = newEvents.filter(({ id }) => !booked.has(id)).map(({ id }) => id);
+      if (skipped.length > 0) await tx.delete(events).where(inArray(events.id, skipped));
+      newEventIds.push(...newEvents.filter(({ id }) => booked.has(id)).map(({ id }) => id));
+    });
+    addedBookings = newEventIds.length;
+    addedEvents = newEventIds.length;
   }
 }
 
@@ -109,6 +127,14 @@ if (!anyBooking) {
 const found = await db.select().from(users).where(inArray(users.email, clubEmails));
 const [settings] = await db.select().from(festSettings);
 if (!settings) throw new Error("The seed needs the fest settings");
+
+// Made-up numbers: no real one starts with 00000. Clubs that already have a number keep it.
+for (const [i, name] of clubs.entries()) {
+  await db
+    .update(users)
+    .set({ phones: [`+91 00000 ${10001 + i * 11}`, ...(i % 3 === 0 ? [`+91 00000 ${20001 + i * 11}`] : [])] })
+    .where(and(eq(users.email, emailOf(name)), eq(users.phones, [])));
+}
 const samples = sampleRequests({
   venues: await db.select().from(venues),
   clubs: new Map(clubs.flatMap((name) => found.filter(({ email }) => email === emailOf(name)).map(({ id }) => [name, id]))),
@@ -120,11 +146,14 @@ const requests = samples.requests.filter(
   (one) => !existing.some(({ purpose, requestedBy }) => purpose === one.purpose && requestedBy === one.requestedBy),
 );
 const choices = samples.choices.filter(({ requestId }) => requests.some(({ id }) => id === requestId));
-if (requests.length > 0) {
+if (requests.length > 0 && settings.flexibleBookings) {
   await db.transaction(async (tx) => {
+    // Each asks for a room for an event of its own.
+    await tx.insert(events).values(requests.map((one) => ({ id: one.eventId, organiserId: one.requestedBy, name: one.purpose, visibility: "public" as const })));
     await tx.insert(flexibleRequests).values(requests);
     if (choices.length > 0) await tx.insert(flexibleChoices).values(choices);
   });
+  addedEvents += requests.length;
 }
 
 // Pretend payments, only when none of our people has a wallet yet.
@@ -149,5 +178,47 @@ if (!anyWallet && buyers.length > 0) {
   }
 }
 
-console.log(`Seed complete: added ${addedVenues.length} venues, ${addedPeople} made-up people, ${addedBookings} bookings, ${requests.length} flexible requests, ${addedLines} wallet lines`);
+// Passes for the events added just now. Nobody has been let in yet.
+let addedPasses = 0;
+if (newEventIds.length > 0) {
+  const holders = await db
+    .select({ id: users.id })
+    .from(users)
+    .innerJoin(roles, eq(roles.id, users.roleId))
+    .where(and(inArray(users.email, people.map(emailOf)), eq(roles.canGetPasses, true)))
+    .orderBy(users.email);
+  const upcoming = await db
+    .select({ id: events.id })
+    .from(events)
+    .innerJoin(bookings, eq(bookings.eventId, events.id))
+    .where(and(inArray(events.id, newEventIds), eq(events.visibility, "public"), eq(bookings.status, "approved"), gt(bookings.endsAt, new Date())))
+    .orderBy(bookings.startsAt, events.id);
+  // Every fifth event draws a crowd, the others a few.
+  const newPasses = upcoming.flatMap(({ id: eventId }, i) =>
+    holders.filter((_, j) => (i * 7 + j * 3) % 10 < (i % 5 === 0 ? 5 : 1)).map(({ id: userId }) => ({ eventId, userId, code: randomCode() })),
+  );
+  if (newPasses.length > 0) addedPasses = (await db.insert(passes).values(newPasses).onConflictDoNothing().returning({ id: passes.id })).length;
+}
+
+// A few events that cost something, some without a room yet. Only when nothing has a price so far.
+// The passes are bought the same way as on the page, so every balance stays right.
+const clubIds = found.map(({ id }) => id);
+const [anyPrice] = await db.select({ id: events.id }).from(events).where(gt(events.pricePaise, 0)).limit(1);
+if (!anyPrice && clubIds.length > 0) {
+  for (const [name, details] of Object.entries(showpieces)) {
+    const [event] = await db
+      .update(events)
+      .set({ visibility: "public", ...details })
+      .where(and(eq(events.name, name), inArray(events.organiserId, clubIds), isNull(events.cancelledAt)))
+      .returning({ id: events.id });
+    if (!event) continue;
+    const share = 3 + (addedPasses % 4);
+    for (const { id: userId } of buyers.filter((_, i) => i % share === 0)) {
+      const outcome = await getPass(userId, { eventId: event.id, pricePaise: details.pricePaise });
+      if (outcome.ok) addedPasses += 1; // the others have too little in their wallet
+    }
+  }
+}
+
+console.log(`Seed complete: added ${addedVenues.length} venues, ${addedPeople} made-up people, ${addedBookings} bookings, ${requests.length} flexible requests, ${addedLines} wallet lines, ${addedEvents} events, ${addedPasses} passes`);
 await pool.end();

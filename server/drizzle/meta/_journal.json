@@ -120,6 +120,41 @@
       "when": 1798383205337,
       "tag": "0016_wallet",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798384365279,
+      "tag": "0017_events_guests",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798385022130,
+      "tag": "0018_passes",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798476017701,
+      "tag": "0019_booking_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798476994909,
+      "tag": "0020_events_first",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798477004240,
+      "tag": "0021_drop_event_booking",
+      "breakpoints": true
     }
   ]
 }

@@ -1,26 +1,14 @@
 import { type ImportResult, MAX_PEOPLE, TOO_MANY_PEOPLE } from "@fest/shared";
+import { readCsv } from "../../csv";
 import { listRoles } from "./roles";
 import { addPeople } from "./members";
-
-// Emails and role names never contain commas, so splitting on commas is enough here.
-// Spreadsheet apps may add quotes around values, and a hidden mark at the start of the file.
-function readRows(csv: string) {
-  return csv
-    .replace(/^\uFEFF/, "")
-    .split(/\r\n|\n|\r/)
-    .map((text, index) => ({
-      line: index + 1,
-      cells: text.split(",").map((cell) => cell.trim().replace(/^"(.*)"$/, "$1").trim()),
-    }))
-    .filter(({ cells }) => cells.some(Boolean));
-}
 
 // Reads lines of "mail,role". Each line succeeds or fails on its own.
 export async function importMembers(
   csv: string,
   madeUpOnly: boolean,
 ): Promise<{ results: ImportResult[] } | { error: string }> {
-  const rows = readRows(csv);
+  const rows = readCsv(csv);
   const [first] = rows;
   if (first && /^e?-?mail$/i.test(first.cells[0] ?? "")) rows.shift(); // the heading line
   if (rows.length === 0) return { error: "This file has no people in it" };

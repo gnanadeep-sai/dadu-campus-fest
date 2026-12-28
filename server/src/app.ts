@@ -7,6 +7,9 @@ import { errorHandler, notFound } from "./middleware/errors";
 import { allotmentRouter } from "./modules/allotment/routes";
 import { authRouter } from "./modules/auth/routes";
 import { bookingsRouter } from "./modules/bookings/routes";
+import { dashboardRouter } from "./modules/dashboard/routes";
+import { eventsRouter, invitationsRouter } from "./modules/events/routes";
+import { passesRouter } from "./modules/passes/routes";
 import { membersRouter, rolesRouter } from "./modules/roles/routes";
 import { venuesRouter } from "./modules/venues/routes";
 import { walletRouter } from "./modules/wallet/routes";
@@ -33,10 +36,14 @@ app.use(loadUser);
 app.use("/api/auth", authRouter);
 app.use("/api/roles", requirePermission("canManageUsers"), rolesRouter);
 app.use("/api/members", requirePermission("canManageUsers"), membersRouter);
+app.use("/api/dashboard", requirePermission("canViewDashboard"), dashboardRouter);
 app.use("/api/venues", requireLogin, venuesRouter);
 app.use("/api/bookings", requireLogin, bookingsRouter);
 app.use("/api/allotment", requireLogin, allotmentRouter);
 app.use("/api/wallet", requireLogin, walletRouter);
+app.use("/api/events", requireLogin, eventsRouter);
+app.use("/api/passes", requireLogin, passesRouter);
+app.use("/api/invitations", invitationsRouter); // no login: guests have no account
 
 // Order matters: these run only if nothing above handled the request.
 app.use(notFound);

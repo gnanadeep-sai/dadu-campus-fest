@@ -4,12 +4,14 @@ import {
   bigint,
   boolean,
   check,
+  foreignKey,
   index,
   integer,
   pgTable,
   primaryKey,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -40,7 +42,6 @@ export const roles = pgTable(
     canUseWallet: boolean("can_use_wallet").notNull().default(false),
     canRequestRooms: boolean("can_request_rooms").notNull().default(false),
     canManageEvents: boolean("can_manage_events").notNull().default(false),
-    canScanPasses: boolean("can_scan_passes").notNull().default(false),
     canRedeemCoupons: boolean("can_redeem_coupons").notNull().default(false),
     canApproveBookings: boolean("can_approve_bookings").notNull().default(false),
 
@@ -74,12 +75,15 @@ export const users = pgTable(
 
     // Empty means the page shows the first letter of the display name.
     pictureUrl: text("picture_url"),
+    // For clubs: up to two numbers, shown on every event of theirs.
+    phones: text().array().notNull().default(sql`'{}'`),
 
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     uniqueIndex("users_email_lower_unique").on(sql`lower(${t.email})`),
     index("users_role_id_idx").on(t.roleId),
+    check("users_two_phones", sql`cardinality(${t.phones}) <= 2`),
   ],
 );
 
@@ -97,6 +101,46 @@ export const sessions = pgTable(
   (t) => [index("sessions_user_id_idx").on(t.userId)],
 );
 
+// Made first, by a club. Its room and time come later, from the booking that is approved for it, so
+// they are never stored twice. Without one the event is shown as "to be announced".
+export const events = pgTable(
+  "events",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    organiserId: uuid("organiser_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    name: text().notNull(),
+    description: text(),
+    visibility: text({ enum: ["public", "private"] }).notNull(), // private: only people the club adds
+    pricePaise: integer("price_paise").notNull().default(0), // 0 is free
+    extraPhones: text("extra_phones").array().notNull().default(sql`'{}'`), // besides those of the club
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("events_organiser_idx").on(t.organiserId),
+    unique("events_id_organiser_unique").on(t.id, t.organiserId), // lets a booking point to both
+    check("events_visibility_known", sql`${t.visibility} in ('public', 'private')`),
+    check("events_price_not_negative", sql`${t.pricePaise} >= 0`),
+    check("events_private_is_free", sql`${t.visibility} = 'public' or ${t.pricePaise} = 0`),
+  ],
+);
+
+// People who may scan passes at one event, besides the club itself.
+export const eventHelpers = pgTable(
+  "event_helpers",
+  {
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.eventId, t.userId] }), index("event_helpers_user_idx").on(t.userId)],
+);
+
 export const bookings = pgTable(
   "bookings",
   {
@@ -109,7 +153,8 @@ export const bookings = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "restrict" }),
 
-    purpose: text().notNull(),
+    eventId: uuid("event_id"), // empty only for a blocked room
+    purpose: text().notNull(), // the name of the event, or the reason of a block
     headcount: integer().notNull(),
     requirements: text(), // projector, extra chairs, ... Empty if nothing special
     startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
@@ -130,6 +175,12 @@ export const bookings = pgTable(
     index("bookings_status_starts_idx").on(t.status, t.startsAt),
     index("bookings_requested_by_idx").on(t.requestedBy),
     index("bookings_decided_by_idx").on(t.decidedBy),
+    index("bookings_event_idx").on(t.eventId),
+    // Both columns together, so a room can only be asked for by the club whose event it is.
+    foreignKey({ name: "bookings_event_of_requester_fk", columns: [t.eventId, t.requestedBy], foreignColumns: [events.id, events.organiserId] }).onDelete("restrict"),
+    // One room per event, even when two requests arrive at the same moment.
+    uniqueIndex("bookings_one_per_event").on(t.eventId).where(sql`${t.status} in ('pending', 'approved')`),
+    check("bookings_has_event_unless_blocked", sql`(${t.status} = 'blocked') = (${t.eventId} is null)`),
     check("bookings_status_known", sql`${t.status} in ('pending', 'approved', 'rejected', 'cancelled', 'blocked')`),
     check("bookings_ends_after_start", sql`${t.endsAt} > ${t.startsAt}`),
     check("bookings_headcount_positive", sql`${t.headcount} > 0`),
@@ -152,7 +203,8 @@ export const flexibleRequests = pgTable(
     requestedBy: uuid("requested_by")
       .notNull()
       .references(() => users.id, { onDelete: "restrict" }),
-    purpose: text().notNull(),
+    eventId: uuid("event_id").notNull(),
+    purpose: text().notNull(), // the name of the event
     headcount: integer().notNull(),
     requirements: text(),
 
@@ -180,6 +232,9 @@ export const flexibleRequests = pgTable(
   (t) => [
     index("flexible_requests_status_idx").on(t.status, t.createdAt),
     index("flexible_requests_requested_by_idx").on(t.requestedBy),
+    index("flexible_requests_event_idx").on(t.eventId),
+    foreignKey({ name: "flexible_requests_event_of_requester_fk", columns: [t.eventId, t.requestedBy], foreignColumns: [events.id, events.organiserId] }).onDelete("restrict"),
+    uniqueIndex("flexible_requests_one_per_event").on(t.eventId).where(sql`${t.status} = 'waiting'`),
     check("flexible_requests_status_known", sql`${t.status} in ('waiting', 'placed', 'rejected', 'withdrawn')`),
     check("flexible_requests_headcount_positive", sql`${t.headcount} > 0`),
     check("flexible_requests_durations", sql`${t.minMinutes} > 0 and ${t.minMinutes} <= ${t.maxMinutes}`),
@@ -227,6 +282,10 @@ export const festSettings = pgTable(
     // Rooms can only be booked between these two moments.
     bookingsOpenAt: timestamp("bookings_open_at", { withTimezone: true }).notNull(),
     bookingsCloseAt: timestamp("bookings_close_at", { withTimezone: true }).notNull(),
+    // true: clubs say what they can accept, and rooms are allotted together.
+    // false: clubs ask for one exact room and time.
+    flexibleBookings: boolean("flexible_bookings").notNull().default(true),
+    acceptingRequests: boolean("accepting_requests").notNull().default(true), // an admin can stop new ones
   },
   (t) => [
     check("fest_settings_one_row", sql`${t.id} = 1`),
@@ -266,6 +325,7 @@ export const walletTransactions = pgTable(
     // Sent by the page with each purchase, so repeating a request does not repeat the purchase.
     requestKey: uuid("request_key"),
     payCodeHash: text("pay_code_hash").unique(), // a code can pay only once, ever
+    eventId: uuid("event_id").references(() => events.id, { onDelete: "restrict" }), // when an event pass was bought or refunded
     refundOf: uuid("refund_of")
       .unique() // a payment can be refunded only once
       .references((): AnyPgColumn => walletTransactions.id, { onDelete: "restrict" }),
@@ -275,14 +335,15 @@ export const walletTransactions = pgTable(
     uniqueIndex("wallet_transactions_request_unique").on(t.userId, t.requestKey),
     index("wallet_transactions_user_idx").on(t.userId, t.line),
     index("wallet_transactions_seller_idx").on(t.sellerId, t.line),
+    index("wallet_transactions_event_idx").on(t.eventId),
     check("wallet_transactions_balance_not_negative", sql`${t.balanceAfterPaise} >= 0`),
     check("wallet_transactions_not_to_self", sql`${t.sellerId} <> ${t.userId}`),
     // Each kind has exactly the details that belong to it.
     check(
       "wallet_transactions_kind_details",
       sql`case ${t.kind}
-        when 'coupon' then ${t.amountPaise} > 0 and ${t.requestKey} is not null and ${t.sellerId} is null and ${t.payCodeHash} is null and ${t.refundOf} is null
-        when 'payment' then ${t.amountPaise} < 0 and ${t.requestKey} is not null and ${t.sellerId} is not null and ${t.payCodeHash} is not null and ${t.refundOf} is null
+        when 'coupon' then ${t.amountPaise} > 0 and ${t.requestKey} is not null and ${t.sellerId} is null and ${t.payCodeHash} is null and ${t.eventId} is null and ${t.refundOf} is null
+        when 'payment' then ${t.amountPaise} < 0 and ${t.requestKey} is not null and ${t.sellerId} is not null and num_nonnulls(${t.payCodeHash}, ${t.eventId}) = 1 and ${t.refundOf} is null
         when 'refund' then ${t.amountPaise} > 0 and ${t.requestKey} is null and ${t.sellerId} is not null and ${t.payCodeHash} is null and ${t.refundOf} is not null
         else false end`,
     ),
@@ -298,3 +359,66 @@ export const payCodes = pgTable("pay_codes", {
   codeHash: text("code_hash").notNull().unique(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 });
+
+// People from outside whom a club invites to its event. They need no account: a private link is
+// enough to answer.
+export const guests = pgTable(
+  "guests",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "restrict" }),
+    kind: text({ enum: ["guest", "performer"] }).notNull(),
+    name: text().notNull(),
+    email: text().notNull(),
+    arrivesAt: timestamp("arrives_at", { withTimezone: true }),
+    logistics: text(), // travel, stay, equipment, ... The guest can read it too
+
+    // Only the hash of the code in the link, as with sessions. A new link replaces the old one.
+    linkHash: text("link_hash").notNull().unique(),
+    status: text({ enum: ["invited", "accepted", "declined"] }).notNull().default("invited"),
+    message: text(), // from the guest to the club
+    answeredAt: timestamp("answered_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("guests_event_email_unique").on(t.eventId, sql`lower(${t.email})`),
+    unique("guests_id_event_unique").on(t.id, t.eventId), // lets a pass point to both, see passes
+    check("guests_kind_known", sql`${t.kind} in ('guest', 'performer')`),
+    check("guests_status_known", sql`${t.status} in ('invited', 'accepted', 'declined')`),
+    check("guests_answer_recorded", sql`(${t.status} = 'invited') = (${t.answeredAt} is null)`),
+  ],
+);
+
+// Lets one person into one event, once. It belongs either to someone with an account or to a guest.
+export const passes = pgTable(
+  "passes",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "restrict" }),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "restrict" }),
+    guestId: uuid("guest_id").unique(),
+    // The wallet line that paid for it. Empty for a free pass.
+    paymentId: uuid("payment_id")
+      .unique()
+      .references(() => walletTransactions.id, { onDelete: "restrict" }),
+    // What the QR holds. Not a hash, unlike pay codes: the holder must be able to see it again.
+    code: text().notNull().unique(),
+    checkedInAt: timestamp("checked_in_at", { withTimezone: true }),
+    checkedInBy: uuid("checked_in_by").references(() => users.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("passes_event_user_unique").on(t.eventId, t.userId),
+    index("passes_user_idx").on(t.userId),
+    index("passes_checked_in_idx").on(t.eventId, t.checkedInAt),
+    // Both columns together, so a guest's pass can only be for the event they were invited to.
+    foreignKey({ name: "passes_guest_of_event_fk", columns: [t.guestId, t.eventId], foreignColumns: [guests.id, guests.eventId] }).onDelete("restrict"),
+    check("passes_guests_do_not_pay", sql`${t.guestId} is null or ${t.paymentId} is null`),
+    check("passes_one_holder", sql`num_nonnulls(${t.userId}, ${t.guestId}) = 1`),
+    check("passes_check_in_recorded", sql`(${t.checkedInAt} is null) = (${t.checkedInBy} is null)`),
+  ],
+);

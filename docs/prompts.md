@@ -1237,6 +1237,104 @@ okay fine we will go to wallets now but remember these in the bookings addn feat
 students buy any amount of coupons and they are reflected in their balance. typically 200, 500. they will use that balance to buy things
 ```
 
+**221.** 2026-12-27 20:34
+```text
+Add sample stalls
+I'll put the 12 made-up stalls back in your database, with about 300 payments
+```
+
+**222.** 2026-12-27 20:37
+```text
+aight committed, start the booking additions
+```
+
+**223.** 2026-12-27 20:39
+```text
+for the refund confirmation pop up, make it hold to refund
+```
+
+**224.** 2026-12-27 20:41
+```text
+now we shall go to guest registration
+```
+
+**225.** 2026-12-27 20:42
+```text
+no it didnt
+```
+
+**226.** 2026-12-27 20:43
+```text
+how feasible is sending mails
+```
+
+**227.** 2026-12-27
+```text
+Passes and check-in
+QR passes for guests and students, scanned once at the gate
+```
+
+**228.** 2026-12-27 20:55
+```text
+> Students are limited by the room's size,
+
+no no no
+```
+
+## 2026-12-28
+
+**229.** 21:44
+```text
+we will add email later. do the admin dashboard
+```
+
+**230.** 22:04
+```text
+Booking additions
+Fix the club-side problems and add normal bookings; logs after that
+```
+
+**231.** 22:05
+```text
+what did i tell u to remember
+```
+
+**232.** 22:06
+```text
+okay first give admin an option to choose whether they want the bookings to be flexible kind or not. if they want to switch things, they have to decide on the existing requests.
+```
+
+**233.** 22:07
+```text
+give admin an option to stop or start the booking process. add venues, modify venues. let them add venues using a csv.
+```
+
+**234.**
+```text
+okay so room bookings happen after an event is made and not the other way round. events can either be public, private (where they specifically add who gets in). the assumed use for private is for logistics and shi. public events are visible and their room shows as tba until booking gets confirmed. they can set the price to the events or make them free. eitherway after purchase (or free) the people wanting to go that event will get a qr code. clubs can scan these during the entry. the club can only scan the entries to their event. a club can add people who help scan.
+```
+Answers to the AI's questions (passes while the room is to be announced; someone changes their mind; rooms per event):
+```text
+let people buy the passes. we can inform the cordinator and admin who can contact the respective club.
+The club decides
+One (Recommended)
+```
+
+**235.**
+```text
+the clubs should have a contact number (or two) associated to them. this is what is shown in the events page by default. they can add additional ph no to the event page. this contact number is also shown to admin in cases of refund bs.
+```
+
+**236.** (Replying to the AI's line "Old bookings that had no event became private events.")
+```text
+remove em and seed
+```
+
+**237.**
+```text
+club can scan by default yk that right
+```
+
 ## Side chat, 2026-12-25
 
 A side chat split off from the main session.

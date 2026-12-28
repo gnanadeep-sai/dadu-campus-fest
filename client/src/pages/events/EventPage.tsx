@@ -1,0 +1,334 @@
+import { type CurrentUser, type EventHelper, type EventPage as Event, formatRupees, type Guest, type PassHolder } from "@fest/shared";
+import { useState } from "react";
+import { Link, useParams } from "react-router";
+import { useConfirm } from "../../components/ConfirmDialog";
+import { Dialog } from "../../components/Dialog";
+import { ArrowIcon, DeleteIcon } from "../../components/icons";
+import { Phones } from "../../components/Phones";
+import { deleteButton, fittedPage, mainButton, pageTitle, panel, panelScroll, plainButton, toolbarButton } from "../../components/styles";
+import { useBookingWindow, useCalendar, useVenues } from "../../lib/bookings";
+import { useCancelEvent, useEvent, useNewLink, useRemoveFrom, useRemoveGuest } from "../../lib/events";
+import { formatDay, formatPlace, formatTime, notPast } from "../../lib/time";
+import { Badge } from "../bookings/Badge";
+import { RequestDialog } from "../venues/RequestDialog";
+import { EmailsDialog } from "./EmailsDialog";
+import { EventDialog } from "./EventDialog";
+import { GuestDialog } from "./GuestDialog";
+import { LinkDialog } from "./LinkDialog";
+import { roomTexts } from "./roomTexts";
+
+const badges = {
+  invited: { label: "No answer yet", look: "quiet" },
+  accepted: { label: "Coming", look: "good" },
+  declined: { label: "Not coming", look: "bad" },
+} as const;
+
+type Tab = "people" | "guests" | "helpers";
+
+// One event as its club sees it: the details, who has a pass, the guests, and who helps scan.
+export function EventPage({ user }: { user: CurrentUser }) {
+  const { eventId = "" } = useParams();
+  const { data: event, isError, error, refetch } = useEvent(eventId);
+  const [tab, setTab] = useState<Tab>("people");
+  const [open, setOpen] = useState<"event" | "room" | "guest" | "people" | "helpers" | Guest | null>(null);
+  const [link, setLink] = useState<{ name: string; code: string } | null>(null);
+  const newLink = useNewLink(eventId);
+  const removeGuest = useRemoveGuest(eventId);
+  const removePerson = useRemoveFrom(eventId, "people");
+  const removeHelper = useRemoveFrom(eventId, "helpers");
+  const cancel = useCancelEvent(eventId);
+  const confirm = useConfirm();
+
+  if (!event) {
+    return isError ? (
+      <div role="alert">
+        <p>{error.message}</p>
+        <button type="button" onClick={() => refetch()} className={`${mainButton} mt-3`}>
+          Try again
+        </button>
+      </div>
+    ) : (
+      <p role="status">Loading…</p>
+    );
+  }
+  const isOver = event.endsAt !== null && Date.parse(event.endsAt) <= Date.now();
+  const hasStarted = event.startsAt !== null && Date.parse(event.startsAt) <= Date.now();
+  const canChange = !event.cancelled && !isOver;
+  const needsRoom = canChange && event.room.state !== "booked" && event.room.state !== "waiting";
+  const problem = newLink.error ?? removeGuest.error ?? removePerson.error ?? removeHelper.error ?? cancel.error;
+
+  async function askNewLink(guest: Guest) {
+    const question = {
+      title: `New link for ${guest.name}?`,
+      details: ["Their old link stops working. Their answer is kept."],
+      action: "Make a new link",
+    };
+    if (await confirm(question)) newLink.mutate(guest.id, { onSuccess: ({ code }) => setLink({ name: guest.name, code }) });
+  }
+
+  async function askRemoveGuest(guest: Guest) {
+    const question = {
+      title: `Remove ${guest.name}?`,
+      details: ["Their details are deleted and their invitation link stops working."],
+      action: "Remove",
+      danger: true,
+    };
+    if (await confirm(question)) removeGuest.mutate(guest.id);
+  }
+
+  async function askRemovePerson({ id, name, paidPaise }: PassHolder) {
+    const paid = paidPaise > 0;
+    const question = {
+      title: paid ? `Refund ${name}?` : `Remove ${name}?`,
+      details: ["Their pass stops working.", ...(paid ? [`${formatRupees(paidPaise)} goes back to their wallet.`] : [])],
+      action: paid ? "Hold to refund" : "Remove",
+      hold: paid,
+      danger: true,
+    };
+    if (await confirm(question)) removePerson.mutate(id);
+  }
+
+  async function askCancel({ name, takenPaise }: Event) {
+    const question = {
+      title: `Cancel "${name}"?`,
+      details: [
+        "All passes and invitations stop working, and the room becomes free. This cannot be undone.",
+        ...(takenPaise > 0 ? [`${formatRupees(takenPaise)} goes back to the people who paid.`] : []),
+      ],
+      action: "Hold to cancel",
+      dismiss: "Keep event",
+      hold: true,
+    };
+    if (await confirm(question)) cancel.mutate();
+  }
+
+  const tabs: { id: Tab; label: string }[] = [
+    { id: "people", label: `Passes (${event.passes})` },
+    { id: "guests", label: `Guests (${event.invited})` },
+    { id: "helpers", label: `Helpers (${event.helpers.length})` },
+  ];
+  const add = tab === "guests" ? { label: "Invite a guest", open: "guest" as const } : tab === "helpers" ? { label: "Add helpers", open: "helpers" as const } : event.visibility === "private" ? { label: "Add people", open: "people" as const } : null;
+
+  return (
+    <section data-own-scroll className={fittedPage}>
+      <Link to="/events/mine" className="mb-2 flex w-fit items-center gap-1 text-sm font-medium text-brand-ink hover:underline">
+        <ArrowIcon direction="left" />
+        My events
+      </Link>
+      <div className={`${pageTitle} flex-wrap items-start`}>
+        <div className="min-w-0 flex-1 basis-72 text-sm text-ink-soft">
+          <h1 className="text-xl font-bold text-ink wrap-break-word">{event.name}</h1>
+          <p>{formatPlace(event)}</p>
+          {event.room.state !== "booked" && !event.cancelled && (
+            <p className={event.room.reason || event.room.state === "late" ? "text-danger-ink wrap-break-word" : "font-medium text-ink"}>
+              {roomTexts[event.room.state]}
+              {event.room.reason && `: ${event.room.reason}`}
+            </p>
+          )}
+          <p>
+            {event.visibility === "private" ? "Private" : `Public · ${event.pricePaise > 0 ? `${formatRupees(event.pricePaise)} per pass` : "Free"}`}
+            {event.takenPaise > 0 && ` · ${formatRupees(event.takenPaise)} taken`}
+          </p>
+          <p>{event.phones.length > 0 ? <>Contact: <Phones phones={event.phones} /></> : "No contact number"}</p>
+        </div>
+        {event.cancelled ? (
+          <Badge look="bad" label="Cancelled" />
+        ) : (
+          canChange && (
+            <div className="flex flex-wrap gap-2 text-sm">
+              {needsRoom && user.permissions.canRequestRooms && (
+                <button type="button" onClick={() => setOpen("room")} className={mainButton}>
+                  Request a room
+                </button>
+              )}
+              {event.room.state === "booked" && (
+                <Link to={`/check-in/${event.id}`} className={mainButton}>
+                  Scan passes
+                </Link>
+              )}
+              <button type="button" onClick={() => setOpen("event")} className={plainButton}>
+                Change
+              </button>
+              {!hasStarted && (
+                <button type="button" disabled={cancel.isPending} onClick={() => askCancel(event)} className={plainButton}>
+                  Cancel event
+                </button>
+              )}
+            </div>
+          )
+        )}
+      </div>
+      <div className={`${panel} md:flex md:flex-1`}>
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-6 border-b border-line px-4 text-sm font-medium">
+          <div className="flex gap-6">
+            {tabs.map(({ id, label }) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={tab === id}
+                onClick={() => setTab(id)}
+                className={`flex h-12 items-center border-b-2 -outline-offset-2 ${tab === id ? "border-brand-ink text-brand-ink" : "border-transparent text-ink-soft hover:text-ink"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {canChange && add && (
+            <button type="button" onClick={() => setOpen(add.open)} className={`${toolbarButton} my-1 h-9`}>
+              {add.label}
+            </button>
+          )}
+        </div>
+        <div className={panelScroll}>
+          {problem && (
+            <p role="alert" className="border-b border-line bg-danger-tint px-4 py-3 text-sm text-danger-ink">
+              {problem.message}
+            </p>
+          )}
+          {tab === "people" && <People event={event} onRemove={canChange ? askRemovePerson : undefined} isBusy={removePerson.isPending} />}
+          {tab === "helpers" && <Helpers helpers={event.helpers} onRemove={canChange ? ({ id }) => removeHelper.mutate(id) : undefined} isBusy={removeHelper.isPending} />}
+          {tab === "guests" && (
+            <>
+              {event.guests.length === 0 && <p className="p-4 text-ink-soft">Nobody has been invited yet. Guests and performers answer by a private link, without an account.</p>}
+              <ul className="divide-y divide-line">
+                {event.guests.map((guest) => (
+                  <li key={guest.id} className="gap-4 px-4 py-3 text-sm sm:flex sm:items-start sm:justify-between">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="min-w-0 text-base font-semibold wrap-break-word">{guest.name}</h3>
+                        <Badge {...badges[guest.status]} />
+                      </div>
+                      <p className="text-ink-soft wrap-anywhere">
+                        {guest.kind === "performer" ? "Performer" : "Guest"} · {guest.email}
+                      </p>
+                      {guest.arrivesAt && (
+                        <p className="text-ink-soft">
+                          Arrives {formatDay(guest.arrivesAt)}, {formatTime(guest.arrivesAt)}
+                        </p>
+                      )}
+                      {guest.logistics && <p className="whitespace-pre-line text-ink-soft wrap-break-word">{guest.logistics}</p>}
+                      {guest.message && <p className="mt-1 whitespace-pre-line wrap-break-word">“{guest.message}”</p>}
+                    </div>
+                    {canChange && (
+                      <div className="flex shrink-0 items-center gap-2 max-sm:mt-3">
+                        <button type="button" disabled={newLink.isPending} onClick={() => askNewLink(guest)} className={toolbarButton}>
+                          New link
+                        </button>
+                        <button type="button" onClick={() => setOpen(guest)} className={toolbarButton}>
+                          Change
+                        </button>
+                        <button type="button" aria-label={`Remove ${guest.name}`} disabled={removeGuest.isPending} onClick={() => askRemoveGuest(guest)} className={deleteButton}>
+                          <DeleteIcon />
+                        </button>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      </div>
+      {open === "event" && <EventDialog user={user} event={event} onClose={() => setOpen(null)} />}
+      {open === "room" && <RoomRequest eventId={event.id} onClose={() => setOpen(null)} />}
+      {(open === "people" || open === "helpers") && <EmailsDialog eventId={event.id} list={open} onClose={() => setOpen(null)} />}
+      {(open === "guest" || (open !== null && typeof open === "object")) && (
+        <GuestDialog event={event} guest={open === "guest" ? undefined : open} onInvited={setLink} onClose={() => setOpen(null)} />
+      )}
+      {link && <LinkDialog {...link} onClose={() => setLink(null)} />}
+    </section>
+  );
+}
+
+function People({ event, onRemove, isBusy }: { event: Event; onRemove?: (person: PassHolder) => void; isBusy: boolean }) {
+  if (event.people.length === 0) {
+    return <p className="p-4 text-ink-soft">{event.visibility === "private" ? "Nobody has been added yet." : "Nobody has a pass yet."}</p>;
+  }
+  return (
+    <ul className="divide-y divide-line">
+      {event.people.map((person) => (
+        <li key={person.id} className="flex items-center justify-between gap-4 px-4 py-2 text-sm">
+          <div className="min-w-0">
+            <p className="font-medium wrap-break-word">{person.name}</p>
+            {person.name !== person.email && <p className="text-ink-soft wrap-anywhere">{person.email}</p>}
+          </div>
+          <div className="flex min-h-10 shrink-0 items-center gap-3 text-ink-soft tabular-nums">
+            {person.paidPaise > 0 && (event.cancelled ? "Refunded" : `Paid ${formatRupees(person.paidPaise)}`)}
+            {person.checkedInAt ? (
+              <Badge look="good" label="Let in" />
+            ) : (
+              onRemove &&
+              (person.paidPaise > 0 ? (
+                <button type="button" aria-label={`Refund ${person.name}`} disabled={isBusy} onClick={() => onRemove(person)} className={`${toolbarButton} text-ink`}>
+                  Refund
+                </button>
+              ) : (
+                <button type="button" aria-label={`Remove ${person.name}`} disabled={isBusy} onClick={() => onRemove(person)} className={deleteButton}>
+                  <DeleteIcon />
+                </button>
+              ))
+            )}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Helpers({ helpers, onRemove, isBusy }: { helpers: EventHelper[]; onRemove?: (helper: EventHelper) => void; isBusy: boolean }) {
+  if (helpers.length === 0) return <p className="p-4 text-ink-soft">Only you can scan passes for this event. Add people who help at the gate.</p>;
+  return (
+    <ul className="divide-y divide-line">
+      {helpers.map((helper) => (
+        <li key={helper.id} className="flex items-center justify-between gap-4 px-4 py-2 text-sm">
+          <div className="min-w-0">
+            <p className="font-medium wrap-break-word">{helper.name}</p>
+            {helper.name !== helper.email && <p className="text-ink-soft wrap-anywhere">{helper.email}</p>}
+          </div>
+          {onRemove && (
+            <button type="button" aria-label={`Remove ${helper.name}`} disabled={isBusy} onClick={() => onRemove(helper)} className={deleteButton}>
+              <DeleteIcon />
+            </button>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// The same form as on the Venues page, with this event chosen.
+function RoomRequest({ eventId, onClose }: { eventId: string; onClose: () => void }) {
+  const venues = useVenues();
+  const bookings = useCalendar();
+  const rules = useBookingWindow();
+  if (!venues.data || !rules.data) return null;
+  const problem = !rules.data.accepting ? "Room requests are stopped right now." : Date.parse(rules.data.closesAt) <= Date.now() ? "The booking hours are over." : venues.data.length === 0 ? "No venues have been added yet." : null;
+  if (problem) {
+    return (
+      <Dialog title="Request a room" onClose={onClose}>
+        {(close) => (
+          <>
+            <p className="mt-3 text-sm">{problem}</p>
+            <div className="mt-5 flex justify-end">
+              <button type="button" onClick={close} className={plainButton}>
+                Close
+              </button>
+            </div>
+          </>
+        )}
+      </Dialog>
+    );
+  }
+  return (
+    <RequestDialog
+      eventId={eventId}
+      venues={venues.data}
+      bookings={bookings.data ?? []}
+      wanted={null}
+      startsAt={notPast(new Date(rules.data.opensAt))}
+      times={rules.data}
+      onClose={onClose}
+      onSent={() => {}}
+    />
+  );
+}

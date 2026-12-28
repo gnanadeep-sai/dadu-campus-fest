@@ -46,6 +46,7 @@ export async function findSessionUser(token: string): Promise<CurrentUser | null
     email: user.email,
     displayName: user.displayName ?? user.email,
     pictureUrl: user.pictureUrl,
+    phones: user.phones,
     role: role.name,
     permissions: permissionsSchema.parse(role),
   };

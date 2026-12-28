@@ -15,14 +15,20 @@ export const bookingTime = z.iso.datetime({ offset: true, error: "Choose a date 
 
 // What every request says about itself.
 export const bookingAbout = {
-  purpose: z
-    .string()
-    .trim()
-    .min(3, "Say what the room is for, in at least 3 characters")
-    .max(100, "Keep the purpose under 100 characters"),
+  eventId: z.uuid("Choose the event this room is for"), // a room is always for one of your own events
   headcount: z.number("Enter how many people will come").int("Enter a whole number of people").min(1, "At least one person has to come").max(100_000),
   requirements: z.string().trim().max(500, "Keep the requirements under 500 characters"),
 };
+
+// A normal request: one room, one time.
+export const newBookingSchema = z
+  .object({ ...bookingAbout, venueId: z.uuid("Choose a room"), startsAt: bookingTime, endsAt: bookingTime })
+  .refine(({ startsAt, endsAt }) => Date.parse(endsAt) > Date.parse(startsAt), "The end must be after the start")
+  .refine(
+    ({ startsAt, endsAt }) => Date.parse(endsAt) - Date.parse(startsAt) <= MAX_BOOKING_HOURS * HOUR,
+    `A booking can last at most ${MAX_BOOKING_HOURS} hours`,
+  );
+export type NewBooking = z.infer<typeof newBookingSchema>;
 
 export const rejectBookingSchema = z.object({
   reason: z
@@ -37,7 +43,7 @@ export const bookingSchema = z.object({
   id: z.uuid(),
   venue: z.object({ id: z.uuid(), name: z.string(), capacity: z.number() }),
   requestedBy: z.object({ id: z.uuid(), name: z.string() }),
-  purpose: z.string(),
+  purpose: z.string(), // the name of the event
   headcount: z.number(),
   requirements: z.string().nullable(),
   startsAt: z.string(),
@@ -96,6 +102,18 @@ export const bookingWindowSchema = z
   );
 export type BookingWindow = z.infer<typeof bookingWindowSchema>;
 
+// What everyone needs to know before asking for a room.
+export const bookingRulesSchema = z.object({ opensAt: z.string(), closesAt: z.string(), flexible: z.boolean(), accepting: z.boolean() });
+export type BookingRules = z.infer<typeof bookingRulesSchema>;
+
+// Set by an admin for the whole fest. Whatever is left out stays as it is.
+export const changeBookingSettingsSchema = z.object({
+  flexible: z.boolean().optional(), // or normal. Can only be switched while no request is waiting
+  accepting: z.boolean().optional(), // whether clubs can send new requests
+});
+export type ChangeBookingSettings = z.infer<typeof changeBookingSettingsSchema>;
+export const bookingSettingsSchema = z.object({ flexible: z.boolean(), accepting: z.boolean(), waiting: z.number().int() });
+
 // Changing the times keeps existing bookings, so the admin is told how many are now outside.
 export const savedWindowSchema = z.object({ bookingsOutside: z.number() });
 
@@ -106,7 +124,7 @@ export const calendarBookingSchema = z.object({
   startsAt: z.string(),
   endsAt: z.string(),
   status: z.enum(["pending", "approved", "blocked"]),
-  purpose: z.string().nullable(), // for a blocked time, the reason
+  purpose: z.string().nullable(), // the event, or the reason of a block. Empty for private events
   requestedBy: z.string().nullable(),
 });
 export type CalendarBooking = z.infer<typeof calendarBookingSchema>;

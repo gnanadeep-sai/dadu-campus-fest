@@ -79,8 +79,13 @@ authRouter.patch("/me", requireLogin, async (req, res) => {
     return;
   }
   const user = req.user!; // requireLogin made sure of this
+  // Nobody else's number is shown anywhere, so there is no reason to store it.
+  if (body.data.phones?.length && !user.permissions.canManageEvents) {
+    res.status(403).json({ error: "Only people who organise events have contact numbers" });
+    return;
+  }
   await updateProfile(user.id, body.data);
-  res.json({ ...user, ...body.data });
+  res.json({ ...user, displayName: body.data.displayName, phones: body.data.phones ?? user.phones });
 });
 
 authRouter.post("/logout", async (req, res) => {

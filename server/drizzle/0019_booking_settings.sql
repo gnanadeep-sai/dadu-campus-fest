@@ -1,0 +1,2 @@
+ALTER TABLE "fest_settings" ADD COLUMN "flexible_bookings" boolean DEFAULT true NOT NULL;--> statement-breakpoint
+ALTER TABLE "fest_settings" ADD COLUMN "accepting_requests" boolean DEFAULT true NOT NULL;

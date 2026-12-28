@@ -1,0 +1,116 @@
+import type { VenueResult } from "@fest/shared";
+import request from "supertest";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { app } from "../src/app";
+import { readCsv } from "../src/csv";
+import { db, pool } from "../src/db";
+import { bookings, users, venues } from "../src/db/schema";
+import { addExactRequest, clearEvents, loginAs } from "./helpers";
+
+const call = (method: "get" | "post" | "patch", path: string, body: object = {}, cookie = admin) =>
+  request(app)[method](`/api/venues${path}`).set("Cookie", cookie).send(body);
+const upload = async (csv: string) =>
+  (await call("post", "/import", { csv }).expect(200)).body.map(({ line, status }: VenueResult) => [line, status]);
+const all = async () => Object.fromEntries((await db.select().from(venues)).map(({ name, capacity }) => [name, capacity]));
+const inHours = (hours: number) => new Date(Date.now() + hours * 3_600_000);
+
+let admin: string;
+let hall: string;
+
+beforeEach(async () => {
+  await clearEvents();
+  await db.delete(users);
+  await db.delete(venues);
+  hall = (await db.insert(venues).values({ name: "Hall", capacity: 100 }).returning())[0]?.id ?? "";
+  admin = await loginAs("admin", "admin@example.com");
+});
+afterAll(async () => {
+  await clearEvents();
+  await pool.end();
+});
+
+async function bookHall(headcount: number, from: number) {
+  const club = await loginAs("club");
+  await loginAs("coordinator", `c${from}@example.com`);
+  const decider = (await db.select().from(users)).find(({ email }) => email === `c${from}@example.com`);
+  await addExactRequest(club, {
+    venueId: hall, purpose: "Quiz", headcount, startsAt: inHours(from), endsAt: inHours(from + 1),
+    status: "approved", decidedBy: decider?.id, decidedAt: new Date(),
+  });
+}
+
+it("lets only admins change venues", async () => {
+  await request(app).post("/api/venues").send({ name: "New", capacity: 5 }).expect(401);
+  for (const role of ["club", "coordinator", "student"]) {
+    const cookie = await loginAs(role);
+    await call("post", "", { name: "New", capacity: 5 }, cookie).expect(403);
+    await call("patch", `/${hall}`, { name: "New", capacity: 5 }, cookie).expect(403);
+    await call("post", "/import", { csv: "New,5" }, cookie).expect(403);
+    await call("get", "", {}, cookie).expect(200);
+  }
+  expect(await all()).toEqual({ Hall: 100 });
+});
+
+describe("one venue", () => {
+  it("can be added and changed", async () => {
+    await call("post", "", { name: " Studio ", capacity: 40 }).expect(201);
+    expect((await call("patch", `/${hall}`, { name: "HALL", capacity: 120 }).expect(200)).body).toEqual({ bookingsTooLarge: 0 });
+    expect(await all()).toEqual({ HALL: 120, Studio: 40 });
+  });
+
+  it("keeps names different, ignoring capitals", async () => {
+    await call("post", "", { name: "hall", capacity: 5 }).expect(409);
+    const { id } = (await call("post", "", { name: "Studio", capacity: 5 }).expect(201)).body;
+    await call("patch", `/${id}`, { name: "hall", capacity: 5 }).expect(409);
+  });
+
+  it("refuses impossible values and unknown venues", async () => {
+    for (const body of [{ name: " ", capacity: 5 }, { name: "A", capacity: 0 }, { name: "A", capacity: 1.5 }, { name: "A" }]) {
+      await call("post", "", body).expect(400);
+    }
+    await call("patch", `/${crypto.randomUUID()}`, { name: "A", capacity: 5 }).expect(404);
+    await call("patch", "/nonsense", { name: "A", capacity: 5 }).expect(404);
+  });
+
+  it("keeps bookings when the room gets smaller, and says how many no longer fit", async () => {
+    await bookHall(80, 5);
+    await bookHall(40, 10);
+    await bookHall(90, -5); // over
+    expect((await call("patch", `/${hall}`, { name: "Hall", capacity: 50 }).expect(200)).body).toEqual({ bookingsTooLarge: 1 });
+    expect(await db.$count(bookings)).toBe(3);
+  });
+});
+
+describe("a CSV of venues", () => {
+  it("adds new ones and updates the size of known ones", async () => {
+    expect(await upload('name,capacity\r\nStudio,40\r\nhall,150\r\n\r\n"Lab, Block A",30\r\n')).toEqual([[2, "added"], [3, "changed"], [5, "added"]]);
+    expect(await all()).toEqual({ Hall: 150, Studio: 40, "Lab, Block A": 30 });
+    expect(await upload("Hall,150")).toEqual([[1, "unchanged"]]);
+  });
+
+  it("saves the good lines and explains the bad ones", async () => {
+    expect(await upload("Good,5\nNo size\nMany,ten\nZero,0\nTwice,5\ntwice,6\nExtra,5,6\nMinus,-4")).toEqual([
+      [1, "added"], [2, "failed"], [3, "failed"], [4, "failed"], [5, "failed"], [6, "failed"], [7, "failed"], [8, "failed"],
+    ]);
+    expect(await all()).toEqual({ Hall: 100, Good: 5 });
+  });
+
+  it("does not quietly make a room too small for a booking", async () => {
+    await bookHall(80, 5);
+    expect(await upload("Hall,79")).toEqual([[1, "failed"]]);
+    expect(await upload("Hall,80")).toEqual([[1, "changed"]]);
+  });
+
+  it("refuses empty and endless files", async () => {
+    await call("post", "/import", { csv: "name,capacity\n" }).expect(400);
+    await call("post", "/import", { csv: Array.from({ length: 501 }, (_, i) => `R${i},5`).join("\n") }).expect(400);
+    expect((await upload(Array.from({ length: 500 }, (_, i) => `R${i},5`).join("\n"))).length).toBe(500);
+  });
+
+  it("reads quotes the way spreadsheets write them", () => {
+    expect(readCsv('\uFEFF"The ""Big"" Hall", 20\n , \nA"B,3')).toEqual([
+      { line: 1, cells: ['The "Big" Hall', "20"] },
+      { line: 3, cells: ['A"B', "3"] },
+    ]);
+  });
+});

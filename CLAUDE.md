@@ -64,9 +64,13 @@ Learning matters as much as shipping. Keep replies calm and short, with one main
 - [x] Booking: request, approve or reject with a reason, cancel, no-overlap rule in PostgreSQL, one scrollable timeline of all venues, booking hours set by an admin (`fest_settings`), rooms blocked by an admin (status `blocked`)
 - [x] Flexible booking: clubs give durations, cutoffs and preferences, and a coordinator reviews, sets things by hand, orders priorities and allots everyone together (`docs/flexible-booking.md`). Built before the wallet at the developer's request
 - [x] Wallet: buy coupons of any amount into one balance (their decision, 2026-12-27), pay with a one-time QR, stalls take payments and refund them. Rules in `docs/architecture.md`. Still to try with a real camera
-- [ ] Booking additions, after the wallet (their list, 2026-12-27): an option for normal bookings (one exact room and time) instead of flexible ones; go through the club side of booking; better logs (ask what they should cover)
-- [ ] Events, guests, passes, check-in
-- [ ] Admin dashboard
+- [x] Booking settings (their decision, 2026-12-28): an admin chooses flexible or normal requests for the whole fest, and can only switch once every waiting request is decided. An admin can also stop and start new requests
+- [x] Venues: an admin adds and edits them, one by one or by CSV (`name,capacity`). No deleting yet
+- [ ] Rest of the booking additions: clubs can edit a waiting request; the flexible form warns about small or taken rooms; requests whose time has passed stop saying "Waiting"; clubs are told about decisions; better logs (ask what they should cover)
+- [x] Events first (their decision, 2026-12-28): a club makes an event (public, or private with people it adds; free or paid), then requests its one room. Until then it shows "to be announced", but passes can already be bought. Coordinators and admins see events with passes and no room, with the club's contact numbers. Guests and performers are invited by private link, without an account
+- [x] Passes and check-in: QR passes, scanned once, only by the event's club and the helpers it adds (no role permission). Paid from the wallet; only the club refunds. No limit by room size (their decision, 2026-12-27). Still to try with a real camera
+- [ ] Maybe: send invitation links by email (they asked, 2026-12-27). Needs an email service account and a key in `.env`; copying the link stays the base
+- [x] Admin dashboard: live (every 5 seconds) pending approvals, rooms in use, sales, footfall. Rules in `docs/architecture.md`
 - [ ] UI/UX polish, after the creative features: consistent look, phone layout, clear loading/error/empty messages, accessibility, first-time user walkthrough
 - [ ] Security review, small load test, one-page security note, pitch
 - [ ] Deployment on Vercel + Render, at the very end (their decision, 2026-12-26). Settings are written and tested locally; steps in `docs/deployment.md`. Until then, test QR scanning with the laptop camera on localhost

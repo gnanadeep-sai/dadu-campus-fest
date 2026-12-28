@@ -1,9 +1,9 @@
-import type { BlockResult, Booking, BookingWindow, CalendarBooking, CurrentUser, NewBlock } from "@fest/shared";
-import { and, asc, count, desc, eq, gt, inArray, lt, ne, or, type SQL, sql } from "drizzle-orm";
+import type { BlockResult, Booking, BookingRules, BookingWindow, CalendarBooking, ChangeBookingSettings, CurrentUser, NewBlock, NewBooking } from "@fest/shared";
+import { and, asc, count, desc, eq, gt, inArray, lt, lte, ne, or, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "../../db";
 import { dbErrorCode, OVERLAP } from "../../db/errors";
-import { bookings, festSettings, users, venues } from "../../db/schema";
+import { bookings, events, festSettings, flexibleRequests, users, venues } from "../../db/schema";
 
 // Either it worked, or the reason it did not, with the HTTP status to send.
 export type Refusal = { ok: false; status: 400 | 403 | 404 | 409; error: string };
@@ -72,12 +72,108 @@ export const listDecided = () =>
 export async function festTimes() {
   const [settings] = await db.select().from(festSettings);
   if (!settings) throw new Error("fest_settings has no row. The migration adds it");
-  return { opens: settings.bookingsOpenAt, closes: settings.bookingsCloseAt };
+  return { opens: settings.bookingsOpenAt, closes: settings.bookingsCloseAt, flexible: settings.flexibleBookings, accepting: settings.acceptingRequests };
 }
 
-export async function getWindow(): Promise<BookingWindow> {
+export async function getRules(): Promise<BookingRules> {
+  const { opens, closes, flexible, accepting } = await festTimes();
+  return { opensAt: opens.toISOString(), closesAt: closes.toISOString(), flexible, accepting };
+}
+
+export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+// Requests of either kind that can still be decided.
+async function countWaiting(read: Pick<typeof db, "$count"> = db): Promise<number> {
+  const now = new Date();
+  return (
+    (await read.$count(flexibleRequests, and(eq(flexibleRequests.status, "waiting"), gt(flexibleRequests.latestEnd, now)))) +
+    (await read.$count(bookings, and(eq(bookings.status, "pending"), gt(bookings.startsAt, now))))
+  );
+}
+
+export async function getSettings() {
+  const { flexible, accepting } = await festTimes();
+  return { flexible, accepting, waiting: await countWaiting() };
+}
+
+// Stops or starts requests, and switches between flexible and normal ones. "update" waits for
+// requests that are being saved right now, and makes later ones wait, so none can slip through.
+export function saveSettings({ flexible, accepting }: ChangeBookingSettings): Promise<{ ok: true } | Refusal> {
+  return db.transaction(async (tx) => {
+    const [now] = await tx.select().from(festSettings).for("update");
+    if (!now) throw new Error("fest_settings has no row. The migration adds it");
+    const switches = flexible !== undefined && flexible !== now.flexibleBookings;
+    const waiting = switches ? await countWaiting(tx) : 0;
+    if (waiting > 0) {
+      return refuse(409, `${waiting} ${waiting === 1 ? "request is" : "requests are"} still waiting. Decide on every request before switching`);
+    }
+    await tx.update(festSettings).set({ flexibleBookings: flexible ?? now.flexibleBookings, acceptingRequests: accepting ?? now.acceptingRequests });
+    return { ok: true };
+  });
+}
+
+// Call this before saving a request, in the same transaction: "share" keeps an admin from
+// stopping or switching until the request is saved.
+export async function refuseIfClosed(tx: Transaction, wanted: "flexible" | "normal"): Promise<Refusal | undefined> {
+  const [now] = await tx.select().from(festSettings).for("share");
+  if (!now?.acceptingRequests) return refuse(409, "Room requests are stopped right now");
+  if (now.flexibleBookings === (wanted === "flexible")) return undefined;
+  return refuse(409, "An admin just changed how rooms are requested. Open the form again");
+}
+
+// The event that a room is asked for. It must be theirs, and have no room or waiting request.
+// The lock makes two requests for one event wait for each other.
+export async function eventToBook(tx: Transaction, userId: string, eventId: string) {
+  const [event] = await tx.select().from(events).where(and(eq(events.id, eventId), eq(events.organiserId, userId))).for("no key update");
+  if (!event) return refuse(404, "This event does not exist");
+  if (event.cancelledAt) return refuse(409, "This event was cancelled");
+  // Requests that nobody decided in time would otherwise be in the way for ever.
+  const now = new Date();
+  await tx.update(bookings).set({ status: "cancelled" }).where(and(eq(bookings.eventId, eventId), eq(bookings.status, "pending"), lte(bookings.startsAt, now)));
+  await tx
+    .update(flexibleRequests)
+    .set({ status: "withdrawn" })
+    .where(and(eq(flexibleRequests.eventId, eventId), eq(flexibleRequests.status, "waiting"), lte(flexibleRequests.latestEnd, now)));
+
+  const [booking] = await tx.select().from(bookings).where(and(eq(bookings.eventId, eventId), inArray(bookings.status, ["pending", "approved"])));
+  if (booking?.status === "approved") return refuse(409, "This event already has a room");
+  const waiting = await tx.$count(flexibleRequests, and(eq(flexibleRequests.eventId, eventId), eq(flexibleRequests.status, "waiting")));
+  if (booking || waiting > 0) return refuse(409, "This event is already waiting for a room");
+  return { ok: true as const, event };
+}
+
+// A normal request: one room, one time. It still needs someone to approve it.
+export async function addBooking(userId: string, wanted: NewBooking): Promise<Outcome> {
+  const startsAt = new Date(wanted.startsAt);
+  const endsAt = new Date(wanted.endsAt);
   const { opens, closes } = await festTimes();
-  return { opensAt: opens.toISOString(), closesAt: closes.toISOString() };
+  if (startsAt < opens || endsAt > closes) return refuse(400, "Rooms can only be booked during the fest");
+  if (startsAt <= new Date()) return refuse(400, "The start has already passed");
+
+  return db.transaction(async (tx) => {
+    const closed = await refuseIfClosed(tx, "normal");
+    if (closed) return closed;
+    const open = await eventToBook(tx, userId, wanted.eventId);
+    if (!open.ok) return open;
+    const [room] = await tx.select().from(venues).where(eq(venues.id, wanted.venueId));
+    if (!room) return refuse(404, "This room no longer exists");
+    if (wanted.headcount > room.capacity) return refuse(400, `${room.name} holds only ${room.capacity} people`);
+    // Only saves everyone a pointless request. What prevents a double booking is bookings_no_overlap.
+    const taken = await tx.$count(
+      bookings,
+      and(eq(bookings.venueId, room.id), inArray(bookings.status, takesRoom), lt(bookings.startsAt, endsAt), gt(bookings.endsAt, startsAt)),
+    );
+    if (taken > 0) return refuse(409, `${room.name} is already booked or blocked for part of this time`);
+    const [added] = await tx
+      .insert(bookings)
+      .values({
+        venueId: room.id, requestedBy: userId, eventId: open.event.id, purpose: open.event.name, headcount: wanted.headcount,
+        requirements: wanted.requirements || null, startsAt, endsAt,
+      })
+      .returning({ id: bookings.id });
+    if (!added) throw new Error("The request was not saved");
+    return { ok: true, id: added.id };
+  });
 }
 
 // Returns how many bookings that still matter are now outside the new times.
@@ -106,9 +202,10 @@ export async function listCalendar(viewer: CurrentUser): Promise<CalendarBooking
   const seesPending = canRequestRooms || canApproveBookings;
 
   const rows = await db
-    .select({ booking: bookings, name: requester.displayName })
+    .select({ booking: bookings, name: requester.displayName, visibility: events.visibility })
     .from(bookings)
     .innerJoin(requester, eq(requester.id, bookings.requestedBy))
+    .leftJoin(events, eq(events.id, bookings.eventId))
     .where(
       and(
         inArray(bookings.status, seesPending ? [...takesRoom, "pending"] : takesRoom),
@@ -118,7 +215,7 @@ export async function listCalendar(viewer: CurrentUser): Promise<CalendarBooking
     )
     .orderBy(asc(bookings.startsAt), bookings.id);
 
-  return rows.map(({ booking, name }) => {
+  return rows.map(({ booking, name, visibility }) => {
     const status = booking.status === "approved" || booking.status === "blocked" ? booking.status : "pending";
     return {
       id: booking.id,
@@ -126,7 +223,8 @@ export async function listCalendar(viewer: CurrentUser): Promise<CalendarBooking
       startsAt: booking.startsAt.toISOString(),
       endsAt: booking.endsAt.toISOString(),
       status,
-      purpose: status === "pending" ? null : booking.purpose,
+      // What a private event is called is only for its club and the people who give out rooms.
+      purpose: status === "pending" || (visibility === "private" && !canApproveBookings && booking.requestedBy !== viewer.id) ? null : booking.purpose,
       requestedBy: status === "approved" ? name : null,
     };
   });
