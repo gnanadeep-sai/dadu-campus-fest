@@ -82,6 +82,9 @@ const tickets: Record<string, { rupees: number; people?: number }> = {
   "Film awards": { rupees: 150 },
 };
 
+// A few have a limited number of passes. The first one is sold out.
+const limits: Record<string, number> = { "Improv night": 5, "Movie night": 60, "Garba night": 90, "Escape room": 12 };
+
 // These have passes out while their room may still be "to be announced".
 export const popular: Record<string, string> = {
   "Movie night": "Three short films and one long one. Bring a blanket.",
@@ -97,4 +100,5 @@ export const offerOf = (name: string) => ({
   description: popular[name] ?? null,
   pricePaise: (tickets[name]?.rupees ?? 0) * 100,
   peoplePerPass: tickets[name]?.people ?? 1,
+  passLimit: limits[name] ?? null,
 });

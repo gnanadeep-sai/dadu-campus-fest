@@ -40,11 +40,20 @@ export const withIsoTimes = <T extends { startsAt: Date | null; endsAt: Date | n
 
 const notOver = () => or(isNull(bookings.id), gt(bookings.endsAt, new Date()));
 
+const userPassCount = sql<number>`(select count(*) from ${passes} where ${passes.eventId} = ${events.id} and ${passes.userId} is not null)`.mapWith(Number);
+
 // Public events, and private ones this person was added to. Those without a room come last.
 export async function listSchedule(userId: string): Promise<ScheduleItem[]> {
   const hasPass = sql<boolean>`exists (select 1 from ${passes} where ${passes.eventId} = ${events.id} and ${passes.userId} = ${userId})`;
   const rows = await db
-    .select({ ...eventColumns, hasPass, isOwn: sql<boolean>`${events.organiserId} = ${userId}` })
+    .select({
+      ...eventColumns,
+      hasPass,
+      isOwn: sql<boolean>`${events.organiserId} = ${userId}`,
+      passesOpen: events.passesOpen,
+      // The club may have lowered the limit below what is out already.
+      passesLeft: sql<number | null>`case when ${events.passLimit} is not null then greatest(${events.passLimit} - ${userPassCount}, 0) end`.mapWith(Number),
+    })
     .from(events)
     .innerJoin(users, eq(users.id, events.organiserId))
     .leftJoin(bookings, roomOfEvent)
@@ -91,7 +100,6 @@ async function roomStates(eventIds: string[]): Promise<Map<string, RoomState>> {
 }
 
 const passCount = sql<number>`(select count(*) from ${passes} where ${passes.eventId} = ${events.id})`.mapWith(Number);
-const userPassCount = sql<number>`(select count(*) from ${passes} where ${passes.eventId} = ${events.id} and ${passes.userId} is not null)`.mapWith(Number);
 const guestCount = (which: SQL) => sql<number>`(select count(*) from ${guests} where ${guests.eventId} = ${events.id} and ${which})`.mapWith(Number);
 // Payments are negative, because they are written from the buyer's side. Refunds cancel them out.
 const taken = sql<number>`(select coalesce(-sum(${walletTransactions.amountPaise}), 0) from ${walletTransactions} where ${walletTransactions.eventId} = ${events.id})`.mapWith(Number);
@@ -107,6 +115,8 @@ async function findOwn(userId: string, where?: SQL): Promise<OwnEvent[]> {
       invited: guestCount(sql`true`),
       accepted: guestCount(sql`${guests.status} = 'accepted'`),
       passes: userPassCount,
+      passLimit: events.passLimit,
+      passesOpen: events.passesOpen,
       takenPaise: taken,
     })
     .from(events)
@@ -222,6 +232,16 @@ export function changeEvent(userId: string, eventId: string, details: Details): 
       await tx.update(flexibleRequests).set({ purpose }).where(and(eq(flexibleRequests.eventId, eventId), eq(flexibleRequests.status, "waiting")));
       await tx.update(bookings).set({ purpose }).where(and(eq(bookings.eventId, eventId), inArray(bookings.status, ["pending", "approved"])));
     }
+    return { ok: true, id: eventId };
+  });
+}
+
+// Stops people from getting passes, or lets them again. Passes already given out keep working.
+export function setPassesOpen(userId: string, eventId: string, passesOpen: boolean): Promise<Outcome> {
+  return db.transaction(async (tx) => {
+    const open = await lockOwn(tx, userId, eventId);
+    if (!open.ok) return open;
+    await tx.update(events).set({ passesOpen }).where(eq(events.id, eventId));
     return { ok: true, id: eventId };
   });
 }

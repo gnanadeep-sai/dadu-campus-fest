@@ -187,7 +187,7 @@ const buyerIds = buyers.map(({ id }) => id);
 // bought the same way as on the page, so every balance stays right.
 const isNew = [...newEventIds, ...requests.map(({ eventId }) => eventId)];
 const forPasses = await db
-  .select({ id: events.id, name: events.name, pricePaise: events.pricePaise, people: events.peoplePerPass, bookingId: bookings.id })
+  .select({ id: events.id, name: events.name, pricePaise: events.pricePaise, people: events.peoplePerPass, passLimit: events.passLimit, bookingId: bookings.id })
   .from(events)
   .leftJoin(bookings, and(eq(bookings.eventId, events.id), eq(bookings.status, "approved")))
   .where(and(inArray(events.id, isNew), eq(events.visibility, "public"), isNull(events.cancelledAt), or(isNull(bookings.id), gt(bookings.endsAt, new Date()))))
@@ -203,7 +203,7 @@ for (const [i, event] of forPasses.entries()) {
   const isPopular = event.name in popular;
   if (!event.bookingId && !isPopular) continue;
   // Every fifth event draws a crowd, the others a few.
-  const interested = holders.filter((_, j) => (i * 7 + j * 3) % 10 < (isPopular || i % 5 === 0 ? 4 : 1));
+  const interested = holders.filter((_, j) => (i * 7 + j * 3) % 10 < (isPopular || i % 5 === 0 ? 4 : 1)).slice(0, event.passLimit ?? undefined);
   // Everyone at once: each person has their own wallet, so nobody waits for anybody.
   const bought = await Promise.all(
     interested.map(async ({ id: userId }) => {

@@ -420,3 +420,80 @@ describe("passes of guests", () => {
     expect((await get(club, `/events/${event}`)).body.guests).toHaveLength(1);
   });
 });
+
+describe("a limited number of passes", () => {
+  const limit = (passLimit: number | null) => db.update(events).set({ passLimit }).where(eq(events.id, event));
+  const students = (count: number) => Promise.all(Array.from({ length: count }, () => loginAs("student")));
+  const left = async () => (await get(student, "/events").expect(200)).body[0].passesLeft;
+
+  it("never gives out more, even when many ask together", async () => {
+    await limit(3);
+    const replies = await Promise.all((await students(10)).map((cookie) => take(cookie)));
+    expect(replies.map(({ status }) => status).sort()).toEqual([...Array(3).fill(200), ...Array(7).fill(409)]);
+    expect(await left()).toBe(0);
+  });
+
+  it("takes no money when they are gone", async () => {
+    const paid = await makeEvent("Concert", 9, { pricePaise: 200_00, passLimit: 1 });
+    const buyers = await students(2);
+    for (const cookie of buyers) await post(cookie, "/wallet/coupons", { amountPaise: 500_00, requestKey: crypto.randomUUID() }).expect(200);
+    const replies = await Promise.all(buyers.map((cookie) => take(cookie, paid, 200_00)));
+    expect(replies.map(({ status }) => status).sort()).toEqual([200, 409]);
+    const balances = await Promise.all(buyers.map(async (cookie) => (await get(cookie, "/wallet")).body.balancePaise));
+    expect(balances.sort()).toEqual([300_00, 500_00]);
+  });
+
+  it("can be raised, lowered and removed by the club, and nobody loses a pass", async () => {
+    const [first = "", second = "", third = "", fourth = ""] = await students(4);
+    const change = (passLimit: number | null) =>
+      request(app).patch(`/api/events/${event}`).set("Cookie", club)
+        .send({ name: "Star Night", description: "", visibility: "public", pricePaise: 0, peoplePerPass: 1, passLimit, extraPhones: ["+91 00000 11111"] }).expect(200);
+    await change(1);
+    await take(first).expect(200);
+    await take(second).expect(409);
+    await change(2);
+    await take(second).expect(200);
+    await change(1); // below what is out already
+    expect(await left()).toBe(0);
+    expect((await page()).passes).toBe(2);
+    await take(first).expect(200); // still theirs
+    await take(third).expect(409);
+    await change(null);
+    expect(await left()).toBeNull();
+    await take(third).expect(200);
+    await take(fourth).expect(200);
+  });
+
+  it("has room again when the club takes a pass away, and does not count guests", async () => {
+    await limit(1);
+    await answer(await invite("ravi@example.com"), "accepted").expect(200);
+    await take(student).expect(200);
+    const next = await loginAs("student");
+    await take(next).expect(409);
+    await remove(club, `/events/${event}/people/${(await page()).people[0].id}`).expect(200);
+    await take(next).expect(200);
+  });
+});
+
+describe("stopping passes", () => {
+  const setOpen = (cookie: string, value: unknown, eventId = event) => post(cookie, `/events/${eventId}/passes-open`, { open: value });
+
+  it("keeps new people out until the club starts again, and passes keep working", async () => {
+    await take(student).expect(200);
+    await setOpen(club, false).expect(200);
+    expect((await get(student, "/events")).body[0]).toMatchObject({ passesOpen: false, passesLeft: null });
+    const other = await loginAs("student");
+    expect((await take(other).expect(409)).body.error).toContain("stopped");
+    await take(student).expect(200);
+    await db.update(bookings).set({ startsAt: inHours(0.2) }).where(eq(bookings.id, bookingId));
+    await scan(await codeOf(student)).expect(200);
+    await setOpen(club, true).expect(200);
+    await take(other).expect(200);
+  });
+
+  it("is only for the club of the event", async () => {
+    await setOpen(otherClub, false).expect(404);
+    await setOpen(student, false).expect(403);
+    await setOpen(club, "no").expect(400);
+  });
+});

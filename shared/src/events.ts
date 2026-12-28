@@ -11,6 +11,7 @@ const visibilitySchema = z.enum(["public", "private"]);
 export type Visibility = z.infer<typeof visibilitySchema>;
 export const MAX_PRICE_PAISE = 5_000_00;
 export const MAX_PEOPLE_PER_PASS = 6;
+export const MAX_PASS_LIMIT = 100_000;
 
 export const eventDetailsSchema = z.object({
   name: textUpTo(LIMITS.eventName, "The name").min(3, "The name needs at least 3 characters"),
@@ -28,6 +29,13 @@ export const eventDetailsSchema = z.object({
     .int("Choose how many people a pass lets in")
     .min(1, "A pass lets in at least one person")
     .max(MAX_PEOPLE_PER_PASS, `A pass can let in at most ${MAX_PEOPLE_PER_PASS} people`),
+  // How many people can get a pass themselves, null for no limit. Lowering it takes no pass away.
+  passLimit: z
+    .number("Enter how many passes there are")
+    .int("Enter a whole number of passes")
+    .min(1, "There has to be at least one pass")
+    .max(MAX_PASS_LIMIT, "This number is too large. Leave it empty for no limit")
+    .nullable(),
   extraPhones: phonesSchema(MAX_EVENT_PHONES), // shown together with the numbers of the club
 }).refine(({ visibility, pricePaise }) => visibility === "public" || pricePaise === 0, "People you add to a private event do not pay");
 export type EventDetails = z.input<typeof eventDetailsSchema>;
@@ -69,10 +77,14 @@ export const scheduleSchema = z.array(
   scheduledEventSchema.extend({
     // The person looking at it.
     hasPass: z.boolean(),
+    passesOpen: z.boolean(), // false while the club has stopped them
+    passesLeft: z.number().int().nullable(), // null when there is no limit
     isOwn: z.boolean(),
   }),
 );
 export type ScheduleItem = z.infer<typeof scheduleSchema>[number];
+
+export const passesOpenSchema = z.object({ open: z.boolean() });
 
 // How far the event is with getting a room.
 const roomStateSchema = z.object({
@@ -86,6 +98,8 @@ export const ownEventSchema = scheduledEventSchema.extend({
   cancelled: z.boolean(),
   room: roomStateSchema,
   passes: z.number().int(), // of people with an account
+  passLimit: z.number().int().nullable(),
+  passesOpen: z.boolean(),
   takenPaise: z.number().int(), // paid for passes, without what was refunded
   invited: z.number().int(), // everyone on the list, whatever they answered
   accepted: z.number().int(),

@@ -27,6 +27,11 @@ export type BuyCoupon = z.infer<typeof buyCouponSchema>;
 export const stallSchema = z.object({ code: z.string(), name: z.string() });
 export type Stall = z.infer<typeof stallSchema>;
 
+// The stall as its owner sees it. While it is not open, nobody can pay it.
+export const ownStallSchema = stallSchema.extend({ open: z.boolean() });
+export type OwnStall = z.infer<typeof ownStallSchema>;
+export const stallOpenSchema = z.object({ open: z.boolean() });
+
 export const payStallSchema = z.object({
   code: stallCodeSchema,
   amountPaise: amountPaise.max(MAX_BALANCE_PAISE, `A payment can be at most ${formatRupees(MAX_BALANCE_PAISE)}`),

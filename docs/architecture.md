@@ -123,6 +123,7 @@ The money is pretend. A coupon is any amount from ₹1 to ₹5,000, and a wallet
 | Refunding twice | `refund_of` is unique |
 
 - Every change is one transaction, so a failure leaves no half payment.
+- **Stopping payments:** whoever has a stall can stop new payments and start them again (`stalls.open`). Refunds still work, and the code stays the same.
 - A stall can refund only its own payments, and nobody can pay themselves.
 - The buyer types the price, so a wrong price is possible. The stall sees the amount before handing anything over, and can refund it.
 - The camera needs https or localhost. The code can also be typed.
@@ -154,6 +155,8 @@ event ──> room requested ──> approved ──> passes scanned at the gate
 - **A pass works for one event, once.** The club chooses how many people it lets in, 1 to 6, and they come in together with one scan. Each pass keeps the number it was given out with, and a guest's pass is always for one. The gate and the dashboard count people, not passes.
 - A pass belongs to exactly one account or one guest (`passes_one_holder`), and nobody has two for the same event (unique).
 - Anyone with "Get event passes" can get one for a public event until it ends, even before there is a room. The size of the room does not limit this; the gate only shows it.
+- **A club can limit the passes** of a public event (`pass_limit`), and raise, lower or remove the limit later. It counts passes, not people, and leaves out invited guests. A limit below what is already out takes no pass away; there are just no new ones. Everyone who wants a pass waits in line for the event's row, so the last one is never given out twice.
+- **A club can stop passes** and start them again (`passes_open`). Passes already given out keep working.
 - **A paid pass** takes the price from the wallet in the same transaction that saves the pass, so there is never one without the other. The app sends the price and the number of people the person saw, and anything different is refused.
 - Nobody can delete their own pass. Only the club can take one away.
 - **Refunds are up to the club**, from its list of passes, and only while the pass is unused. The payment cannot be refunded from the Payments page, because the pass would stay.

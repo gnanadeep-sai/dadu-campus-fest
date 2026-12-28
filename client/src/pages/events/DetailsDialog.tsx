@@ -10,13 +10,14 @@ import { Badge } from "../bookings/Badge";
 interface DetailsDialogProps<E> {
   list: { id: string; event: E; cancelled?: boolean }[];
   first: string; // the id of the one to start with
+  passNote?: (event: E) => string | null; // such as "12 left"
   action?: (event: E, close: () => void) => ReactNode; // the main button, which differs from page to page
   onClose: () => void;
 }
 
 // Everything visitors can know about an event, and a way to go on to the others in the list. It
 // remembers by itself which one is open, so going on does not redraw the long list behind it.
-export function DetailsDialog<E extends ScheduledEvent>({ list, first, action, onClose }: DetailsDialogProps<E>) {
+export function DetailsDialog<E extends ScheduledEvent>({ list, first, passNote, action, onClose }: DetailsDialogProps<E>) {
   const [open, setOpen] = useState(first);
   const place = list.findIndex(({ id }) => id === open);
   const shown = list[place];
@@ -25,6 +26,7 @@ export function DetailsDialog<E extends ScheduledEvent>({ list, first, action, o
   const previous = list[place - 1]?.id;
   const next = list[place + 1]?.id;
   const { name, description, visibility, pricePaise, peoplePerPass, organiser, phones, venue, startsAt, endsAt } = event;
+  const note = passNote?.(event);
   const facts: { label: string; value: ReactNode }[] = [
     { label: "When", value: startsAt && endsAt ? formatRange(startsAt, endsAt) : "To be announced" },
     { label: "Where", value: venue ?? "To be announced" },
@@ -33,7 +35,7 @@ export function DetailsDialog<E extends ScheduledEvent>({ list, first, action, o
       label: "Pass",
       value: `${visibility === "private" ? "Only for people the club adds" : pricePaise > 0 ? formatRupees(pricePaise) : "Free"}${
         peoplePerPass > 1 ? `, lets in ${peoplePerPass} people together` : ""
-      }`,
+      }${note ? ` · ${note}` : ""}`,
     },
     ...(phones.length > 0 ? [{ label: "Contact", value: <Phones phones={phones} /> }] : []),
   ];

@@ -115,6 +115,9 @@ export const events = pgTable(
     visibility: text({ enum: ["public", "private"] }).notNull(), // private: only people the club adds
     pricePaise: integer("price_paise").notNull().default(0), // 0 is free
     peoplePerPass: integer("people_per_pass").notNull().default(1), // for passes given out from now on
+    // Both are only about people getting passes themselves. Passes already given out stay.
+    passLimit: integer("pass_limit"), // empty means no limit
+    passesOpen: boolean("passes_open").notNull().default(true),
     extraPhones: text("extra_phones").array().notNull().default(sql`'{}'`), // besides those of the club
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -125,6 +128,7 @@ export const events = pgTable(
     check("events_visibility_known", sql`${t.visibility} in ('public', 'private')`),
     check("events_price_not_negative", sql`${t.pricePaise} >= 0`),
     check("events_people_per_pass", sql`${t.peoplePerPass} between 1 and 6`),
+    check("events_pass_limit_positive", sql`${t.passLimit} > 0`),
     check("events_private_is_free", sql`${t.visibility} = 'public' or ${t.pricePaise} = 0`),
   ],
 );
@@ -360,6 +364,7 @@ export const stalls = pgTable(
       .primaryKey()
       .references(() => users.id, { onDelete: "cascade" }),
     code: text().notNull().unique(),
+    open: boolean().notNull().default(true), // its owner can stop payments for a while
   },
   (t) => [check("stalls_code_format", sql`${t.code} ~ '^[1-9][0-9]{3}$'`)],
 );

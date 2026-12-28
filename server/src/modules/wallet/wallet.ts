@@ -6,7 +6,7 @@ import { db, type Transaction } from "../../db";
 import { dbErrorCode, UNIQUE_VIOLATION } from "../../db/errors";
 import { personName } from "../../db/person-name";
 import { type events, passes, users, wallets, walletTransactions } from "../../db/schema";
-import { findStall } from "./stalls";
+import { findStall, stallClosed } from "./stalls";
 
 // Past the end means the last page.
 function pagesFor(total: number, asked: number) {
@@ -129,6 +129,8 @@ export function payStall(userId: string, { code, amountPaise, note, requestKey }
       throw new Refused(409, "This payment was already made with other details");
     }
 
+    // Only now, so that repeating a payment that went through still gets its answer.
+    if (!stall.open) throw new Refused(409, `${stallClosed(stall)}. Nothing was paid`);
     if (!wallet || wallet.balancePaise < amountPaise) throw new Refused(409, "Not enough money in your wallet. Nothing was paid");
     const balanceAfterPaise = wallet.balancePaise - amountPaise;
     await tx.update(wallets).set({ balancePaise: balanceAfterPaise }).where(eq(wallets.userId, userId));

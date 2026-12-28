@@ -409,5 +409,12 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **Tested by the AI:** 282 tests, one per field at and over its limit; every page with the longest texts at phone and computer size.
 - **Developer review:** pending.
 
+### Stopping payments and passes, and limited passes (2026-12-29)
+- **Developer asked for:** vendors and clubs can stop buying, and events can have a limited number of passes that the club can change or remove later.
+- **AI produced:** a switch on the Payments page, a switch and a limit for each public event, and the checks on the server.
+- **AI choices to review:** the limit counts passes, not people; lowering it below what is out takes nobody's pass away; stopping does not touch refunds or passes already given out.
+- **Tested by the AI:** 307 tests, including ten people asking for the last three passes at once; the pages at phone and computer size.
+- **Developer review:** pending.
+
 ## Chat links
 To be added by the developer.

@@ -1,9 +1,9 @@
-import { answerInvitationSchema, emailsSchema, eventDetailsSchema, guestDetailsSchema, openInvitationSchema } from "@fest/shared";
+import { answerInvitationSchema, emailsSchema, eventDetailsSchema, guestDetailsSchema, openInvitationSchema, passesOpenSchema } from "@fest/shared";
 import { type Request, type Response, Router } from "express";
 import { z } from "zod";
 import { requirePermission, userOf } from "../../middleware/auth";
 import type { Refusal } from "../bookings/bookings";
-import { addEvent, cancelEvent, changeEvent, getEvent, listOwn, listSchedule, listWithoutRoom, NO_EVENT } from "./events";
+import { addEvent, cancelEvent, changeEvent, getEvent, listOwn, listSchedule, listWithoutRoom, NO_EVENT, setPassesOpen } from "./events";
 import { addGuest, answerInvitation, changeGuest, NO_INVITATION, readInvitation, removeGuest, replaceLink } from "./guests";
 import { addHelpers, addPeople, removeHelper, removePerson } from "./people";
 
@@ -62,6 +62,14 @@ eventsRouter.patch("/:id", canManage, async (req: OneEvent, res) => {
 
 eventsRouter.post("/:id/cancel", canManage, async (req: OneEvent, res) => {
   const outcome = await cancelEvent(userId(req), req.params.id);
+  if (outcome.ok) res.json(null);
+  else refused(res, outcome);
+});
+
+eventsRouter.post("/:id/passes-open", canManage, async (req: OneEvent, res) => {
+  const body = passesOpenSchema.safeParse(req.body);
+  if (!body.success) return badRequest(res, body.error);
+  const outcome = await setPassesOpen(userId(req), req.params.id, body.data.open);
   if (outcome.ok) res.json(null);
   else refused(res, outcome);
 });

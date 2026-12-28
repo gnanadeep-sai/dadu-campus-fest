@@ -1,6 +1,7 @@
 import {
   type BuyCoupon,
   earningsSchema,
+  ownStallSchema,
   type PayStall,
   paymentSchema,
   salesSchema,
@@ -32,8 +33,16 @@ export function useFindStall() {
 export function useOwnStall() {
   return useQuery({
     queryKey: [...WALLET, "stall"],
-    queryFn: () => apiGet("/wallet/stall", stallSchema),
-    staleTime: Number.POSITIVE_INFINITY, // it never changes
+    queryFn: () => apiGet("/wallet/stall", ownStallSchema),
+    refetchInterval: HALF_A_MINUTE, // it may be stopped from another device
+  });
+}
+
+// Stops payments to the stall, or starts them again.
+export function useSetStallOpen() {
+  return useMutation({
+    mutationFn: (open: boolean) => apiPost("/wallet/stall/open", { open }, ownStallSchema),
+    onSettled: useRefreshWallet(),
   });
 }
 

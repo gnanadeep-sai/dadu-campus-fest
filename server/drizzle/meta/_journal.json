@@ -176,6 +176,13 @@
       "when": 1798484320941,
       "tag": "0024_stalls",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798488558543,
+      "tag": "0025_stop_and_limit",
+      "breakpoints": true
     }
   ]
 }

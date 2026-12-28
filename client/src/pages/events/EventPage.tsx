@@ -7,7 +7,7 @@ import { ArrowIcon, DeleteIcon } from "../../components/icons";
 import { Phones } from "../../components/Phones";
 import { deleteButton, fittedPage, mainButton, pageTitle, panel, panelScroll, plainButton, toolbarButton } from "../../components/styles";
 import { useBookingWindow, useCalendar } from "../../lib/bookings";
-import { useCancelEvent, useEvent, useNewLink, useRemoveFrom, useRemoveGuest } from "../../lib/events";
+import { useCancelEvent, useEvent, useNewLink, useRemoveFrom, useRemoveGuest, useSetPassesOpen } from "../../lib/events";
 import { formatDay, formatPlace, formatTime, notPast } from "../../lib/time";
 import { useVenues } from "../../lib/venues";
 import { Badge } from "../bookings/Badge";
@@ -38,6 +38,7 @@ export function EventPage({ user }: { user: CurrentUser }) {
   const removePerson = useRemoveFrom(eventId, "people");
   const removeHelper = useRemoveFrom(eventId, "helpers");
   const cancel = useCancelEvent(eventId);
+  const setPassesOpen = useSetPassesOpen(eventId);
   const confirm = useConfirm();
 
   if (!event) {
@@ -56,7 +57,7 @@ export function EventPage({ user }: { user: CurrentUser }) {
   const hasStarted = event.startsAt !== null && Date.parse(event.startsAt) <= Date.now();
   const canChange = !event.cancelled && !isOver;
   const needsRoom = canChange && event.room.state !== "booked" && event.room.state !== "waiting";
-  const problem = newLink.error ?? removeGuest.error ?? removePerson.error ?? removeHelper.error ?? cancel.error;
+  const problem = newLink.error ?? removeGuest.error ?? removePerson.error ?? removeHelper.error ?? cancel.error ?? setPassesOpen.error;
 
   async function askNewLink(guest: Guest) {
     const question = {
@@ -105,7 +106,7 @@ export function EventPage({ user }: { user: CurrentUser }) {
   }
 
   const tabs: { id: Tab; label: string }[] = [
-    { id: "people", label: `Passes (${event.passes})` },
+    { id: "people", label: `Passes (${event.passes}${event.passLimit === null ? "" : ` of ${event.passLimit}`})` },
     { id: "guests", label: `Guests (${event.invited})` },
     { id: "helpers", label: `Helpers (${event.helpers.length})` },
   ];
@@ -132,6 +133,9 @@ export function EventPage({ user }: { user: CurrentUser }) {
             {event.peoplePerPass > 1 && ` · ${event.peoplePerPass} people per pass`}
             {event.takenPaise > 0 && ` · ${formatRupees(event.takenPaise)} taken`}
           </p>
+          {canChange && event.visibility === "public" && !event.passesOpen && (
+            <p className="font-medium text-danger-ink">Passes are stopped. Nobody can get a new one.</p>
+          )}
           <p>{event.phones.length > 0 ? <>Contact: <Phones phones={event.phones} /></> : "No contact number"}</p>
           {event.description ? (
             <p className="mt-1 line-clamp-3 whitespace-pre-line text-ink wrap-break-word">{event.description}</p>
@@ -161,6 +165,11 @@ export function EventPage({ user }: { user: CurrentUser }) {
               <button type="button" onClick={() => setOpen("event")} className={plainButton}>
                 Change
               </button>
+              {event.visibility === "public" && (
+                <button type="button" disabled={setPassesOpen.isPending} onClick={() => setPassesOpen.mutate(!event.passesOpen)} className={plainButton}>
+                  {event.passesOpen ? "Stop passes" : "Start passes"}
+                </button>
+              )}
               {!hasStarted && (
                 <button type="button" disabled={cancel.isPending} onClick={() => askCancel(event)} className={plainButton}>
                   Cancel event

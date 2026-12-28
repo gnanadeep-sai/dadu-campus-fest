@@ -1,8 +1,8 @@
-import { buyCouponSchema, pageNumber, payStallSchema, stallCodeSchema } from "@fest/shared";
+import { buyCouponSchema, pageNumber, payStallSchema, stallCodeSchema, stallOpenSchema } from "@fest/shared";
 import { type Request, type Response, Router } from "express";
 import { z } from "zod";
 import { requirePermission, userOf } from "../../middleware/auth";
-import { findStall, ownStall } from "./stalls";
+import { findStall, ownStall, setStallOpen, stallClosed } from "./stalls";
 import { buyCoupon, getEarnings, getWallet, listSales, type Outcome, payStall, refund } from "./wallet";
 
 // app.ts already checks that the person is logged in before anything here runs.
@@ -33,7 +33,8 @@ walletRouter.post("/coupons", canPay, async (req, res) => {
 walletRouter.get("/stalls/:code", canPay, async (req: Request<{ code: string }>, res) => {
   const code = stallCodeSchema.safeParse(req.params.code);
   const stall = code.success ? await findStall(code.data) : undefined;
-  if (stall) res.json({ code: stall.code, name: stall.name });
+  if (stall?.open) res.json({ code: stall.code, name: stall.name });
+  else if (stall) res.status(409).json({ error: stallClosed(stall) });
   else res.status(404).json({ error: "No stall has this code" });
 });
 
@@ -45,6 +46,12 @@ walletRouter.post("/pay", canPay, async (req, res) => {
 
 walletRouter.get("/stall", canSell, async (req, res) => {
   res.json(await ownStall(userOf(req).id));
+});
+
+walletRouter.post("/stall/open", canSell, async (req, res) => {
+  const body = stallOpenSchema.safeParse(req.body);
+  if (!body.success) return void badRequest(res, body.error);
+  res.json(await setStallOpen(userOf(req).id, body.data.open));
 });
 
 walletRouter.get("/sales", canSell, async (req, res) => {

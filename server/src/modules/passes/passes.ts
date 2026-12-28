@@ -1,5 +1,5 @@
 import { formatRupees, type NewPass, type Pass } from "@fest/shared";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { bookings, events, passes, users, venues, wallets, walletTransactions } from "../../db/schema";
 import { randomCode } from "../../random-code";
@@ -30,11 +30,12 @@ export async function listPasses(userId: string): Promise<Pass[]> {
 }
 
 // A pass is kept: only the club can take it away. The size of the room does not limit how many
-// passes are given out, and they are available before there is a room, too.
+// passes are given out, only the club's own limit does. They are available before there is a room, too.
 export function getPass(userId: string, { eventId, pricePaise, people }: NewPass): Promise<Outcome> {
   return db.transaction(async (tx) => {
-    // "share" keeps the club from changing the price or cancelling until this is done.
-    const [event] = await tx.select().from(events).where(eq(events.id, eventId)).for("share");
+    // Keeps the club from changing the price or cancelling until this is done, and makes everyone
+    // who wants a pass for this event wait in line, so the last one is never given out twice.
+    const [event] = await tx.select().from(events).where(eq(events.id, eventId)).for("no key update");
     const mine = and(eq(passes.eventId, eventId), eq(passes.userId, userId));
     // Two requests of one person wait for each other here, so nobody pays twice.
     const [wallet] = await tx.select().from(wallets).where(eq(wallets.userId, userId)).for("update");
@@ -52,6 +53,12 @@ export function getPass(userId: string, { eventId, pricePaise, people }: NewPass
     }
     if (event.peoplePerPass !== people) {
       return refuse(409, `This pass now lets in ${event.peoplePerPass === 1 ? "one person" : `${event.peoplePerPass} people`}. Look again before you get it`);
+    }
+
+    if (!event.passesOpen) return refuse(409, "The club has stopped passes for this event. Nothing was paid");
+    if (event.passLimit !== null) {
+      const given = await tx.$count(passes, and(eq(passes.eventId, eventId), isNotNull(passes.userId)));
+      if (given >= event.passLimit) return refuse(409, "All passes for this event are gone. Nothing was paid");
     }
 
     let paymentId: string | null = null;

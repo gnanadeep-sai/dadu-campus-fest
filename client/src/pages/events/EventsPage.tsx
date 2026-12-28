@@ -112,6 +112,9 @@ function Schedule({ canGetPasses }: { canGetPasses: boolean }) {
     getPass.mutate({ eventId: id, pricePaise, people: peoplePerPass }, { onSuccess: () => setShown(id) });
   }
 
+  // Why nobody can get a new pass right now, if so.
+  const noPasses = ({ hasPass, passesOpen, passesLeft }: ScheduleItem) =>
+    hasPass ? null : passesLeft === 0 ? "Sold out" : passesOpen ? null : "Passes stopped";
   const passAction = ({ hasPass, pricePaise }: ScheduleItem) => (hasPass ? "Show pass" : pricePaise > 0 ? "Buy a pass" : "Get a pass");
   const openPass = (event: ScheduleItem) => (event.hasPass ? setShown(event.id) : get(event));
 
@@ -153,11 +156,14 @@ function Schedule({ canGetPasses }: { canGetPasses: boolean }) {
               <span className="font-medium tabular-nums sm:text-right">
                 {event.visibility === "public" && (event.pricePaise > 0 ? formatRupees(event.pricePaise) : "Free")}
                 {event.peoplePerPass > 1 && <span className="block text-xs font-normal text-ink-soft">for {event.peoplePerPass} people</span>}
+                {!!event.passesLeft && event.passesOpen && !event.hasPass && <span className="block text-xs font-normal text-ink-soft">{event.passesLeft} left</span>}
               </span>
               {event.isOwn ? (
                 <Link to={`/event/${event.id}`} className={`${toolbarButton} relative flex items-center`}>
                   Your event
                 </Link>
+              ) : noPasses(event) ? (
+                <Badge look="quiet" label={noPasses(event) ?? ""} />
               ) : (
                 (event.hasPass || canGetPasses) && (
                   <button
@@ -185,13 +191,15 @@ function Schedule({ canGetPasses }: { canGetPasses: boolean }) {
           list={data.map((event) => ({ id: event.id, event }))}
           first={opened}
           onClose={() => setOpened(null)}
+          passNote={(event) => noPasses(event) ?? (event.passesLeft === null || event.hasPass ? null : `${event.passesLeft} left`)}
           action={(event, close) =>
             event.isOwn ? (
               <Link to={`/event/${event.id}`} className={mainButton}>
                 Manage event
               </Link>
             ) : (
-              (event.hasPass || canGetPasses) && (
+              (event.hasPass || canGetPasses) &&
+              !noPasses(event) && (
                 <button
                   type="button"
                   disabled={getPass.isPending}
@@ -235,11 +243,12 @@ function OwnEvents() {
   );
 }
 
-const describe = ({ visibility, pricePaise, peoplePerPass, passes, accepted }: OwnEvent) =>
+const describe = ({ visibility, pricePaise, peoplePerPass, passes, passLimit, passesOpen, accepted }: OwnEvent) =>
   [
     visibility === "private" ? "Private" : pricePaise > 0 ? formatRupees(pricePaise) : "Free",
     peoplePerPass > 1 && `${peoplePerPass} people per pass`,
-    `${passes} ${passes === 1 ? "pass" : "passes"}`,
+    passLimit === null ? `${passes} ${passes === 1 ? "pass" : "passes"}` : `${passes} of ${passLimit} passes`,
+    visibility === "public" && !passesOpen && "Passes stopped",
     accepted > 0 && `${accepted} ${accepted === 1 ? "guest" : "guests"} coming`,
   ]
     .filter(Boolean)

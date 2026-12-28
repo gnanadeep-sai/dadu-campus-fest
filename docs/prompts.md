@@ -1587,6 +1587,11 @@ nooo it should not refuse two ppl with same username.
 names cannot contain anything but spaces and letters
 ```
 
+**270.** 01:35
+```text
+give the option for vendors n clubs to stop booking/buying. and give an option for events to have limited passes, though the club can change it after for example increasing or removing the limit.
+```
+
 ## Side chat, 2026-12-25
 
 A side chat split off from the main session.

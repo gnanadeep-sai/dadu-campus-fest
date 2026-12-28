@@ -61,6 +61,14 @@ export function useChangeEvent(id: string) {
   });
 }
 
+// Stops people from getting passes, or lets them again.
+export function useSetPassesOpen(id: string) {
+  return useMutation({
+    mutationFn: (open: boolean) => apiPost(`/events/${id}/passes-open`, { open }, z.null()),
+    onSettled: useRefreshEvents(),
+  });
+}
+
 export function useCancelEvent(id: string) {
   return useMutation({
     mutationFn: () => apiPost(`/events/${id}/cancel`, {}, z.null()),

@@ -14,7 +14,7 @@ afterAll(() => pool.end());
 const id = crypto.randomUUID();
 const start = "2026-12-31T10:00:00Z";
 const end = "2026-12-31T12:00:00Z";
-const event = { name: "Star Night", description: "", visibility: "public", pricePaise: 0, peoplePerPass: 1, extraPhones: [] };
+const event = { name: "Star Night", description: "", visibility: "public", pricePaise: 0, peoplePerPass: 1, passLimit: null, extraPhones: [] };
 const guest = { kind: "guest", name: "Asha", email: "asha@example.com", arrivesAt: null, logistics: "" };
 
 // Every text people can type: where it is checked, and the rest of a valid request around it.

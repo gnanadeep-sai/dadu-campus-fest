@@ -101,7 +101,7 @@ describe("buying coupons", () => {
 describe("a stall's code", () => {
   it("has 4 digits and never changes", async () => {
     const stall = (await get(vendor, "/stall").expect(200)).body;
-    expect(stall).toEqual({ code: expect.stringMatching(/^[1-9]\d{3}$/), name: "vendor@example.com" });
+    expect(stall).toEqual({ code: expect.stringMatching(/^[1-9]\d{3}$/), name: "vendor@example.com", open: true });
     expect((await get(vendor, "/stall")).body).toEqual(stall);
   });
 
@@ -289,5 +289,36 @@ describe("rules inside PostgreSQL", () => {
       ["failed", true],
       ["failed", true],
     ]);
+  });
+});
+
+describe("stopping payments", () => {
+  const setOpen = (cookie: string, open: unknown) => post(cookie, "/stall/open", { open });
+
+  it("refuses new payments until the stall starts again, and keeps its code", async () => {
+    await buy(student, 20000).expect(200);
+    const code = await codeOf(vendor);
+    const sent = key();
+    const paid = (await pay(student, code, 1000, sent).expect(200)).body;
+
+    expect((await setOpen(vendor, false).expect(200)).body).toMatchObject({ code, open: false });
+    expect((await get(student, `/stalls/${code}`).expect(409)).body.error).toContain("not taking payments");
+    await pay(student, code, 1000).expect(409);
+    expect((await pay(student, code, 1000, sent).expect(200)).body.id).toBe(paid.id); // a repeat of the earlier one
+    expect(await balance(student)).toBe(19000);
+    await post(vendor, `/sales/${paid.id}/refund`).expect(200); // refunds still work
+
+    await setOpen(vendor, true).expect(200);
+    await pay(student, code, 1000).expect(200);
+  });
+
+  it("stops only this stall, and only its owner can do it", async () => {
+    await buy(student, 20000).expect(200);
+    const club = await loginAs("club");
+    await setOpen(club, false).expect(200);
+    await pay(student, await codeOf(club), 1000).expect(409);
+    await pay(student, await codeOf(vendor), 1000).expect(200);
+    await setOpen(student, false).expect(403);
+    await setOpen(vendor, 1).expect(400);
   });
 });

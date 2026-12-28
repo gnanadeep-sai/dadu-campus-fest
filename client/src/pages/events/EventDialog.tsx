@@ -1,4 +1,4 @@
-import { type CurrentUser, formatRupees, LIMITS, MAX_EVENT_PHONES, MAX_PEOPLE_PER_PASS, MAX_PRICE_PAISE, type OwnEvent, type Visibility } from "@fest/shared";
+import { type CurrentUser, formatRupees, LIMITS, MAX_EVENT_PHONES, MAX_PASS_LIMIT, MAX_PEOPLE_PER_PASS, MAX_PRICE_PAISE, type OwnEvent, type Visibility } from "@fest/shared";
 import { type FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Dialog } from "../../components/Dialog";
@@ -19,6 +19,7 @@ export function EventDialog({ user, event, onClose }: { user: CurrentUser; event
   const [visibility, setVisibility] = useState<Visibility>(event?.visibility ?? "public");
   const [price, setPrice] = useState(event?.pricePaise ? String(event.pricePaise / 100) : "");
   const [peoplePerPass, setPeoplePerPass] = useState(event?.peoplePerPass ?? 1);
+  const [limit, setLimit] = useState(String(event?.passLimit ?? ""));
   const [extraPhones, setExtraPhones] = useState(event?.extraPhones ?? []);
   const add = useAddEvent();
   const change = useChangeEvent(event?.id ?? "");
@@ -28,7 +29,8 @@ export function EventDialog({ user, event, onClose }: { user: CurrentUser; event
   function submit(submitted: FormEvent, close: () => void) {
     submitted.preventDefault();
     const pricePaise = visibility === "public" ? Math.round(Number(price) * 100) : 0;
-    const details = { name, description, visibility, pricePaise, peoplePerPass, extraPhones };
+    const passLimit = visibility === "public" && limit !== "" ? Number(limit) : null;
+    const details = { name, description, visibility, pricePaise, peoplePerPass, passLimit, extraPhones };
     if (event) change.mutate(details, { onSuccess: close });
     else {
       add.mutate(details, {
@@ -99,6 +101,25 @@ export function EventDialog({ user, event, onClose }: { user: CurrentUser; event
               <span className="mt-1 block font-normal text-ink-soft">Passes people already have stay as they are.</span>
             )}
           </label>
+          {visibility === "public" && (
+            <label className="block font-medium">
+              Number of passes <span className="font-normal text-ink-soft">(leave empty for no limit)</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={MAX_PASS_LIMIT}
+                step={1}
+                placeholder="No limit"
+                value={limit}
+                onChange={(changed) => setLimit(changed.target.value)}
+                className={`${field} font-normal`}
+              />
+              {limit !== "" && event && Number(limit) < event.passes && (
+                <span className="mt-1 block font-normal text-ink-soft">{event.passes} are already out. Those stay, but nobody can get a new one.</span>
+              )}
+            </label>
+          )}
           <div>
             <p className="font-medium">Contact</p>
             <p className="mt-0.5 mb-2 text-ink-soft">
