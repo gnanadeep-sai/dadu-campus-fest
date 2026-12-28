@@ -1,8 +1,9 @@
 import type { BlockResult, Booking, BookingRules, BookingWindow, CalendarBooking, ChangeBookingSettings, CurrentUser, NewBlock, NewBooking } from "@fest/shared";
 import { and, asc, count, desc, eq, gt, inArray, lt, lte, ne, or, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { db } from "../../db";
+import { db, type Transaction } from "../../db";
 import { dbErrorCode, OVERLAP } from "../../db/errors";
+import { personName } from "../../db/person-name";
 import { bookings, events, festSettings, flexibleRequests, users, venues } from "../../db/schema";
 
 // Either it worked, or the reason it did not, with the HTTP status to send.
@@ -30,8 +31,8 @@ async function findBookings(where: SQL | undefined, order: SQL): Promise<Booking
     .select({
       booking: bookings,
       venue: venues,
-      requestedBy: { id: requester.id, name: sql<string>`coalesce(${requester.displayName}, ${requester.email})` },
-      decidedBy: sql<string | null>`coalesce(${decider.displayName}, ${decider.email})`,
+      requestedBy: { id: requester.id, name: personName(requester) },
+      decidedBy: sql<string | null>`${personName(decider)}`,
       clashes,
     })
     .from(bookings)
@@ -53,7 +54,6 @@ async function findBookings(where: SQL | undefined, order: SQL): Promise<Booking
     endsAt: booking.endsAt.toISOString(),
     status: booking.status,
     decidedBy,
-    decidedAt: booking.decidedAt?.toISOString() ?? null,
     rejectionReason: booking.rejectionReason,
     cancellationReason: booking.cancellationReason,
     clashes,
@@ -79,8 +79,6 @@ export async function getRules(): Promise<BookingRules> {
   const { opens, closes, flexible, accepting } = await festTimes();
   return { opensAt: opens.toISOString(), closesAt: closes.toISOString(), flexible, accepting };
 }
-
-export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 // Requests of either kind that can still be decided.
 async function countWaiting(read: Pick<typeof db, "$count"> = db): Promise<number> {
@@ -322,7 +320,7 @@ export async function blockRooms(adminId: string, wanted: NewBlock): Promise<({ 
       .select({
         booking: bookings,
         venue: venues.name,
-        requestedBy: sql<string>`coalesce(${requester.displayName}, ${requester.email})`,
+        requestedBy: personName(requester),
       })
       .from(bookings)
       .innerJoin(venues, eq(venues.id, bookings.venueId))

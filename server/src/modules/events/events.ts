@@ -1,9 +1,10 @@
 import type { eventDetailsSchema, EventPage, Guest, OwnEvent, RoomState, ScheduleItem, WithoutRoom } from "@fest/shared";
 import { and, asc, eq, gt, inArray, isNotNull, isNull, or, type SQL, sql } from "drizzle-orm";
 import type { z } from "zod";
-import { db } from "../../db";
+import { db, type Transaction } from "../../db";
+import { personName } from "../../db/person-name";
 import { bookings, eventHelpers, events, flexibleRequests, guests, passes, users, venues, walletTransactions } from "../../db/schema";
-import { type Outcome, refuse, type Transaction } from "../bookings/bookings";
+import { type Outcome, refuse } from "../bookings/bookings";
 import { refundPasses } from "../wallet/wallet";
 
 const MOST_SHOWN = 500;
@@ -22,7 +23,8 @@ export const eventColumns = {
   description: events.description,
   visibility: events.visibility,
   pricePaise: events.pricePaise,
-  organiser: sql<string>`coalesce(${users.displayName}, ${users.email})`,
+  peoplePerPass: events.peoplePerPass,
+  organiser: personName(),
   phones: sql<string[]>`${users.phones} || ${events.extraPhones}`,
   venue: sql<string | null>`${venues.name}`,
   startsAt: time(bookings.startsAt),
@@ -151,13 +153,13 @@ export const showGuest = ({ id, kind, name, email, arrivesAt, logistics, status,
 export async function getEvent(userId: string, eventId: string): Promise<EventPage | undefined> {
   const [event] = await findOwn(userId, eq(events.id, eventId));
   if (!event) return undefined;
-  const personName = sql<string>`coalesce(${users.displayName}, ${users.email})`;
   const list = await db.select().from(guests).where(eq(guests.eventId, eventId)).orderBy(sql`lower(${guests.name})`, guests.id);
   const people = await db
     .select({
       id: passes.id,
-      name: personName,
+      name: personName(),
       email: users.email,
+      people: passes.people,
       paidPaise: sql<number>`coalesce(-${walletTransactions.amountPaise}, 0)`.mapWith(Number),
       checkedInAt: passes.checkedInAt,
     })
@@ -165,13 +167,13 @@ export async function getEvent(userId: string, eventId: string): Promise<EventPa
     .innerJoin(users, eq(users.id, passes.userId))
     .leftJoin(walletTransactions, eq(walletTransactions.id, passes.paymentId))
     .where(eq(passes.eventId, eventId))
-    .orderBy(sql`lower(${personName})`, passes.id);
+    .orderBy(sql`lower(${personName()})`, passes.id);
   const helpers = await db
-    .select({ id: users.id, name: personName, email: users.email })
+    .select({ id: users.id, name: personName(), email: users.email })
     .from(eventHelpers)
     .innerJoin(users, eq(users.id, eventHelpers.userId))
     .where(eq(eventHelpers.eventId, eventId))
-    .orderBy(sql`lower(${personName})`, users.id);
+    .orderBy(sql`lower(${personName()})`, users.id);
   return {
     ...event,
     guests: list.map(showGuest),

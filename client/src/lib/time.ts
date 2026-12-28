@@ -18,7 +18,7 @@ export const timeOf = (moment: Date) => formTime.format(moment);
 export const addDays = (day: string, days: number) => dayOf(new Date(istTime(day).getTime() + days * DAY));
 
 // Indian time is 5:30 ahead of UTC, so its full hours are the half hours of UTC.
-export const nextFullHour = () => new Date((Math.ceil(Date.now() / HOUR - 0.5) + 0.5) * HOUR);
+const nextFullHour = () => new Date((Math.ceil(Date.now() / HOUR - 0.5) + 0.5) * HOUR);
 
 export const formatTime = (iso: string) => clock.format(new Date(iso));
 // "26 Dec, Sat"

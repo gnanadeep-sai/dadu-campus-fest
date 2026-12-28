@@ -1,11 +1,11 @@
 import { type AddMemberResult, type CurrentUser, isBitsEmail } from "@fest/shared";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
-import { db } from "../../db";
+import { db, type Transaction } from "../../db";
 import { eventHelpers, passes, roles, users } from "../../db/schema";
 import { randomCode } from "../../random-code";
 import { isDemoAccount, isMadeUp } from "../auth/demo";
-import { type Outcome, refuse, type Refusal, type Transaction } from "../bookings/bookings";
+import { type Outcome, refuse, type Refusal } from "../bookings/bookings";
 import { refundPasses } from "../wallet/wallet";
 import { lockOwn } from "./events";
 
@@ -50,7 +50,7 @@ export function addPeople(club: CurrentUser, eventId: string, emails: string[]):
     if (open.event.visibility !== "private") return refuse(409, "People get their own passes for a public event");
     const texts = { done: "Has a pass now", already: "Already has a pass", unknown: "Has no account. Invite them as a guest instead" };
     const results = await addByEmail(tx, club, emails, texts, (userIds) =>
-      tx.insert(passes).values(userIds.map((userId) => ({ eventId, userId, code: randomCode() }))).onConflictDoNothing().returning({ id: passes.userId }),
+      tx.insert(passes).values(userIds.map((userId) => ({ eventId, userId, people: open.event.peoplePerPass, code: randomCode() }))).onConflictDoNothing().returning({ id: passes.userId }),
     );
     return { ok: true, results };
   });

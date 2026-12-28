@@ -4,7 +4,7 @@ import { MenuIcon } from "./icons";
 import { QrCode } from "./QrCode";
 
 // The QR to show at the gate, for students and guests alike. Once used, it says so instead.
-export function PassCode({ code, checkedInAt }: { code: string; checkedInAt: string | null }) {
+export function PassCode({ code, checkedInAt, people = 1 }: { code: string; checkedInAt: string | null; people?: number }) {
   if (checkedInAt) {
     return (
       <div role="status" className="py-6 text-center">
@@ -22,7 +22,7 @@ export function PassCode({ code, checkedInAt }: { code: string; checkedInAt: str
     <div className="mx-auto max-w-64 text-center">
       <QrCode text={PASS_QR_PREFIX + code} label="Event pass" />
       <p className="mt-3 font-semibold tracking-wider">{spacedCode(code)}</p>
-      <p className="mt-1 text-sm text-ink-soft">Show this at the gate. It lets one person in, once.</p>
+      <p className="mt-1 text-sm text-ink-soft">Show this at the gate. {people > 1 ? `It lets ${people} people in, all together, once.` : "It lets one person in, once."}</p>
     </div>
   );
 }

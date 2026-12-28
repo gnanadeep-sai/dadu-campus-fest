@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { Dialog } from "../../components/Dialog";
 import { PassCode } from "../../components/PassCode";
 import { Phones } from "../../components/Phones";
@@ -5,8 +6,9 @@ import { mainButton } from "../../components/styles";
 import { usePasses } from "../../lib/passes";
 import { formatPlace } from "../../lib/time";
 
-export function PassDialog({ eventId, onClose }: { eventId: string; onClose: () => void }) {
-  const { data, isError } = usePasses({ often: true });
+// "saysWhere" is for opening it outside "My passes", where people would not know how to find it again.
+export function PassDialog({ eventId, saysWhere, onClose }: { eventId: string; saysWhere?: boolean; onClose: () => void }) {
+  const { data, isError } = usePasses(true);
   const pass = data?.find(({ event }) => event.id === eventId);
   return (
     <Dialog title={pass?.event.name ?? "Your pass"} onClose={onClose}>
@@ -23,6 +25,15 @@ export function PassDialog({ eventId, onClose }: { eventId: string; onClose: () 
                 )}
               </p>
               {pass.cancelled ? <p className="text-danger-ink">This event was cancelled.</p> : <PassCode {...pass} />}
+              {saysWhere && (
+                <p className="mt-4 text-center text-sm text-ink-soft">
+                  You can find your passes under{" "}
+                  <Link to="/events/passes" className="font-medium text-brand-ink hover:underline">
+                    My passes
+                  </Link>
+                  .
+                </p>
+              )}
             </>
           ) : (
             <p role="status" className="mt-4">

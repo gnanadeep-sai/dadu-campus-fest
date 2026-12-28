@@ -3,7 +3,7 @@ import { type Request, Router } from "express";
 import { z } from "zod";
 import { requirePermission, userOf } from "../../middleware/auth";
 import { checkIn, getGate, listGates } from "./gate";
-import { getPass, listPasses, returnPass } from "./passes";
+import { getPass, listPasses } from "./passes";
 
 // app.ts already checks that the person is logged in before anything here runs.
 export const passesRouter = Router();
@@ -28,13 +28,6 @@ passesRouter.post("/", canGet, async (req, res) => {
   }
   const outcome = await getPass(userOf(req).id, body.data);
   if (outcome.ok) res.json({ id: outcome.id });
-  else res.status(outcome.status).json({ error: outcome.error });
-});
-
-// No permission needed: someone who loses the permission can still give a pass back.
-passesRouter.delete("/:id", async (req: Request<{ id: string }>, res) => {
-  const outcome = await returnPass(userOf(req as Request).id, req.params.id);
-  if (outcome.ok) res.json(null);
   else res.status(outcome.status).json({ error: outcome.error });
 });
 

@@ -68,7 +68,7 @@ describe("demo admin", () => {
     const { cookie } = await demoLogin("admin");
     const everyone = await request(app).get("/api/members").set("Cookie", cookie).expect(200);
     expect(everyone.body.members.map((m: { email: string }) => m.email)).toEqual(["demo.admin@example.com"]);
-    const vendors = await request(app).get(`/api/roles/${real.roleId}/members`).set("Cookie", cookie).expect(200);
+    const vendors = await request(app).get(`/api/members?roles=${real.roleId}`).set("Cookie", cookie).expect(200);
     expect(vendors.body.total).toBe(0);
   });
 
@@ -84,7 +84,6 @@ describe("demo admin", () => {
     expect(imported.body[0].status).toBe("failed");
     expect((await post("/api/members/change-role", { roleId: club.id, userIds: [real.id] })).body).toEqual([]);
     expect((await post("/api/members/remove", { userIds: [real.id] })).body).toEqual([]);
-    await request(app).delete(`/api/roles/${real.roleId}/members/${real.id}`).set("Cookie", cookie).expect(404);
 
     expect(await find(REAL)).toEqual(real);
     expect(await find("new@bits.example.org")).toBeUndefined();

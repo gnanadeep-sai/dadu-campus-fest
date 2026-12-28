@@ -15,7 +15,7 @@ import { dbErrorCode, STILL_IN_USE, UNIQUE_VIOLATION } from "../../db/errors";
 import { roles } from "../../db/schema";
 import { isDemoAdmin } from "../auth/demo";
 import { importMembers } from "./import";
-import { ADMINS_IN_SETTINGS, addMembers, changeRoles, hasRole, listMembers, removePeople } from "./members";
+import { ADMINS_IN_SETTINGS, addMembers, changeRoles, listMembers, removePeople } from "./members";
 import { findRole, listRoles } from "./roles";
 
 // app.ts already checks that the person may manage users before anything here runs.
@@ -96,13 +96,6 @@ rolesRouter.delete("/:id", async (req, res) => {
   }
 });
 
-rolesRouter.get("/:id/members", async (req, res) => {
-  const role = await findRole(req.params.id);
-  if (!role) return fail(res, 404, ROLE_GONE);
-  const { search, page } = listQuerySchema.parse(req.query);
-  res.json(await listMembers({ madeUpOnly: madeUpOnly(req), roleIds: [role.id], search, page }));
-});
-
 rolesRouter.post("/:id/members", async (req, res) => {
   const body = addMembersSchema.safeParse(req.body);
   if (!body.success) return fail(res, 400, body.error.issues[0]?.message ?? "Invalid emails");
@@ -110,18 +103,6 @@ rolesRouter.post("/:id/members", async (req, res) => {
   if (!role) return fail(res, 404, ROLE_GONE);
   if (role.name === "admin") return fail(res, 403, ADMINS_IN_SETTINGS);
   res.json(await addMembers(role, body.data.emails, madeUpOnly(req)));
-});
-
-rolesRouter.delete("/:id/members/:userId", async (req, res) => {
-  const role = await findRole(req.params.id);
-  if (!role) return fail(res, 404, ROLE_GONE);
-  const userId = z.uuid().safeParse(req.params.userId);
-  const gone = "This person no longer has this role";
-  if (!userId.success || !(await hasRole(role, userId.data))) return fail(res, 404, gone);
-  const [result] = await removePeople([userId.data], madeUpOnly(req));
-  if (!result) return fail(res, 404, gone);
-  if (result.status === "failed") return fail(res, 403, result.message);
-  res.json(null);
 });
 
 // Everyone, whatever their role. app.ts guards this router in the same way.

@@ -1,14 +1,13 @@
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { type CurrentUser, permissionsSchema } from "@fest/shared";
 import { and, eq, gt, lt } from "drizzle-orm";
 import { db } from "../../db";
 import { roles, sessions, users } from "../../db/schema";
 import { env } from "../../env";
+import { sha256 } from "../../sha256";
 import { isDemoAccount, isDemoAdmin } from "./demo";
 
 export const SESSION_LENGTH_MS = 7 * 24 * 60 * 60 * 1000;
-
-const hash = (token: string) => createHash("sha256").update(token).digest("hex");
 
 // Returns the random code that goes in the cookie. The database only keeps its hash.
 export async function createSession(userId: string): Promise<string> {
@@ -16,12 +15,12 @@ export async function createSession(userId: string): Promise<string> {
 
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + SESSION_LENGTH_MS);
-  await db.insert(sessions).values({ tokenHash: hash(token), userId, expiresAt });
+  await db.insert(sessions).values({ tokenHash: sha256(token), userId, expiresAt });
   return token;
 }
 
 export async function deleteSession(token: string): Promise<void> {
-  await db.delete(sessions).where(eq(sessions.tokenHash, hash(token)));
+  await db.delete(sessions).where(eq(sessions.tokenHash, sha256(token)));
 }
 
 // Reads the role on every request, so a changed permission applies immediately.
@@ -31,7 +30,7 @@ export async function findSessionUser(token: string): Promise<CurrentUser | null
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
     .innerJoin(roles, eq(roles.id, users.roleId))
-    .where(and(eq(sessions.tokenHash, hash(token)), gt(sessions.expiresAt, new Date())));
+    .where(and(eq(sessions.tokenHash, sha256(token)), gt(sessions.expiresAt, new Date())));
   if (!row) return null;
 
   const { user, role } = row;

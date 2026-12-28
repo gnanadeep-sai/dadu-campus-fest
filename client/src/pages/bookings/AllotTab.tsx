@@ -2,8 +2,8 @@ import { type AllotOrder, MAX_PRIORITY, type Venue, type WaitingRequest } from "
 import { useState } from "react";
 import { field, mainButton, panelScroll, plainButton, toolbarButton } from "../../components/styles";
 import { useFlexibleAction, useSearchPlan, useSetByHand, useWaitingRequests } from "../../lib/allotment";
-import { useBookings, useVenues } from "../../lib/bookings";
 import { formatDay, formatMinutes, formatTime } from "../../lib/time";
+import { useVenues } from "../../lib/venues";
 import { ByHandDialog } from "./ByHandDialog";
 import { DraftView } from "./DraftView";
 import { FlexibleItem } from "./FlexibleItem";
@@ -273,15 +273,13 @@ interface SearchStepProps extends StepProps {
 
 // Step 3: how to treat everyone else, and the search.
 function SearchStep({ requests, order, onOrder, respectOrder, onRespectOrder, error, onSearch }: SearchStepProps) {
-  const exact = useBookings("waiting").data?.length ?? 0;
   const settled = requests.filter(isSettled).length;
   const priority = requests.filter((request) => request.byHand.priority !== null).length - settled;
   const rest = requests.length - settled - priority;
   const parts = [
     { total: settled, label: "settled by hand" },
     { total: priority, label: "with a priority" },
-    { total: rest, label: rest === 1 ? "other flexible request" : "other flexible requests" },
-    { total: exact, label: exact === 1 ? "waiting request for an exact time" : "waiting requests for an exact time" },
+    { total: rest, label: rest === 1 ? "other request" : "other requests" },
   ].filter(({ total }) => total > 0);
   return (
     <>

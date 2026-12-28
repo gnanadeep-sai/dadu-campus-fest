@@ -19,9 +19,9 @@ const path = async (role: string) => `/api/roles/${(await roleNamed(role)).id}/m
 const add = async (role: string, ...emails: string[]) =>
   request(app).post(await path(role)).set("Cookie", admin).send({ emails });
 const list = async (role: string, search = "") =>
-  (await request(app).get(await path(role)).query({ search }).set("Cookie", admin)).body;
-const remove = async (role: string, id: string) =>
-  request(app).delete(`${await path(role)}/${id}`).set("Cookie", admin);
+  (await request(app).get("/api/members").query({ roles: (await roleNamed(role)).id, search }).set("Cookie", admin)).body;
+const remove = async (id: string) =>
+  (await request(app).post("/api/members/remove").set("Cookie", admin).send({ userIds: [id] }).expect(200)).body;
 
 async function roleOf(email: string) {
   const [row] = await db
@@ -34,7 +34,6 @@ async function roleOf(email: string) {
 
 it("only lets people who manage users in", async () => {
   const cookie = await loginAs("club");
-  await request(app).get(await path("vendor")).set("Cookie", cookie).expect(403);
   await request(app).post(await path("vendor")).set("Cookie", cookie).send({ emails: ["a@example.com"] }).expect(403);
   expect(await roleOf("a@example.com")).toBeUndefined();
 });
@@ -71,24 +70,22 @@ describe("removing", () => {
   it("turns a BITS person back into a student", async () => {
     await add("club", `a${BITS}`);
     const { members } = await list("club");
-    expect((await remove("club", members[0].id)).status).toBe(200);
+    expect(await remove(members[0].id)).toMatchObject([{ status: "moved" }]);
     expect(await roleOf(`a${BITS}`)).toBe("student");
   });
 
   it("ends access for anyone else, even while signed in", async () => {
     const cookie = await loginAs("vendor", "a@example.com");
     const { members } = await list("vendor");
-    await remove("vendor", members[0].id);
+    expect(await remove(members[0].id)).toMatchObject([{ status: "removed" }]);
     await request(app).get("/api/venues").set("Cookie", cookie).expect(401);
   });
 
-  it("refuses to remove admins, students, or someone with a different role", async () => {
+  it("refuses to remove admins and students", async () => {
     await loginAs("student");
-    await loginAs("vendor");
     const id = async (role: string) => (await list(role)).members[0].id;
-    expect((await remove("admin", await id("admin"))).status).toBe(403);
-    expect((await remove("student", await id("student"))).status).toBe(403);
-    expect((await remove("club", await id("vendor"))).status).toBe(404);
+    expect(await remove(await id("admin"))).toMatchObject([{ status: "failed" }]);
+    expect(await remove(await id("student"))).toMatchObject([{ status: "failed" }]);
   });
 });
 

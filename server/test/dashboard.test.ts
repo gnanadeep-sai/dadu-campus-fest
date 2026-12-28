@@ -143,6 +143,6 @@ describe("the dashboard", () => {
     const { footfall } = await load();
     expect(footfall).toMatchObject({ today: 1, total: 2 });
     expect(footfall.events).toHaveLength(1);
-    expect(footfall.events[0]).toMatchObject({ name: "Soon", admitted: 1, passes: 2 });
+    expect(footfall.events[0]).toMatchObject({ name: "Soon", admitted: 1, expected: 2 });
   });
 });

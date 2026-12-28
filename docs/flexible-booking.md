@@ -12,9 +12,9 @@ Code: `server/src/modules/allotment/` (`allot.ts` is the algorithm and knows not
 - Optional: up to 3 ranked rows, each a room with a start time or "any time". Every row must fit the cutoffs.
 - Whether any other room that is big enough is fine
 
-An admin chooses between this and normal requests for the whole fest (decided 2026-12-28); this is the default. A club that needs one exact slot gives equal
-durations, cutoffs that match it, one room, and no other room. Requests from the older form for one exact
-time can still be decided, and take part in the allotment as requests with no slack.
+An admin chooses between this and normal requests for the whole fest (decided 2026-12-28); this is the default.
+The two kinds never wait at the same time, so the allotment only knows flexible requests. A club that needs
+one exact slot gives equal durations, cutoffs that match it, one room, and no other room.
 
 ## What the coordinator decides first
 1. **Review.** Reject requests, set the room, start or duration of a request by hand (any mix), or mark it as a priority. Requests that are left alone take part too.
@@ -26,7 +26,6 @@ time can still be decided, and take part in the allotment as requests with no sl
 - A request with both room and start set is settled: it is placed before everything else.
 - The club's preferences still count for whatever is left open: with only the room set, its preferred times in that room are tried first.
 - Clubs cannot see their priority.
-- Exact requests have no number, because approving one already books it.
 
 ## Building one plan
 The levels go one after the other: settled, priority 1, 2, ..., then everyone else. A request can be moved to

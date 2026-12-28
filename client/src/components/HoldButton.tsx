@@ -5,7 +5,7 @@ const isPressKey = (event: KeyboardEvent) => event.key === "Enter" || event.key 
 
 // Works only when held down for a second, by mouse, finger or keyboard. A colour fills the button
 // meanwhile, and letting go early does nothing.
-export function HoldButton({ label, onHeld }: { label: string; onHeld: () => void }) {
+export function HoldButton({ label, danger, onHeld }: { label: string; danger?: boolean; onHeld: () => void }) {
   const [holding, setHolding] = useState(false);
   const timer = useRef<number>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -41,7 +41,7 @@ export function HoldButton({ label, onHeld }: { label: string; onHeld: () => voi
       onBlur={stop}
       // Screen readers can only click, not hold. Their clicks have no mouse press, so detail is 0.
       onClick={(event) => event.detail === 0 && onHeld()}
-      className="relative touch-none overflow-hidden rounded-md bg-danger px-4 py-2 font-semibold text-white select-none"
+      className={`relative touch-none overflow-hidden rounded-md px-4 py-2 font-semibold text-white select-none ${danger ? "bg-danger" : "bg-brand"}`}
     >
       <span
         aria-hidden="true"

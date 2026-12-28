@@ -1,13 +1,11 @@
 import { formatRupees, type NewPass, type Pass } from "@fest/shared";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { bookings, events, passes, users, venues, wallets, walletTransactions } from "../../db/schema";
 import { randomCode } from "../../random-code";
 import { type Outcome, refuse } from "../bookings/bookings";
 import { eventColumns, NO_EVENT, roomOfEvent, withIsoTimes } from "../events/events";
 import { payForPass } from "../wallet/wallet";
-
-const NO_PASS = "This pass does not exist";
 
 export async function listPasses(userId: string): Promise<Pass[]> {
   const rows = await db
@@ -23,6 +21,7 @@ export async function listPasses(userId: string): Promise<Pass[]> {
   return rows.map(({ pass, paid, cancelledAt, ...event }) => ({
     id: pass.id,
     code: pass.code,
+    people: pass.people,
     checkedInAt: pass.checkedInAt?.toISOString() ?? null,
     paidPaise: -(paid ?? 0),
     cancelled: cancelledAt !== null,
@@ -30,9 +29,9 @@ export async function listPasses(userId: string): Promise<Pass[]> {
   }));
 }
 
-// Everyone may come: the size of the room does not limit how many passes are given out. Passes are
-// available before there is a room, too.
-export function getPass(userId: string, { eventId, pricePaise }: NewPass): Promise<Outcome> {
+// A pass is kept: only the club can take it away. The size of the room does not limit how many
+// passes are given out, and they are available before there is a room, too.
+export function getPass(userId: string, { eventId, pricePaise, people }: NewPass): Promise<Outcome> {
   return db.transaction(async (tx) => {
     // "share" keeps the club from changing the price or cancelling until this is done.
     const [event] = await tx.select().from(events).where(eq(events.id, eventId)).for("share");
@@ -51,6 +50,9 @@ export function getPass(userId: string, { eventId, pricePaise }: NewPass): Promi
     if (event.pricePaise !== pricePaise) {
       return refuse(409, `The price changed: this pass is now ${event.pricePaise > 0 ? formatRupees(event.pricePaise) : "free"}. Nothing was paid`);
     }
+    if (event.peoplePerPass !== people) {
+      return refuse(409, `This pass now lets in ${event.peoplePerPass === 1 ? "one person" : `${event.peoplePerPass} people`}. Look again before you get it`);
+    }
 
     let paymentId: string | null = null;
     if (event.pricePaise > 0) {
@@ -61,27 +63,14 @@ export function getPass(userId: string, { eventId, pricePaise }: NewPass): Promi
     }
     const [added] = await tx
       .insert(passes)
-      .values({ eventId, userId, paymentId, code: randomCode() })
+      .values({ eventId, userId, people, paymentId, code: randomCode() })
       .onConflictDoNothing({ target: [passes.eventId, passes.userId] })
       .returning({ id: passes.id });
     if (added) return { ok: true, id: added.id };
     if (paymentId) throw new Error("A paid pass was not saved"); // undoes the payment too
     const [other] = await tx.select({ id: passes.id }).from(passes).where(mine);
-    return other ? { ok: true, id: other.id } : refuse(409, "This pass was just given back. Please try again");
+    return other ? { ok: true, id: other.id } : refuse(409, "The club just took this pass away. Please try again");
   });
-}
-
-// Free passes only: whether money goes back is up to the club, which does it from its own list.
-export async function returnPass(userId: string, passId: string): Promise<Outcome> {
-  const own = and(eq(passes.id, passId), eq(passes.userId, userId));
-  const [returned] = await db
-    .delete(passes)
-    .where(and(own, isNull(passes.checkedInAt), isNull(passes.paymentId)))
-    .returning({ id: passes.id });
-  if (returned) return { ok: true, id: returned.id };
-  const [pass] = await db.select().from(passes).where(own);
-  if (!pass) return refuse(404, NO_PASS);
-  return refuse(409, pass.checkedInAt ? "This pass was already used" : "Only the club can refund a pass. Contact them");
 }
 
 // A guest's pass is made the first time they look at an invitation they have accepted. The insert

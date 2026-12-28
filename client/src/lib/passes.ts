@@ -1,17 +1,16 @@
 import { admittedSchema, type CheckIn, gatePageSchema, gateSchema, type NewPass, passSchema } from "@fest/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
-import { apiDelete, apiGet, apiPost } from "./api";
+import { apiGet, apiPost } from "./api";
 
 const PASSES = ["passes"];
 
 // "often" while a pass is on the screen, so it turns to "You're in" soon after the scan.
-export function usePasses({ often = false, enabled = true } = {}) {
+export function usePasses(often = false) {
   return useQuery({
     queryKey: [...PASSES, "mine"],
     queryFn: () => apiGet("/passes/mine", z.array(passSchema)),
     refetchInterval: often ? 2_000 : 30_000,
-    enabled,
   });
 }
 
@@ -29,13 +28,6 @@ function useRefreshPasses() {
 export function useGetPass() {
   return useMutation({
     mutationFn: (pass: NewPass) => apiPost("/passes", pass, z.object({ id: z.uuid() })),
-    onSettled: useRefreshPasses(),
-  });
-}
-
-export function useReturnPass() {
-  return useMutation({
-    mutationFn: (id: string) => apiDelete(`/passes/${id}`),
     onSettled: useRefreshPasses(),
   });
 }

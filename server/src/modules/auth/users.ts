@@ -4,7 +4,7 @@ import { db } from "../../db";
 import { roles, users } from "../../db/schema";
 import { env } from "../../env";
 
-export interface GooglePerson {
+interface GooglePerson {
   googleId: string;
   email: string;
   name: string;

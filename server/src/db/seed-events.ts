@@ -1,4 +1,5 @@
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
+import { sha256 } from "../sha256";
 import type { bookings, events, guests } from "./schema";
 
 const descriptions = ["Everyone is welcome. Come early for a good seat.", "Open to all, no experience needed.", null];
@@ -20,14 +21,14 @@ export function sampleEvents(rows: Omit<typeof bookings.$inferInsert, "eventId">
   const newGuests: (typeof guests.$inferInsert)[] = [];
   const newBookings = rows.map((row) => {
     const id = crypto.randomUUID();
-    newEvents.push({ id, organiserId: row.requestedBy, name: row.purpose, visibility: forTheClubOnly.includes(row.purpose) ? "private" : "public", cancelledAt: row.status === "rejected" ? new Date() : null });
+    newEvents.push({ id, organiserId: row.requestedBy, name: row.purpose, visibility: forTheClubOnly.includes(row.purpose) ? "private" : "public", cancelledAt: row.status === "rejected" ? new Date() : null, ...offerOf(row.purpose) });
     return { ...row, eventId: id };
   });
   const approved = newBookings.filter(({ status }) => status === "approved").sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
   approved.filter((_, i) => i % 5 === 0).slice(0, 24).forEach((booking, i) => {
     const id = booking.eventId;
     const event = newEvents.find((one) => one.id === id);
-    if (event) Object.assign(event, { description: descriptions[i % descriptions.length] ?? null });
+    if (event) Object.assign(event, { description: descriptions[i % descriptions.length] ?? event.description });
     for (let j = 0; j < i % 5; j++) {
       const name = visitors[(i * 3 + j) % visitors.length] ?? "Guest";
       const status = (["accepted", "invited", "accepted", "declined"] as const)[(i + j) % 4] ?? "invited";
@@ -38,7 +39,7 @@ export function sampleEvents(rows: Omit<typeof bookings.$inferInsert, "eventId">
         email: `${name.toLowerCase().replaceAll(" ", ".")}@example.com`,
         arrivesAt: j === 0 ? new Date(booking.startsAt.getTime() - HOUR) : null,
         logistics: arrangements[(i + j) % arrangements.length] ?? null,
-        linkHash: createHash("sha256").update(randomBytes(32)).digest("hex"),
+        linkHash: sha256(randomBytes(32).toString("hex")),
         status,
         answeredAt: status === "invited" ? null : new Date(),
       });
@@ -47,12 +48,53 @@ export function sampleEvents(rows: Omit<typeof bookings.$inferInsert, "eventId">
   return { newEvents, newGuests, newBookings };
 }
 
-// Public events that may still be waiting for a room, so people get passes while it says "to be announced".
-export const showpieces: Record<string, { pricePaise: number; description: string }> = {
-  "Movie night": { pricePaise: 100_00, description: "Three short films and one long one. Bring a blanket." },
-  "Acoustic evening": { pricePaise: 150_00, description: "Unplugged sets from six campus bands." },
-  "Garba night": { pricePaise: 200_00, description: "Live music until late. Sticks are provided." },
-  "Stage play": { pricePaise: 120_00, description: "A comedy in two acts." },
-  "Improv night": { pricePaise: 0, description: "You shout the ideas, we act them out." },
-  "Open mic": { pricePaise: 0, description: "Songs, poems and jokes. Sign up at the door." },
+// What a pass costs, and how many people it lets in when it is more than one. The others are free.
+const tickets: Record<string, { rupees: number; people?: number }> = {
+  "New Year concert": { rupees: 300 },
+  "Closing night": { rupees: 350 },
+  "Battle of the bands": { rupees: 250 },
+  "Street dance battle": { rupees: 150 },
+  "Open air play": { rupees: 120 },
+  "One-act plays": { rupees: 100 },
+  "Short film festival": { rupees: 180, people: 2 },
+  "Quiz final": { rupees: 90, people: 3 },
+  "Coding contest": { rupees: 50 },
+  "Robot workshop": { rupees: 150 },
+  "Live sketching": { rupees: 40 },
+  "Star gazing talk": { rupees: 40 },
+  "Quiz prelims": { rupees: 60, people: 3 },
+  "Photo exhibition": { rupees: 80, people: 4 },
+  "Film making workshop": { rupees: 200 },
+  "Movie night": { rupees: 100, people: 2 },
+  "Acoustic evening": { rupees: 150 },
+  "Garba night": { rupees: 400, people: 4 },
+  "Stage play": { rupees: 120 },
+  "Group dance finals": { rupees: 150 },
+  "Mega quiz": { rupees: 90, people: 3 },
+  "Robot wars": { rupees: 100 },
+  "Unplugged sessions": { rupees: 80 },
+  "Salsa workshop": { rupees: 200, people: 2 },
+  "Pottery basics": { rupees: 250 },
+  "Drone race": { rupees: 100 },
+  "Escape room": { rupees: 600, people: 6 },
+  "Guitar clinic": { rupees: 100 },
+  "Hip hop workshop": { rupees: 100 },
+  "Film awards": { rupees: 150 },
 };
+
+// These have passes out while their room may still be "to be announced".
+export const popular: Record<string, string> = {
+  "Movie night": "Three short films and one long one. Bring a blanket.",
+  "Acoustic evening": "Unplugged sets from six campus bands.",
+  "Garba night": "Live music until late. Sticks are provided.",
+  "Stage play": "A comedy in two acts.",
+  "Improv night": "You shout the ideas, we act them out.",
+  "Open mic": "Songs, poems and jokes. Sign up at the door.",
+};
+
+// What the schedule says about an event with this name.
+export const offerOf = (name: string) => ({
+  description: popular[name] ?? null,
+  pricePaise: (tickets[name]?.rupees ?? 0) * 100,
+  peoplePerPass: tickets[name]?.people ?? 1,
+});

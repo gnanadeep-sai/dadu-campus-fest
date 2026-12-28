@@ -1,7 +1,8 @@
 import { type ByHand, type ConfirmPlan, type Draft, SEARCH_SECONDS, type SearchPlan, STEP_MINUTES } from "@fest/shared";
-import { and, eq, gt, inArray, isNotNull, lt, ne, or, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNotNull, lt, or } from "drizzle-orm";
 import { db } from "../../db";
 import { dbErrorCode, OVERLAP } from "../../db/errors";
+import { personName } from "../../db/person-name";
 import { bookings, flexibleChoices, flexibleRequests, users, venues } from "../../db/schema";
 import { festTimes, type Outcome, type Refusal, refuse, takesRoom } from "../bookings/bookings";
 import { Allotment, countPlaced, type Problem, type Progress, search, SETTLED, type Wish } from "./allot";
@@ -14,8 +15,6 @@ const CHANGED = "Something changed since this plan was made. Nothing was saved, 
 type Request = typeof flexibleRequests.$inferSelect;
 const numbersOf = (requests: Request[]) =>
   closeGaps(requests.map(({ id, priority, fixedVenueId, fixedStart }) => ({ id, priority, isSettled: fixedVenueId !== null && fixedStart !== null })));
-
-const nameOf = sql<string>`coalesce(${users.displayName}, ${users.email})`;
 
 // Turns what is in the database into the problem that allot.ts solves, with times as step numbers.
 async function readProblem(coordinatorId: string, { opens, closes }: Awaited<ReturnType<typeof festTimes>>, read: Pick<typeof db, "select"> = db) {
@@ -32,60 +31,36 @@ async function readProblem(coordinatorId: string, { opens, closes }: Awaited<Ret
     .select()
     .from(bookings)
     .where(and(inArray(bookings.status, takesRoom), gt(bookings.endsAt, now), lt(bookings.startsAt, closes)));
-  const flexible = await read
-    .select({ request: flexibleRequests, name: nameOf })
+  const waiting = await read
+    .select({ request: flexibleRequests, name: personName() })
     .from(flexibleRequests)
     .innerJoin(users, eq(users.id, flexibleRequests.requestedBy))
     .where(and(eq(flexibleRequests.status, "waiting"), gt(flexibleRequests.latestEnd, now)));
   const choices = await read.select().from(flexibleChoices).orderBy(flexibleChoices.rank);
-  const exact = await read
-    .select({ request: bookings, name: nameOf })
-    .from(bookings)
-    .innerJoin(users, eq(users.id, bookings.requestedBy))
-    .where(and(eq(bookings.status, "pending"), gt(bookings.startsAt, now)));
   const roomAt = new Map(rooms.map(({ id }, i) => [id, i]));
   const roomOf = (venueId: string) => roomAt.get(venueId) ?? -1;
 
-  const numbers = numbersOf(flexible.map(({ request }) => request));
-  const everyone = [
-    ...flexible.map(({ request, name }) => {
-      const { fixedVenueId, fixedStart, fixedMinutes } = request;
-      const priority = numbers.get(request.id) ?? request.priority;
-      const wish: Wish = {
-        requester: request.requestedBy,
-        headcount: request.headcount,
-        min: (fixedMinutes ?? request.minMinutes) / STEP_MINUTES,
-        max: (fixedMinutes ?? request.maxMinutes) / STEP_MINUTES,
-        only: { room: fixedVenueId ? roomOf(fixedVenueId) : undefined, start: fixedStart ? roundUp(fixedStart) : undefined },
-        level: fixedVenueId && fixedStart ? SETTLED : (priority ?? undefined),
-        from: Math.max(roundUp(request.earliestStart), soonest),
-        to: roundDown(request.latestEnd),
-        choices: choices
-          .filter(({ requestId }) => requestId === request.id)
-          .map(({ venueId, startsAt }) => ({ room: roomOf(venueId), start: startsAt && roundUp(startsAt) })),
-        anyRoom: request.anyRoom,
-        askedAt: request.createdAt.getTime(),
-      };
-      return { kind: "flexible" as const, request, name, wish, priority, byHand: Boolean(fixedVenueId ?? fixedStart ?? fixedMinutes) };
-    }),
-    // A request for one exact time is a flexible one without any room to move.
-    ...exact.map(({ request, name }) => {
-      const from = roundDown(request.startsAt);
-      const to = roundUp(request.endsAt);
-      const wish: Wish = {
-        requester: request.requestedBy,
-        headcount: request.headcount,
-        min: to - from,
-        max: to - from,
-        from,
-        to,
-        choices: [{ room: roomOf(request.venueId), start: from }],
-        anyRoom: false,
-        askedAt: request.createdAt.getTime(),
-      };
-      return { kind: "exact" as const, request, name, wish, priority: null, byHand: false };
-    }),
-  ];
+  const numbers = numbersOf(waiting.map(({ request }) => request));
+  const everyone = waiting.map(({ request, name }) => {
+    const { fixedVenueId, fixedStart, fixedMinutes } = request;
+    const priority = numbers.get(request.id) ?? request.priority;
+    const wish: Wish = {
+      requester: request.requestedBy,
+      headcount: request.headcount,
+      min: (fixedMinutes ?? request.minMinutes) / STEP_MINUTES,
+      max: (fixedMinutes ?? request.maxMinutes) / STEP_MINUTES,
+      only: { room: fixedVenueId ? roomOf(fixedVenueId) : undefined, start: fixedStart ? roundUp(fixedStart) : undefined },
+      level: fixedVenueId && fixedStart ? SETTLED : (priority ?? undefined),
+      from: Math.max(roundUp(request.earliestStart), soonest),
+      to: roundDown(request.latestEnd),
+      choices: choices
+        .filter(({ requestId }) => requestId === request.id)
+        .map(({ venueId, startsAt }) => ({ room: roomOf(venueId), start: startsAt && roundUp(startsAt) })),
+      anyRoom: request.anyRoom,
+      askedAt: request.createdAt.getTime(),
+    };
+    return { request, name, wish, priority, byHand: Boolean(fixedVenueId ?? fixedStart ?? fixedMinutes) };
+  });
   // Nobody may approve their own request, so those wait for another coordinator.
   const asked = everyone.filter(({ wish }) => wish.requester !== coordinatorId);
 
@@ -148,7 +123,7 @@ export async function setByHand(id: string, coordinatorId: string, { priority, v
       if (onlyPriority || (!venueId && !start && !minutes)) return { ok: true as const, id };
 
       const { everyone, problem } = await readProblem(coordinatorId, times, tx);
-      const wish = everyone.find((one) => one.kind === "flexible" && one.request.id === id)?.wish;
+      const wish = everyone.find((one) => one.request.id === id)?.wish;
       const possible = (taken: Problem["taken"]) => wish && new Allotment({ ...problem, taken, wishes: [wish] }).options[0]?.length;
       if (!wish || !possible([])) throw new PlanRefused(refuse(400, "The club did not say that this works for them"));
       if (!possible(problem.taken)) throw new PlanRefused(refuse(409, "There is already a booking or a block at that time"));
@@ -197,8 +172,8 @@ export async function makeDraft(options: MakeDraft): Promise<Draft> {
     firstComeFirstServed: countPlaced(allotment.firstComeFirstServed()),
     ownLeftOut,
   };
-  asked.forEach(({ kind, request, name, wish, priority, byHand }, i) => {
-    const about = { kind, id: request.id, purpose: request.purpose, requestedBy: name, priority };
+  asked.forEach(({ request, name, wish, priority, byHand }, i) => {
+    const about = { id: request.id, purpose: request.purpose, requestedBy: name, priority };
     const place = plan[i];
     const venue = place && rooms[place.room];
     if (!place || !venue) {
@@ -210,15 +185,12 @@ export async function makeDraft(options: MakeDraft): Promise<Draft> {
       draft.unplaced.push({ ...about, reason });
       return;
     }
-    // An exact request keeps its own times, which need not be whole half hours.
-    const startsAt = kind === "exact" ? request.startsAt : timeOf(place.start);
-    const endsAt = kind === "exact" ? request.endsAt : timeOf(place.start + place.length);
     draft.placed.push({
       ...about,
       headcount: request.headcount,
       venue,
-      startsAt: startsAt.toISOString(),
-      endsAt: endsAt.toISOString(),
+      startsAt: timeOf(place.start).toISOString(),
+      endsAt: timeOf(place.start + place.length).toISOString(),
       choice: place.rank < wish.choices.length ? place.rank + 1 : null,
     });
   });
@@ -240,9 +212,7 @@ const changed = () => new PlanRefused(refuse(409, CHANGED));
 export async function confirmPlan(coordinatorId: string, { placed }: ConfirmPlan): Promise<Outcome | { ok: true; id: null }> {
   const { opens, closes } = await festTimes();
   const now = new Date();
-  const flexible = placed.filter(({ kind }) => kind === "flexible");
-  const exact = placed.filter(({ kind }) => kind === "exact");
-  if (new Set(placed.map(({ kind, id }) => `${kind} ${id}`)).size < placed.length) return refuse(400, "A request is in this plan twice");
+  if (new Set(placed.map(({ id }) => id)).size < placed.length) return refuse(400, "A request is in this plan twice");
 
   try {
     return await db.transaction(async (tx) => {
@@ -253,12 +223,12 @@ export async function confirmPlan(coordinatorId: string, { placed }: ConfirmPlan
       const requests = await tx
         .select()
         .from(flexibleRequests)
-        .where(and(inArray(flexibleRequests.id, flexible.map(({ id }) => id)), eq(flexibleRequests.status, "waiting")))
+        .where(and(inArray(flexibleRequests.id, placed.map(({ id }) => id)), eq(flexibleRequests.status, "waiting")))
         .orderBy(flexibleRequests.id)
         .for("update");
       const choices = await tx.select().from(flexibleChoices).where(inArray(flexibleChoices.requestId, requests.map(({ id }) => id)));
 
-      for (const { id, venueId, edited, ...times } of flexible) {
+      for (const { id, venueId, edited, ...times } of placed) {
         const request = requests.find((one) => one.id === id);
         const room = rooms.find((one) => one.id === venueId);
         const startsAt = new Date(times.startsAt);
@@ -312,24 +282,6 @@ export async function confirmPlan(coordinatorId: string, { placed }: ConfirmPlan
           .returning({ id: bookings.id });
         if (!booking) throw new Error("The booking was not created");
         await tx.update(flexibleRequests).set({ status: "placed", bookingId: booking.id }).where(eq(flexibleRequests.id, id));
-      }
-
-      if (exact.length > 0) {
-        // Only the ids are used: an exact request keeps the room and time it asked for.
-        const approved = await tx
-          .update(bookings)
-          .set({ status: "approved", decidedBy: coordinatorId, decidedAt: now })
-          .where(
-            and(
-              inArray(bookings.id, exact.map(({ id }) => id)),
-              eq(bookings.status, "pending"),
-              ne(bookings.requestedBy, coordinatorId),
-              gt(bookings.startsAt, now),
-              inArray(bookings.venueId, venueIds), // these are the rooms locked above
-            ),
-          )
-          .returning({ id: bookings.id });
-        if (approved.length < exact.length) throw changed();
       }
       return { ok: true as const, id: null };
     });

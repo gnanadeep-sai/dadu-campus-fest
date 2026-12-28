@@ -1,10 +1,10 @@
-import { and, count, eq, gt, inArray, isNull } from "drizzle-orm";
+import { and, count, eq, gt, inArray, isNull, or } from "drizzle-orm";
 import { db, pool } from "./index";
-import { bookings, events, festSettings, flexibleChoices, flexibleRequests, guests, passes, roles, users, venues, wallets, walletTransactions } from "./schema";
+import { bookings, events, festSettings, flexibleChoices, flexibleRequests, guests, roles, users, venues, wallets, walletTransactions } from "./schema";
 import { sampleBookings, sampleRequests } from "./seed-bookings";
-import { randomCode } from "../random-code";
 import { getPass } from "../modules/passes/passes";
-import { sampleEvents, showpieces } from "./seed-events";
+import { buyCoupon } from "../modules/wallet/wallet";
+import { offerOf, popular, sampleEvents } from "./seed-events";
 import { sampleWallets } from "./seed-wallets";
 
 const demoVenues: (typeof venues.$inferInsert)[] = [
@@ -149,7 +149,7 @@ const choices = samples.choices.filter(({ requestId }) => requests.some(({ id })
 if (requests.length > 0 && settings.flexibleBookings) {
   await db.transaction(async (tx) => {
     // Each asks for a room for an event of its own.
-    await tx.insert(events).values(requests.map((one) => ({ id: one.eventId, organiserId: one.requestedBy, name: one.purpose, visibility: "public" as const })));
+    await tx.insert(events).values(requests.map((one) => ({ id: one.eventId, organiserId: one.requestedBy, name: one.purpose, visibility: "public" as const, ...offerOf(one.purpose) })));
     await tx.insert(flexibleRequests).values(requests);
     if (choices.length > 0) await tx.insert(flexibleChoices).values(choices);
   });
@@ -161,8 +161,6 @@ const buyers = await db.select({ id: users.id }).from(users).where(inArray(users
 const [anyWallet] = await db.select({ id: wallets.userId }).from(wallets).where(inArray(wallets.userId, buyers.map(({ id }) => id))).limit(1);
 let addedLines = 0;
 if (!anyWallet && buyers.length > 0) {
-  // Payments need stalls, so removed ones come back.
-  addedPeople += await addPeople({ vendor: vendors });
   const sellers = await db.select().from(users).where(inArray(users.email, vendors.map(emailOf)));
   const { accounts, lines } = sampleWallets({
     buyerIds: buyers.slice(0, 80).map(({ id }) => id),
@@ -178,46 +176,39 @@ if (!anyWallet && buyers.length > 0) {
   }
 }
 
-// Passes for the events added just now. Nobody has been let in yet.
-let addedPasses = 0;
-if (newEventIds.length > 0) {
-  const holders = await db
-    .select({ id: users.id })
-    .from(users)
-    .innerJoin(roles, eq(roles.id, users.roleId))
-    .where(and(inArray(users.email, people.map(emailOf)), eq(roles.canGetPasses, true)))
-    .orderBy(users.email);
-  const upcoming = await db
-    .select({ id: events.id })
-    .from(events)
-    .innerJoin(bookings, eq(bookings.eventId, events.id))
-    .where(and(inArray(events.id, newEventIds), eq(events.visibility, "public"), eq(bookings.status, "approved"), gt(bookings.endsAt, new Date())))
-    .orderBy(bookings.startsAt, events.id);
-  // Every fifth event draws a crowd, the others a few.
-  const newPasses = upcoming.flatMap(({ id: eventId }, i) =>
-    holders.filter((_, j) => (i * 7 + j * 3) % 10 < (i % 5 === 0 ? 5 : 1)).map(({ id: userId }) => ({ eventId, userId, code: randomCode() })),
-  );
-  if (newPasses.length > 0) addedPasses = (await db.insert(passes).values(newPasses).onConflictDoNothing().returning({ id: passes.id })).length;
-}
+const buyerIds = buyers.map(({ id }) => id);
 
-// A few events that cost something, some without a room yet. Only when nothing has a price so far.
-// The passes are bought the same way as on the page, so every balance stays right.
-const clubIds = found.map(({ id }) => id);
-const [anyPrice] = await db.select({ id: events.id }).from(events).where(gt(events.pricePaise, 0)).limit(1);
-if (!anyPrice && clubIds.length > 0) {
-  for (const [name, details] of Object.entries(showpieces)) {
-    const [event] = await db
-      .update(events)
-      .set({ visibility: "public", ...details })
-      .where(and(eq(events.name, name), inArray(events.organiserId, clubIds), isNull(events.cancelledAt)))
-      .returning({ id: events.id });
-    if (!event) continue;
-    const share = 3 + (addedPasses % 4);
-    for (const { id: userId } of buyers.filter((_, i) => i % share === 0)) {
-      const outcome = await getPass(userId, { eventId: event.id, pricePaise: details.pricePaise });
-      if (outcome.ok) addedPasses += 1; // the others have too little in their wallet
-    }
-  }
+// Passes for the events that were just added. Nobody has been let in yet. They are
+// bought the same way as on the page, so every balance stays right.
+const isNew = [...newEventIds, ...requests.map(({ eventId }) => eventId)];
+const forPasses = await db
+  .select({ id: events.id, name: events.name, pricePaise: events.pricePaise, people: events.peoplePerPass, bookingId: bookings.id })
+  .from(events)
+  .leftJoin(bookings, and(eq(bookings.eventId, events.id), eq(bookings.status, "approved")))
+  .where(and(inArray(events.id, isNew), eq(events.visibility, "public"), isNull(events.cancelledAt), or(isNull(bookings.id), gt(bookings.endsAt, new Date()))))
+  .orderBy(bookings.startsAt, events.id);
+const holders = await db
+  .select({ id: users.id })
+  .from(users)
+  .innerJoin(roles, eq(roles.id, users.roleId))
+  .where(and(inArray(users.id, buyerIds), eq(roles.canGetPasses, true)))
+  .orderBy(users.email);
+let addedPasses = 0;
+for (const [i, event] of forPasses.entries()) {
+  const isPopular = event.name in popular;
+  if (!event.bookingId && !isPopular) continue;
+  // Every fifth event draws a crowd, the others a few.
+  const interested = holders.filter((_, j) => (i * 7 + j * 3) % 10 < (isPopular || i % 5 === 0 ? 4 : 1));
+  // Everyone at once: each person has their own wallet, so nobody waits for anybody.
+  const bought = await Promise.all(
+    interested.map(async ({ id: userId }) => {
+      const wanted = { eventId: event.id, pricePaise: event.pricePaise, people: event.people };
+      if ((await getPass(userId, wanted)).ok) return true;
+      const coupon = await buyCoupon(userId, { amountPaise: event.pricePaise > 500_00 ? 1000_00 : 500_00, requestKey: crypto.randomUUID() });
+      return coupon.ok && (await getPass(userId, wanted)).ok;
+    }),
+  );
+  addedPasses += bought.filter(Boolean).length;
 }
 
 console.log(`Seed complete: added ${addedVenues.length} venues, ${addedPeople} made-up people, ${addedBookings} bookings, ${requests.length} flexible requests, ${addedLines} wallet lines, ${addedEvents} events, ${addedPasses} passes`);

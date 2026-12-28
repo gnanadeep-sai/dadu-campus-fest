@@ -1,6 +1,7 @@
 import type { FlexibleRequest, NewFlexibleRequest, WaitingRequest } from "@fest/shared";
-import { and, asc, desc, eq, gt, inArray, ne, type SQL, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, ne, type SQL } from "drizzle-orm";
 import { db } from "../../db";
+import { personName } from "../../db/person-name";
 import { flexibleChoices, flexibleRequests, users, venues } from "../../db/schema";
 import { eventToBook, festTimes, type Outcome, refuse, refuseIfClosed } from "../bookings/bookings";
 
@@ -10,7 +11,7 @@ async function findRequests(where: SQL | undefined, order: SQL): Promise<Waiting
   const rows = await db
     .select({
       request: flexibleRequests,
-      requestedBy: { id: users.id, name: sql<string>`coalesce(${users.displayName}, ${users.email})` },
+      requestedBy: { id: users.id, name: personName() },
     })
     .from(flexibleRequests)
     .innerJoin(users, eq(users.id, flexibleRequests.requestedBy))

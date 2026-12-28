@@ -82,6 +82,7 @@ function SalesList() {
       details: ["The whole amount goes back to their wallet."],
       action: "Hold to refund",
       hold: true,
+      danger: true,
     };
     if (await confirm(question)) refund.mutate(sale.id);
   }

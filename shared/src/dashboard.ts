@@ -27,7 +27,7 @@ export const dashboardSchema = z.object({
     today: count,
     total: count,
     events: z.array(
-      z.object({ id: z.uuid(), name: z.string(), venue: z.string(), startsAt: z.string(), endsAt: z.string(), admitted: count, passes: count }),
+      z.object({ id: z.uuid(), name: z.string(), venue: z.string(), startsAt: z.string(), endsAt: z.string(), admitted: count, expected: count }), // people, not passes
     ),
   }),
 });

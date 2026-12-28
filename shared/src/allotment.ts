@@ -92,7 +92,7 @@ export const waitingRequestSchema = flexibleRequestSchema.extend({
 });
 export type WaitingRequest = z.infer<typeof waitingRequestSchema>;
 
-export const allotOrderSchema = z.enum(["first", "largest", "fewest", "random"]);
+const allotOrderSchema = z.enum(["first", "largest", "fewest", "random"]);
 export type AllotOrder = z.infer<typeof allotOrderSchema>;
 export const searchPlanSchema = z.object({
   order: allotOrderSchema,
@@ -100,11 +100,7 @@ export const searchPlanSchema = z.object({
 });
 export type SearchPlan = z.infer<typeof searchPlanSchema>;
 
-// flexible: a request from this file. exact: a waiting booking for one room and time.
-const requestKind = z.enum(["flexible", "exact"]);
-
 const placedSchema = z.object({
-  kind: requestKind,
   id: z.uuid(),
   purpose: z.string(),
   requestedBy: z.string(),
@@ -117,11 +113,11 @@ const placedSchema = z.object({
 });
 export type Placed = z.infer<typeof placedSchema>;
 
-export const draftSchema = z.object({
+const draftSchema = z.object({
   plans: z.number(),
   placed: z.array(placedSchema),
   unplaced: z.array(
-    z.object({ kind: requestKind, id: z.uuid(), purpose: z.string(), requestedBy: z.string(), priority: z.number().nullable(), reason: z.string() }),
+    z.object({ id: z.uuid(), purpose: z.string(), requestedBy: z.string(), priority: z.number().nullable(), reason: z.string() }),
   ),
   firstComeFirstServed: z.number(), // how many would have a room without the allotment
   ownLeftOut: z.number(), // the coordinator's own requests, which someone else has to allot
@@ -139,7 +135,6 @@ export const confirmPlanSchema = z.object({
   placed: z
     .array(
       z.object({
-        kind: requestKind,
         id: z.uuid(),
         venueId: z.uuid(),
         startsAt: bookingTime,

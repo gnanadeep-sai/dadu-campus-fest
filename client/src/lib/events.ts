@@ -25,9 +25,8 @@ export function useSchedule() {
   });
 }
 
-export function useOwnEvents(enabled = true) {
+export function useOwnEvents() {
   return useQuery({
-    enabled,
     queryKey: [...EVENTS, "mine"],
     queryFn: () => apiGet("/events/mine", z.array(ownEventSchema)),
     refetchInterval: HALF_A_MINUTE,

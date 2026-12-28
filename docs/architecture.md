@@ -145,9 +145,11 @@ event ──> room requested ──> approved ──> passes scanned at the gate
 
 ## Passes and check-in
 
-- **A pass lets one person into one event, once.** It belongs to exactly one account or one guest (`passes_one_holder`), and nobody has two for the same event (unique).
+- **A pass works for one event, once.** The club chooses how many people it lets in, 1 to 6, and they come in together with one scan. Each pass keeps the number it was given out with, and a guest's pass is always for one. The gate and the dashboard count people, not passes.
+- A pass belongs to exactly one account or one guest (`passes_one_holder`), and nobody has two for the same event (unique).
 - Anyone with "Get event passes" can get one for a public event until it ends, even before there is a room. The size of the room does not limit this; the gate only shows it.
-- **A paid pass** takes the price from the wallet in the same transaction that saves the pass, so there is never one without the other. The app sends the price the person saw, and a different price is refused.
+- **A paid pass** takes the price from the wallet in the same transaction that saves the pass, so there is never one without the other. The app sends the price and the number of people the person saw, and anything different is refused.
+- Nobody can delete their own pass. Only the club can take one away.
 - **Refunds are up to the club**, from its list of passes, and only while the pass is unused. The payment cannot be refunded from the Payments page, because the pass would stay.
 - **Who may scan:** the club of the event and the helpers it added by email, for that event only. No role can scan everywhere, not even admin.
 - A guest's pass appears on their invitation page once they accept. Declining deletes it, and a new link replaces it.

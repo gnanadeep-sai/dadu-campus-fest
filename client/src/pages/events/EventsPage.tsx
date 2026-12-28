@@ -97,17 +97,18 @@ function Schedule({ canGetPasses }: { canGetPasses: boolean }) {
   if (!data) return <Status isError={isError} retry={refetch} />;
   if (data.length === 0) return <p className="p-4 text-ink-soft">No events have been announced yet.</p>;
 
-  async function get({ id, name, pricePaise, startsAt }: ScheduleItem) {
+  async function get({ id, name, pricePaise, peoplePerPass, startsAt }: ScheduleItem) {
     const question = {
       title: `Buy a pass for ${name}?`,
       details: [
-        `${formatRupees(pricePaise)} is taken from your wallet. After that, only the club can refund you.`,
+        `${formatRupees(pricePaise)} is taken from your wallet.${peoplePerPass > 1 ? ` The pass lets in ${peoplePerPass} people, all together.` : ""}`,
         ...(startsAt ? [] : ["The room and time are not decided yet. If the event is cancelled, you get your money back."]),
       ],
-      action: `Pay ${formatRupees(pricePaise)}`,
+      action: `Hold to pay ${formatRupees(pricePaise)}`,
+      hold: true,
     };
     if (pricePaise > 0 && !(await confirm(question))) return;
-    getPass.mutate({ eventId: id, pricePaise }, { onSuccess: () => setShown(id) });
+    getPass.mutate({ eventId: id, pricePaise, people: peoplePerPass }, { onSuccess: () => setShown(id) });
   }
 
   // The list arrives in order of time, so each day is one group. Events without a room are last.
@@ -147,7 +148,10 @@ function Schedule({ canGetPasses }: { canGetPasses: boolean }) {
               )}
             </div>
             <div className="flex shrink-0 items-center gap-3 self-start max-sm:mt-3">
-              <span className="font-medium tabular-nums">{event.visibility === "public" && (event.pricePaise > 0 ? formatRupees(event.pricePaise) : "Free")}</span>
+              <span className="font-medium tabular-nums sm:text-right">
+                {event.visibility === "public" && (event.pricePaise > 0 ? formatRupees(event.pricePaise) : "Free")}
+                {event.peoplePerPass > 1 && <span className="block text-xs font-normal text-ink-soft">for {event.peoplePerPass} people</span>}
+              </span>
               {event.isOwn ? (
                 <Link to={`/event/${event.id}`} className={`${toolbarButton} flex items-center`}>
                   Your event
@@ -174,7 +178,7 @@ function Schedule({ canGetPasses }: { canGetPasses: boolean }) {
   return (
     <>
       {list}
-      {shown && <PassDialog eventId={shown} onClose={() => setShown(null)} />}
+      {shown && <PassDialog eventId={shown} saysWhere onClose={() => setShown(null)} />}
     </>
   );
 }
@@ -201,9 +205,10 @@ function OwnEvents() {
   );
 }
 
-const describe = ({ visibility, pricePaise, passes, accepted }: OwnEvent) =>
+const describe = ({ visibility, pricePaise, peoplePerPass, passes, accepted }: OwnEvent) =>
   [
     visibility === "private" ? "Private" : pricePaise > 0 ? formatRupees(pricePaise) : "Free",
+    peoplePerPass > 1 && `${peoplePerPass} people per pass`,
     `${passes} ${passes === 1 ? "pass" : "passes"}`,
     accepted > 0 && `${accepted} ${accepted === 1 ? "guest" : "guests"} coming`,
   ]

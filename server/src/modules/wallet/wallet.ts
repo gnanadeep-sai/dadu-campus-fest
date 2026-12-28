@@ -2,13 +2,13 @@ import { type BuyCoupon, type chargeSchema, formatRupees, MAX_BALANCE_PAISE, typ
 import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { z } from "zod";
-import { db } from "../../db";
+import { db, type Transaction } from "../../db";
 import { dbErrorCode, UNIQUE_VIOLATION } from "../../db/errors";
+import { personName } from "../../db/person-name";
 import { type events, passes, payCodes, users, wallets, walletTransactions } from "../../db/schema";
-import { hashCode } from "./codes";
+import { sha256 } from "../../sha256";
 
 const LINES_SHOWN = 100;
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export type Refusal = { ok: false; status: 404 | 409; error: string };
 export type Outcome<T> = { ok: true; value: T } | Refusal;
@@ -23,7 +23,7 @@ class Refused extends Error {
   }
 }
 
-async function attempt<T>(work: (tx: Tx) => Promise<T>): Promise<Outcome<T>> {
+async function attempt<T>(work: (tx: Transaction) => Promise<T>): Promise<Outcome<T>> {
   try {
     return { ok: true, value: await db.transaction(work) };
   } catch (err) {
@@ -31,9 +31,6 @@ async function attempt<T>(work: (tx: Tx) => Promise<T>): Promise<Outcome<T>> {
     throw err;
   }
 }
-
-const nameOf = (person: { displayName: typeof users.displayName; email: typeof users.email }) =>
-  sql<string>`coalesce(${person.displayName}, ${person.email})`;
 
 const seller = alias(users, "seller");
 
@@ -43,7 +40,7 @@ export async function getWallet(userId: string): Promise<Wallet> {
     async (tx) => {
       const [wallet] = await tx.select().from(wallets).where(eq(wallets.userId, userId));
       const lines = await tx
-        .select({ line: walletTransactions, seller: sql<string | null>`coalesce(${seller.displayName}, ${seller.email})` })
+        .select({ line: walletTransactions, seller: sql<string | null>`${personName(seller)}` })
         .from(walletTransactions)
         .leftJoin(seller, eq(seller.id, walletTransactions.sellerId))
         .where(eq(walletTransactions.userId, userId))
@@ -96,9 +93,9 @@ export function buyCoupon(userId: string, { amountPaise, requestKey }: BuyCoupon
   });
 }
 
-async function readSale(tx: Tx, id: string): Promise<Sale> {
+async function readSale(tx: Transaction, id: string): Promise<Sale> {
   const [row] = await tx
-    .select({ line: walletTransactions, buyer: nameOf(users) })
+    .select({ line: walletTransactions, buyer: personName() })
     .from(walletTransactions)
     .innerJoin(users, eq(users.id, walletTransactions.userId))
     .where(eq(walletTransactions.id, id));
@@ -115,7 +112,7 @@ async function readSale(tx: Tx, id: string): Promise<Sale> {
 
 // Takes a payment with the code from someone's QR. All of it happens or none of it does.
 export function charge(sellerId: string, { code, amountPaise, note, requestKey }: z.output<typeof chargeSchema>): Promise<Outcome<Sale>> {
-  const payCodeHash = hashCode(code);
+  const payCodeHash = sha256(code);
   return attempt(async (tx) => {
     // Deleting the code is what uses it up. When two scans arrive together, PostgreSQL makes the
     // second wait, and then it finds nothing left to delete.
@@ -162,7 +159,7 @@ export function charge(sellerId: string, { code, amountPaise, note, requestKey }
 
 // Buys an event pass from the balance. The caller has locked the wallet and seen that there is
 // enough, and saves the pass in the same transaction. Returns the id of the payment.
-export async function payForPass(tx: Tx, { userId, event }: { userId: string; event: typeof events.$inferSelect }): Promise<string> {
+export async function payForPass(tx: Transaction, { userId, event }: { userId: string; event: typeof events.$inferSelect }): Promise<string> {
   const [wallet] = await tx
     .update(wallets)
     .set({ balancePaise: sql`${wallets.balancePaise} - ${event.pricePaise}` })
@@ -187,7 +184,7 @@ export async function payForPass(tx: Tx, { userId, event }: { userId: string; ev
 }
 
 // Pays back every pass that matches: one that a club takes away, or all of a cancelled event.
-export async function refundPasses(tx: Tx, which: SQL | undefined): Promise<void> {
+export async function refundPasses(tx: Transaction, which: SQL | undefined): Promise<void> {
   const payments = await tx
     .select({ payment: walletTransactions })
     .from(passes)
@@ -268,7 +265,7 @@ export async function listSales(sellerId: string): Promise<Sales> {
     .where(theirs);
 
   const rows = await db
-    .select({ line: walletTransactions, buyer: nameOf(users), refundId: refundLine.id })
+    .select({ line: walletTransactions, buyer: personName(), refundId: refundLine.id })
     .from(walletTransactions)
     .innerJoin(users, eq(users.id, walletTransactions.userId))
     .leftJoin(refundLine, eq(refundLine.refundOf, walletTransactions.id))

@@ -1,7 +1,11 @@
-import { MAX_VENUES_CSV, type NewVenue, savedVenueSchema, TOO_MANY_VENUES, venueResultSchema } from "@fest/shared";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { MAX_VENUES_CSV, type NewVenue, savedVenueSchema, TOO_MANY_VENUES, venueResultSchema, venueSchema } from "@fest/shared";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
-import { apiPatch, apiPost } from "./api";
+import { apiGet, apiPatch, apiPost } from "./api";
+
+export function useVenues() {
+  return useQuery({ queryKey: ["venues"], queryFn: () => apiGet("/venues", z.array(venueSchema)) });
+}
 
 // Bookings show the names of their rooms, so everything is loaded again.
 function useRefreshVenues() {

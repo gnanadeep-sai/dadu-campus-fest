@@ -17,7 +17,7 @@ export function GateList({ gates }: { gates: Gate[] }) {
               </p>
             </div>
             <span className="shrink-0 text-right text-ink-soft tabular-nums">
-              {gate.admitted} of {gate.passes} let in
+              {gate.admitted} of {gate.expected} let in
             </span>
           </Link>
         </li>

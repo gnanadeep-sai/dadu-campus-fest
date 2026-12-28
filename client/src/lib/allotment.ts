@@ -46,7 +46,7 @@ export function useAskFlexible() {
   });
 }
 
-export type FlexibleAction = { id: string } & ({ type: "withdraw" } | { type: "reject"; reason: string });
+type FlexibleAction = { id: string } & ({ type: "withdraw" } | { type: "reject"; reason: string });
 
 export function useFlexibleAction() {
   return useMutation({

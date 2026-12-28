@@ -56,7 +56,7 @@ async function draftFor(cookie = coordinator, body: object = { order: "first", g
   return last.draft;
 }
 const planOf = ({ placed }: Draft) => ({
-  placed: placed.map(({ kind, id, venue, startsAt, endsAt }) => ({ kind, id, venueId: venue.id, startsAt, endsAt })),
+  placed: placed.map(({ id, venue, startsAt, endsAt }) => ({ id, venueId: venue.id, startsAt, endsAt })),
 });
 const bookingsNow = () => db.select().from(bookings).orderBy(bookings.startsAt);
 const statusOf = async (id: string) => (await db.select().from(flexibleRequests).where(eq(flexibleRequests.id, id)))[0]?.status;
@@ -267,8 +267,8 @@ describe("the draft", () => {
     await post(coordinator, "/search", { order: "alphabet", goal: "most" }).expect(400);
   });
 
-  it("places flexible and exact requests around what is already booked, and saves nothing", async () => {
-    const exact = await askExact("14:00", "16:00", otherClub);
+  it("places requests around what is already booked, and saves nothing", async () => {
+    const oneSlot = await ask({ latestEnd: at("16:00"), choices: [{ venueId: hall, startsAt: at("14:00") }], anyRoom: false }, otherClub);
     const flexible = await ask();
     const blocked = { venueId: hall, purpose: "Repairs", headcount: 1, startsAt: new Date(at("18:00")), endsAt: new Date(at("20:00")) };
     const [someone] = await db.select().from(users).limit(1);
@@ -277,8 +277,8 @@ describe("the draft", () => {
     const draft = await draftFor();
     expect(draft.unplaced).toEqual([]);
     expect(draft.placed).toMatchObject([
-      { kind: "exact", id: exact, startsAt: at("14:00"), choice: 1 },
-      { kind: "flexible", id: flexible, startsAt: at("16:00"), endsAt: at("18:00"), choice: null, venue: { name: "Hall" } },
+      { id: oneSlot, startsAt: at("14:00"), choice: 1 },
+      { id: flexible, startsAt: at("16:00"), endsAt: at("18:00"), choice: null, venue: { name: "Hall" } },
     ]);
     expect(await statusOf(flexible)).toBe("waiting");
     expect((await bookingsNow()).filter(({ status }) => status === "approved")).toEqual([]);
@@ -304,14 +304,14 @@ describe("the draft", () => {
 describe("confirming", () => {
   it("turns the plan into approved bookings", async () => {
     const flexible = await ask({ requirements: "Projector" });
-    const exact = await askExact("14:00", "16:00", otherClub);
+    const oneSlot = await ask({ latestEnd: at("16:00"), choices: [{ venueId: hall, startsAt: at("14:00") }], anyRoom: false }, otherClub);
     const plan = planOf(await draftFor());
     await post(coordinator, "/confirm", plan).expect(200);
     expect(await bookingsNow()).toMatchObject([
-      { id: exact, status: "approved" },
+      { status: "approved", startsAt: new Date(at("14:00")) },
       { status: "approved", purpose: "Dance practice", requirements: "Projector", startsAt: new Date(at("16:00")) },
     ]);
-    expect(await statusOf(flexible)).toBe("placed");
+    expect([await statusOf(flexible), await statusOf(oneSlot)]).toEqual(["placed", "placed"]);
     expect((await get(club, "/requests/mine")).body).toEqual([]);
     await post(coordinator, "/confirm", plan).expect(409); // a second click changes nothing
     expect(await bookingsNow()).toHaveLength(2);
@@ -332,7 +332,7 @@ describe("confirming", () => {
   it("refuses a plan that was changed by hand, and keeps nothing of it", async () => {
     const good = await ask({ latestEnd: at("16:00") });
     const bad = await ask({ earliestStart: at("16:00"), latestEnd: at("20:00"), choices: [{ venueId: hall, startsAt: at("17:00") }], anyRoom: false }, otherClub);
-    const booking = (id: string, from: string, to: string, venueId = hall) => ({ kind: "flexible", id, venueId, startsAt: at(from), endsAt: at(to) });
+    const booking = (id: string, from: string, to: string, venueId = hall) => ({ id, venueId, startsAt: at(from), endsAt: at(to) });
     const right = booking(good, "14:00", "16:00");
     for (const wrong of [
       booking(bad, "15:00", "17:00"), // before the earliest start
@@ -353,7 +353,7 @@ describe("confirming", () => {
     const id = await ask({ headcount: 50 });
     const byHand = { priority: 1, venueId: hall, startsAt: at("14:00"), minutes: null };
     await post(coordinator, `/requests/${id}/by-hand`, byHand).expect(200);
-    const moved = { kind: "flexible", id, venueId: studio, startsAt: at("16:00"), endsAt: at("18:00") };
+    const moved = { id, venueId: studio, startsAt: at("16:00"), endsAt: at("18:00") };
     await post(coordinator, "/confirm", { placed: [moved] }).expect(409); // not marked, so it looks out of date
     await post(coordinator, "/confirm", { placed: [{ ...moved, edited: true, endsAt: at("19:00") }] }).expect(400);
     await post(coordinator, "/confirm", { placed: [{ ...moved, edited: true, startsAt: at("19:00"), endsAt: at("21:00") }] }).expect(400);
@@ -363,18 +363,16 @@ describe("confirming", () => {
 
   it("refuses a changed booking that lands on another one", async () => {
     const ids = [await ask(), await ask({}, otherClub)];
-    const placed = ids.map((id) => ({ kind: "flexible", id, venueId: hall, startsAt: at("14:00"), endsAt: at("16:00"), edited: true }));
+    const placed = ids.map((id) => ({ id, venueId: hall, startsAt: at("14:00"), endsAt: at("16:00"), edited: true }));
     await post(coordinator, "/confirm", { placed }).expect(409);
     expect(await bookingsNow()).toEqual([]);
   });
 
   it("never lets anyone confirm their own request", async () => {
     const admin = await loginAs("admin", "admin@example.com");
-    const own = { kind: "flexible", id: await ask({}, admin), venueId: hall, startsAt: at("14:00"), endsAt: at("16:00") };
+    const own = { id: await ask({}, admin), venueId: hall, startsAt: at("14:00"), endsAt: at("16:00") };
     await post(admin, "/confirm", { placed: [own] }).expect(403);
-    const exact = { ...own, kind: "exact", id: await askExact("14:00", "16:00", admin) };
-    await post(admin, "/confirm", { placed: [exact] }).expect(409);
-    expect((await bookingsNow()).map(({ status }) => status)).toEqual(["pending"]);
+    expect(await bookingsNow()).toEqual([]);
   });
 
   it("saves only one of two plans that are confirmed at the same moment", async () => {

@@ -2,13 +2,15 @@ import { z } from "zod";
 import { codeSchema, PASS_QR_PREFIX } from "./codes";
 import { guestKindSchema, scheduledEventSchema } from "./events";
 
-// The price the person saw, so nobody ever pays another one because it was just changed.
-export const newPassSchema = z.object({ eventId: z.uuid("Choose an event"), pricePaise: z.number().int() });
+// The price and the number of people they saw, so nobody ever gets something else because the club
+// just changed it.
+export const newPassSchema = z.object({ eventId: z.uuid("Choose an event"), pricePaise: z.number().int(), people: z.number().int() });
 export type NewPass = z.infer<typeof newPassSchema>;
 
 export const passSchema = z.object({
   id: z.uuid(),
   code: z.string(),
+  people: z.number().int(), // that it lets in, all together
   checkedInAt: z.string().nullable(),
   paidPaise: z.number().int(),
   cancelled: z.boolean(), // the event was cancelled, and what was paid is back in the wallet
@@ -26,6 +28,7 @@ export const admittedSchema = z.object({
   id: z.uuid(),
   name: z.string(),
   kind: z.enum([...guestKindSchema.options, "visitor"]), // visitor: someone with an account
+  people: z.number().int(),
   checkedInAt: z.string(),
 });
 export type Admitted = z.infer<typeof admittedSchema>;
@@ -38,7 +41,8 @@ export const gateSchema = z.object({
   startsAt: z.string(),
   endsAt: z.string(),
   capacity: z.number().int(),
-  passes: z.number().int(), // given out
+  // People, not passes: one pass can let in several.
+  expected: z.number().int(),
   admitted: z.number().int(),
 });
 export type Gate = z.infer<typeof gateSchema>;

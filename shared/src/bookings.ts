@@ -8,8 +8,7 @@ export const istTime = (date: string, time = "00:00") => new Date(`${date}T${tim
 
 // approved, rejected and cancelled are final, except that an approved booking can be cancelled.
 // blocked is not a request: an admin closed the room for that time.
-export const bookingStatusSchema = z.enum(["pending", "approved", "rejected", "cancelled", "blocked"]);
-export type BookingStatus = z.infer<typeof bookingStatusSchema>;
+const bookingStatusSchema = z.enum(["pending", "approved", "rejected", "cancelled", "blocked"]);
 
 export const bookingTime = z.iso.datetime({ offset: true, error: "Choose a date and time" });
 
@@ -50,7 +49,6 @@ export const bookingSchema = z.object({
   endsAt: z.string(),
   status: bookingStatusSchema,
   decidedBy: z.string().nullable(), // a name
-  decidedAt: z.string().nullable(),
   rejectionReason: z.string().nullable(),
   cancellationReason: z.string().nullable(), // set when an admin cancelled it to block the room
   clashes: z.boolean(), // the room is already booked or blocked for part of this time
@@ -90,7 +88,7 @@ export const blockResultSchema = z.object({
 });
 export type BlockResult = z.infer<typeof blockResultSchema>;
 
-export const MAX_FEST_DAYS = 14;
+const MAX_FEST_DAYS = 14;
 
 // When rooms can be booked. An admin sets it for the whole fest.
 export const bookingWindowSchema = z

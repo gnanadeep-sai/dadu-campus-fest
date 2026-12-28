@@ -27,7 +27,7 @@ export const changePermissionSchema = z.object({
   allowed: z.boolean(),
 });
 
-export const memberSchema = z.object({
+const memberSchema = z.object({
   id: z.uuid(),
   email: z.string(),
   // Empty until the person signs in for the first time.

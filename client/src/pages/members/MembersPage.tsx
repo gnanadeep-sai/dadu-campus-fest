@@ -1,8 +1,9 @@
-import { type AddMemberResult, isBitsEmail, MAX_PEOPLE, type Member, type Role } from "@fest/shared";
+import { isBitsEmail, MAX_PEOPLE, type Member, type Role } from "@fest/shared";
 import { useState } from "react";
 import { useConfirm } from "../../components/ConfirmDialog";
 import { fittedPage, pageTitle, panel, toolbarButton, toolbarSearch } from "../../components/styles";
-import { type MemberAction, useAllMembers, useMemberAction, useRoles } from "../../lib/roles";
+import { type MemberAction, useMemberAction, useMembers, useRoles } from "../../lib/roles";
+import { ActionResults } from "../roles/ActionResults";
 import { ImportButton } from "../roles/ImportDialog";
 import { MemberList } from "../roles/MemberList";
 import { MemberRow } from "../roles/MemberRow";
@@ -15,7 +16,7 @@ export function MembersPage() {
   const [filter, setFilter] = useState({ search: "", roleIds: [] as string[], page: 1 });
   // The whole person is kept, not only the id, so a selection survives changing page or filter.
   const [selected, setSelected] = useState<Member[]>([]);
-  const list = useAllMembers(filter);
+  const list = useMembers(filter);
   const roles = useRoles();
   const action = useMemberAction();
 
@@ -187,27 +188,4 @@ function removalSummary(members: Member[]) {
     ["Not changed (already students)", students],
   ];
   return lines.filter(([, count]) => count > 0).map(([label, count]) => `${label}: ${count}`);
-}
-
-function ActionResults({ results }: { results: AddMemberResult[] }) {
-  const failed = results.filter(({ status }) => status === "failed");
-  const [only] = results;
-  return (
-    <div role="status" className="mb-3 shrink-0 text-sm">
-      <p className="text-ink-soft">
-        {results.length === 1 && only
-          ? `${only.email}: ${only.message}`
-          : `${results.length - failed.length} done${failed.length > 0 ? `, ${failed.length} not changed` : ""}`}
-      </p>
-      {results.length > 1 && failed.length > 0 && (
-        <ul className="mt-1 max-h-40 overflow-y-auto text-danger-ink">
-          {failed.map(({ email, message }) => (
-            <li key={email}>
-              {email}: {message}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
 }

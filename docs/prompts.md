@@ -1335,6 +1335,122 @@ remove em and seed
 club can scan by default yk that right
 ```
 
+**238.**
+```text
+After that, only the club can refund you.
+
+remove that line in the pop up. make the pay button hold to pay
+```
+
+**239.**
+```text
+make it such that clubs can choose to let multiple people with a single pass. (upto 6).
+```
+Answer to the AI's question (a pass for 4 is scanned, but only 2 have arrived):
+```text
+All enter together
+```
+
+**240.**
+```text
+also add a line that says that they can find their passes under my passes
+```
+
+**241.**
+```text
+there are too many free events in the sample data. seed events which are paid
+```
+
+**242.**
+```text
+remove the ability for people to delete their passes. hence no need to request for a new pass
+```
+
+**243.** 23:12 (Pasted text)
+```text
+I want you to perform a thorough codebase cleanup focused on removing obsolete implementations, dead code, and remnants of features that have been removed, replaced, or fundamentally changed during development.
+Over the course of development, features and implementations may have been introduced, modified, partially removed, or replaced. I suspect the codebase contains remnants of these changes: unused components, abandoned logic, obsolete API endpoints, redundant abstractions, outdated schemas, unused dependencies, compatibility code, and implementations that are merely hidden or disconnected rather than actually removed.
+Your goal is to make the codebase reflect what the application actually is today, not everything it has been throughout development.
+1. Audit the entire codebase
+Explore the complete project structure before making changes. Understand the architecture, data flow, and relationships between the frontend, backend, database, shared packages, and external integrations.
+Look for:
+
+* Dead and unreachable code.
+* Unused components, pages, hooks, utilities, functions, classes, and types.
+* Features that have been removed or superseded but whose implementations remain.
+* Old implementations that coexist with newer implementations.
+* UI elements that are hidden instead of being properly removed.
+* API endpoints that are no longer used.
+* Unused request/response schemas and database fields.
+* Obsolete state variables, event handlers, and application logic.
+* Redundant conditional branches and feature flags.
+* Unnecessary backward-compatibility code and legacy fallbacks.
+* Duplicate implementations of the same functionality.
+* Unused dependencies, imports, configuration, and environment variables.
+* Abandoned migrations or database structures, where safe to clean up.
+
+2. Trace dependencies before removing anything
+Do not simply search for unused imports and delete them.
+Trace the complete dependency chain of potentially obsolete functionality.
+For example, removing a feature might require removing:
+
+* Its frontend components and associated state.
+* Its API calls and backend endpoints.
+* Its business logic and database queries.
+* Its shared types and validation schemas.
+* Its database fields or tables, if genuinely obsolete.
+* Its tests, fixtures, and mock data.
+* Its dependencies and configuration.
+
+Ensure that removing something does not leave behind orphaned code elsewhere.
+3. Prefer removal over concealment
+This is particularly important.
+Do not:
+
+* Hide obsolete components instead of deleting them.
+* Disable old functionality while leaving its implementation intact.
+* Add unnecessary conditionals to bypass obsolete code.
+* Keep unused API endpoints for hypothetical future use.
+* Preserve duplicate implementations just in case.
+* Introduce compatibility layers without an actual compatibility requirement.
+* Rename or relocate obsolete code instead of removing it.
+
+If a feature is no longer part of the application, remove its implementation completely, including its associated dependencies throughout the codebase.
+4. Maintain architectural consistency
+When multiple implementations of the same functionality exist, determine which one is actually used and consolidate around it.
+Remove unnecessary abstractions, duplicated logic, redundant state management, and outdated patterns.
+Do not introduce new architectural patterns or refactor working systems without a concrete reason. Preserve the existing design philosophy unless it is contributing to the problem.
+5. Be careful with data and existing functionality
+Do not delete something merely because it appears unused.
+Distinguish between genuinely obsolete code and code that is used dynamically, through external integrations, scheduled jobs, reflection, or other indirect mechanisms.
+Do not break existing functionality, API contracts, or data integrity.
+For database cleanup, inspect migrations and schema dependencies carefully. Never destroy production data or perform irreversible database operations without explicit approval.
+6. Verify the cleanup
+After making changes:
+
+* Remove unused imports and dependencies.
+* Run the existing linter and formatter.
+* Run type checking.
+* Run relevant tests.
+* Build the application.
+* Check for broken imports, unresolved references, and orphaned files.
+* Verify that the remaining implementation still supports all current features.
+
+Fix issues introduced by the cleanup.
+7. Final report
+Provide a concise report containing:
+
+1. Obsolete features and implementations completely removed.
+2. Dead code and unused files eliminated.
+3. Redundant implementations consolidated.
+4. Dependencies and database structures cleaned up.
+5. Issues discovered but intentionally left untouched, with reasons.
+6. Tests, type checks, linting, and builds performed and their results.
+
+Important: Do not limit yourself to superficial cleanup. I want you to investigate the codebase holistically and follow obsolete functionality across all layers of the application. Make actual deletions and structural corrections, not cosmetic changes.
+Work systematically, make changes directly, and do not stop after producing an audit report. Complete the cleanup.
+```
+
 ## Side chat, 2026-12-25
 
 A side chat split off from the main session.

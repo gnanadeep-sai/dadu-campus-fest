@@ -2,6 +2,7 @@ import { type AddMemberResult, isBitsEmail, MEMBERS_PER_PAGE, type Role } from "
 import { and, count, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../../db";
+import { personName } from "../../db/person-name";
 import { bookings, events, flexibleRequests, passes, roles, users, wallets, walletTransactions } from "../../db/schema";
 import { env } from "../../env";
 import { isDemoAccount, isMadeUp } from "../auth/demo";
@@ -55,7 +56,7 @@ export async function listMembers({ madeUpOnly, roleIds, search, page }: MemberF
     .from(users)
     .innerJoin(roles, eq(roles.id, users.roleId))
     .where(matches)
-    .orderBy(...roleOrder, sql`lower(coalesce(${users.displayName}, ${users.email}))`, users.id)
+    .orderBy(...roleOrder, sql`lower(${personName()})`, users.id)
     .limit(MEMBERS_PER_PAGE)
     .offset((shown - 1) * MEMBERS_PER_PAGE);
   return { members, total, page: shown, pages };
@@ -216,12 +217,4 @@ export async function removePeople(userIds: string[], madeUpOnly: boolean): Prom
     }
     return results;
   });
-}
-
-export async function hasRole(role: Role, userId: string): Promise<boolean> {
-  const [member] = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(and(eq(users.id, userId), eq(users.roleId, role.id)));
-  return member !== undefined;
 }

@@ -8,7 +8,6 @@ interface RolePickerProps {
   trigger: ReactNode;
   triggerClass: string;
   panelClass: string;
-  wrapperClass?: string;
   roles: Role[];
   disabled: boolean;
   onChoose: (role: Role) => void;

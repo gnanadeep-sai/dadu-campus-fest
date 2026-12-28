@@ -1,10 +1,11 @@
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { type answerInvitationSchema, type guestDetailsSchema, type Invitation, MAX_GUESTS } from "@fest/shared";
 import { and, eq, isNull } from "drizzle-orm";
 import type { z } from "zod";
 import { db } from "../../db";
 import { dbErrorCode, UNIQUE_VIOLATION } from "../../db/errors";
 import { bookings, events, guests, passes, users, venues } from "../../db/schema";
+import { sha256 } from "../../sha256";
 import { type Outcome, refuse, type Refusal } from "../bookings/bookings";
 import { guestPass } from "../passes/passes";
 import { eventColumns, openEvent, roomOfEvent, showGuest, withIsoTimes } from "./events";
@@ -12,7 +13,6 @@ import { eventColumns, openEvent, roomOfEvent, showGuest, withIsoTimes } from ".
 const NO_GUEST = "This guest is no longer on the list";
 const SAME_EMAIL = "Someone with this email is already on the list";
 
-const hashCode = (code: string) => createHash("sha256").update(code).digest("hex");
 const newCode = () => randomBytes(32).toString("base64url");
 
 type Details = z.output<typeof guestDetailsSchema>;
@@ -33,7 +33,7 @@ export async function addGuest(userId: string, eventId: string, details: Details
   if (arrivesTooLate(details, open.event.endsAt)) return refuse(400, TOO_LATE);
   const code = newCode();
   try {
-    await db.insert(guests).values({ ...toRow(details), eventId, linkHash: hashCode(code) });
+    await db.insert(guests).values({ ...toRow(details), eventId, linkHash: sha256(code) });
   } catch (err) {
     if (dbErrorCode(err) === UNIQUE_VIOLATION) return refuse(409, SAME_EMAIL);
     throw err;
@@ -66,7 +66,7 @@ export async function replaceLink(userId: string, eventId: string, guestId: stri
   return db.transaction(async (tx) => {
     const [changed] = await tx
       .update(guests)
-      .set({ linkHash: hashCode(code) })
+      .set({ linkHash: sha256(code) })
       .where(oneGuest(eventId, guestId))
       .returning({ id: guests.id });
     if (!changed) return refuse(404, NO_GUEST);
@@ -99,7 +99,7 @@ export async function readInvitation(code: string): Promise<Invitation | undefin
     .innerJoin(users, eq(users.id, events.organiserId))
     .leftJoin(bookings, roomOfEvent)
     .leftJoin(venues, eq(venues.id, bookings.venueId))
-    .where(eq(guests.linkHash, hashCode(code)));
+    .where(eq(guests.linkHash, sha256(code)));
   if (!row) return undefined;
 
   const { guest: guestRow, cancelledAt, id: _eventId, ...event } = row;
@@ -123,7 +123,7 @@ export async function answerInvitation({ code, answer, message }: z.output<typeo
   if (invitation.state === "cancelled") return refuse(409, "This event was cancelled");
   if (invitation.state !== "open") return refuse(409, "This event has already started");
   return db.transaction(async (tx) => {
-    const [guest] = await tx.select().from(guests).where(eq(guests.linkHash, hashCode(code))).for("update");
+    const [guest] = await tx.select().from(guests).where(eq(guests.linkHash, sha256(code))).for("update");
     if (!guest) return refuse(404, NO_INVITATION);
     if (answer === "declined") {
       await tx.delete(passes).where(unusedPassOf(guest.id));

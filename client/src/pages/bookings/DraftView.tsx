@@ -57,11 +57,9 @@ export function DraftView({ draft, requests, venues, onSearchAgain, onDiscard, o
   ];
   const chosen = placed.filter(({ id }) => !leftOut.includes(id));
   const total = placed.length + unplaced.length;
-  // An exact request has only one choice, so counting those would flatter the plan.
-  const flexible = placed.filter(({ kind }) => kind === "flexible");
-  const firstChoices = flexible.filter(({ choice }) => choice === 1).length;
+  const firstChoices = placed.filter(({ choice }) => choice === 1).length;
 
-  // Waiting requests for an exact time are left out here: the draft itself says where they go.
+  // A request that nobody decided in time does not take the room.
   const old = (calendar.data ?? []).filter(({ status }) => status !== "pending");
   const fresh = chosen.map((one): CalendarBooking => ({ ...one, venueId: one.venue.id, status: "approved" }));
   const othersOf = (id: string) => [...old, ...fresh.filter((one) => one.id !== id)];
@@ -98,7 +96,7 @@ export function DraftView({ draft, requests, venues, onSearchAgain, onDiscard, o
   };
   const save = () =>
     confirm.mutate(
-      { placed: chosen.map(({ kind, id, venue, startsAt, endsAt }) => ({ kind, id, venueId: venue.id, startsAt, endsAt, edited: id in changes })) },
+      { placed: chosen.map(({ id, venue, startsAt, endsAt }) => ({ id, venueId: venue.id, startsAt, endsAt, edited: id in changes })) },
       { onSuccess: () => onSaved(chosen.length) },
     );
 
@@ -110,7 +108,7 @@ export function DraftView({ draft, requests, venues, onSearchAgain, onDiscard, o
             Draft: {placed.length} of {total} requests have a room
           </h2>
           <p className="mt-1 text-ink-soft">
-            {flexible.length > 0 && `${firstChoices} of the ${flexible.length} flexible ones got their first preference. `}First come, first served would have placed {firstComeFirstServed}. Best of{" "}
+            {placed.length > 0 && `${firstChoices} of them got their first preference. `}First come, first served would have placed {firstComeFirstServed}. Best of{" "}
             {plans.toLocaleString("en-IN")} {plans === 1 ? "plan" : "plans"}.
           </p>
           {ownLeftOut > 0 && (
@@ -248,9 +246,7 @@ export function DraftView({ draft, requests, venues, onSearchAgain, onDiscard, o
           {(close) => (
             <>
               <p className="mt-2 text-sm text-ink-soft">
-                {opened.kind === "exact"
-                  ? "This club asked for one exact room and time. You can only approve it or leave it out."
-                  : "This request is not waiting any more. Search again for a new draft."}
+                This request is not waiting any more. Search again for a new draft.
               </p>
               <div className="mt-4 flex justify-end">
                 <button type="button" onClick={close} className={plainButton}>
@@ -275,8 +271,8 @@ interface PlacedItemProps {
 }
 
 function PlacedItem({ placed, checked, isChanged, usedBy, onToggle, onChange }: PlacedItemProps) {
-  const { purpose, requestedBy, headcount, venue, startsAt, endsAt, choice, kind, priority } = placed;
-  const label = kind === "exact" ? "Exact time" : choice ? `Preference ${choice}` : "Any room";
+  const { purpose, requestedBy, headcount, venue, startsAt, endsAt, choice, priority } = placed;
+  const label = choice ? `Preference ${choice}` : "Any room";
   return (
     <li className="flex items-stretch text-sm hover:bg-subtle">
       <label className="flex cursor-pointer items-start py-3 pr-3 pl-4 has-disabled:cursor-default">
@@ -299,7 +295,7 @@ function PlacedItem({ placed, checked, isChanged, usedBy, onToggle, onChange }: 
           </span>
           {usedBy !== null && <span className="mt-0.5 block">"{usedBy}" has this time now. Click to choose another.</span>}
         </span>
-        <Badge label={label} look={choice === 1 && kind === "flexible" ? "good" : "quiet"} />
+        <Badge label={label} look={choice === 1 ? "good" : "quiet"} />
       </button>
     </li>
   );

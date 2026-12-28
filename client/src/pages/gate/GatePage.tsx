@@ -47,7 +47,7 @@ export function GatePage() {
       </>
     );
   }
-  const { name, venue, startsAt, endsAt, capacity, passes, admitted, latest } = gate.data;
+  const { name, venue, startsAt, endsAt, capacity, expected, admitted, latest } = gate.data;
   return (
     <section data-own-scroll className={fittedPage}>
       {back}
@@ -60,7 +60,7 @@ export function GatePage() {
         </div>
         <p className="shrink-0 text-right text-sm text-ink-soft tabular-nums">
           <span className="block text-2xl font-bold text-ink">{admitted}</span>
-          of {passes} let in
+          of {expected} let in
         </p>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-4 md:flex-row">
@@ -95,7 +95,10 @@ export function GatePage() {
                 <li key={person.id} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
                   <div className="min-w-0">
                     <p className="font-medium wrap-break-word">{person.name}</p>
-                    <p className="text-ink-soft">{kinds[person.kind]}</p>
+                    <p className="text-ink-soft">
+                      {kinds[person.kind]}
+                      {person.people > 1 && ` · ${person.people} people`}
+                    </p>
                   </div>
                   <span className="shrink-0 text-ink-soft tabular-nums">{formatTime(person.checkedInAt)}</span>
                 </li>
@@ -116,7 +119,7 @@ function Result({ checkIn: { isPending, isSuccess, isError, data, error } }: { c
       {isSuccess ? (
         <>
           <p className="text-lg font-bold wrap-break-word">Let in: {data.name}</p>
-          <p className="text-sm">{kinds[data.kind]}</p>
+          <p className={data.people > 1 ? "font-bold" : "text-sm"}>{data.people > 1 ? `${data.people} people` : kinds[data.kind]}</p>
         </>
       ) : isError ? (
         <>

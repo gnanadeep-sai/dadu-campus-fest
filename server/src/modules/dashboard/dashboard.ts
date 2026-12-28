@@ -1,13 +1,14 @@
 import type { Dashboard } from "@fest/shared";
-import { and, asc, count, countDistinct, desc, eq, gt, isNotNull, lte, sql } from "drizzle-orm";
+import { and, asc, countDistinct, desc, eq, gt, lte, sql } from "drizzle-orm";
 import { db } from "../../db";
+import { personName } from "../../db/person-name";
 import { bookings, events, flexibleRequests, passes, users, venues, walletTransactions } from "../../db/schema";
 import { roomOfEvent } from "../events/events";
+import { admitted, expected } from "../passes/gate";
 
 const LIST_LENGTH = 6;
 
 const withIsoTimes = <T extends { startsAt: Date; endsAt: Date }>(row: T) => ({ ...row, startsAt: row.startsAt.toISOString(), endsAt: row.endsAt.toISOString() });
-const personName = sql<string>`coalesce(${users.displayName}, ${users.email})`;
 const { amountPaise, kind, sellerId } = walletTransactions;
 
 // Midnight in India, whatever the clock of the server is set to.
@@ -29,14 +30,14 @@ export function getDashboard(): Promise<Dashboard> {
       const exact = and(eq(bookings.status, "pending"), gt(bookings.startsAt, at));
       const waiting = (await tx.$count(flexibleRequests, flexible)) + (await tx.$count(bookings, exact));
       const oldestFlexible = await tx
-        .select({ id: flexibleRequests.id, purpose: flexibleRequests.purpose, requestedBy: personName, headcount: flexibleRequests.headcount, askedAt: flexibleRequests.createdAt })
+        .select({ id: flexibleRequests.id, purpose: flexibleRequests.purpose, requestedBy: personName(), headcount: flexibleRequests.headcount, askedAt: flexibleRequests.createdAt })
         .from(flexibleRequests)
         .innerJoin(users, eq(users.id, flexibleRequests.requestedBy))
         .where(flexible)
         .orderBy(asc(flexibleRequests.createdAt), flexibleRequests.id)
         .limit(LIST_LENGTH);
       const oldestExact = await tx
-        .select({ id: bookings.id, purpose: bookings.purpose, requestedBy: personName, headcount: bookings.headcount, askedAt: bookings.createdAt })
+        .select({ id: bookings.id, purpose: bookings.purpose, requestedBy: personName(), headcount: bookings.headcount, askedAt: bookings.createdAt })
         .from(bookings)
         .innerJoin(users, eq(users.id, bookings.requestedBy))
         .where(exact)
@@ -70,7 +71,7 @@ export function getDashboard(): Promise<Dashboard> {
         })
         .from(walletTransactions);
       const topStalls = await tx
-        .select({ id: users.id, name: personName, totalPaise: earned })
+        .select({ id: users.id, name: personName(), totalPaise: earned })
         .from(walletTransactions)
         .innerJoin(users, eq(users.id, sellerId))
         .groupBy(users.id)
@@ -80,11 +81,10 @@ export function getDashboard(): Promise<Dashboard> {
 
       const [people] = await tx
         .select({
-          total: count(),
-          today: sql<number>`count(*) filter (where ${passes.checkedInAt} >= ${startOfToday})`.mapWith(Number),
+          total: admitted,
+          today: sql<number>`coalesce(sum(${passes.people}) filter (where ${passes.checkedInAt} >= ${startOfToday}), 0)`.mapWith(Number),
         })
-        .from(passes)
-        .where(isNotNull(passes.checkedInAt));
+        .from(passes);
       const nextEvents = await tx
         .select({
           id: events.id,
@@ -92,8 +92,8 @@ export function getDashboard(): Promise<Dashboard> {
           venue: venues.name,
           startsAt: bookings.startsAt,
           endsAt: bookings.endsAt,
-          admitted: count(passes.checkedInAt),
-          passes: count(passes.id),
+          admitted,
+          expected,
         })
         .from(events)
         .innerJoin(bookings, roomOfEvent)

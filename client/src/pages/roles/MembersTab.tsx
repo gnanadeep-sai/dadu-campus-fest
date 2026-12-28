@@ -1,16 +1,16 @@
 import type { AddMemberResult, Role } from "@fest/shared";
 import { type FormEvent, useState } from "react";
 import { toolbarButton, toolbarSearch } from "../../components/styles";
-import { useAddMembers, useChangeRole, useMembers, useRemoveMember, useRoles } from "../../lib/roles";
+import { useAddMembers, useMemberAction, useMembers, useRoles } from "../../lib/roles";
+import { ActionResults } from "./ActionResults";
 import { MemberList } from "./MemberList";
 import { MemberRow } from "./MemberRow";
 
 export function MembersTab({ role }: { role: Role }) {
   const [filter, setFilter] = useState({ search: "", page: 1 });
   const [adding, setAdding] = useState(false);
-  const list = useMembers(role.id, filter.search, filter.page);
-  const remove = useRemoveMember(role.id);
-  const changeRole = useChangeRole();
+  const list = useMembers({ ...filter, roleIds: [role.id] });
+  const action = useMemberAction();
   const roles = useRoles();
 
   const canAdd = role.name !== "admin";
@@ -27,21 +27,15 @@ export function MembersTab({ role }: { role: Role }) {
         <p className="px-4 pt-3 text-sm text-ink-soft">Everyone who signs in with a BITS email becomes a student.</p>
       )}
       {adding && <AddMembersForm role={role} />}
-      {remove.isError && (
+      {action.isError && (
         <p role="alert" className="px-4 pt-3 text-sm text-danger-ink">
-          {remove.error.message}
+          {action.error.message}
         </p>
       )}
-
-      {changeRole.isError && (
-        <p role="alert" className="px-4 pt-3 text-sm text-danger-ink">
-          {changeRole.error.message}
-        </p>
-      )}
-      {changeRole.data && (
-        <p role="status" className="px-4 pt-3 text-sm text-ink-soft">
-          {changeRole.data.email}: {changeRole.data.message}
-        </p>
+      {action.data && (
+        <div className="px-4 pt-3">
+          <ActionResults results={action.data} />
+        </div>
       )}
 
       <MemberList
@@ -76,10 +70,10 @@ export function MembersTab({ role }: { role: Role }) {
           <MemberRow
             key={member.id}
             member={member}
-            busy={remove.isPending || changeRole.isPending}
+            busy={action.isPending}
             otherRoles={otherRoles}
-            onChangeRole={(roleId) => changeRole.mutate({ email: member.email, roleId })}
-            onRemove={canRemove ? () => remove.mutate(member.id) : undefined}
+            onChangeRole={(roleId) => action.mutate({ userIds: [member.id], roleId })}
+            onRemove={canRemove ? () => action.mutate({ userIds: [member.id] }) : undefined}
           />
         )}
       </MemberList>

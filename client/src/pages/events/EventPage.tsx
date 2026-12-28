@@ -6,9 +6,10 @@ import { Dialog } from "../../components/Dialog";
 import { ArrowIcon, DeleteIcon } from "../../components/icons";
 import { Phones } from "../../components/Phones";
 import { deleteButton, fittedPage, mainButton, pageTitle, panel, panelScroll, plainButton, toolbarButton } from "../../components/styles";
-import { useBookingWindow, useCalendar, useVenues } from "../../lib/bookings";
+import { useBookingWindow, useCalendar } from "../../lib/bookings";
 import { useCancelEvent, useEvent, useNewLink, useRemoveFrom, useRemoveGuest } from "../../lib/events";
 import { formatDay, formatPlace, formatTime, notPast } from "../../lib/time";
+import { useVenues } from "../../lib/venues";
 import { Badge } from "../bookings/Badge";
 import { RequestDialog } from "../venues/RequestDialog";
 import { EmailsDialog } from "./EmailsDialog";
@@ -98,6 +99,7 @@ export function EventPage({ user }: { user: CurrentUser }) {
       action: "Hold to cancel",
       dismiss: "Keep event",
       hold: true,
+      danger: true,
     };
     if (await confirm(question)) cancel.mutate();
   }
@@ -127,6 +129,7 @@ export function EventPage({ user }: { user: CurrentUser }) {
           )}
           <p>
             {event.visibility === "private" ? "Private" : `Public · ${event.pricePaise > 0 ? `${formatRupees(event.pricePaise)} per pass` : "Free"}`}
+            {event.peoplePerPass > 1 && ` · ${event.peoplePerPass} people per pass`}
             {event.takenPaise > 0 && ` · ${formatRupees(event.takenPaise)} taken`}
           </p>
           <p>{event.phones.length > 0 ? <>Contact: <Phones phones={event.phones} /></> : "No contact number"}</p>
@@ -253,7 +256,9 @@ function People({ event, onRemove, isBusy }: { event: Event; onRemove?: (person:
             {person.name !== person.email && <p className="text-ink-soft wrap-anywhere">{person.email}</p>}
           </div>
           <div className="flex min-h-10 shrink-0 items-center gap-3 text-ink-soft tabular-nums">
-            {person.paidPaise > 0 && (event.cancelled ? "Refunded" : `Paid ${formatRupees(person.paidPaise)}`)}
+            <span>
+              {[person.people > 1 && `${person.people} people`, person.paidPaise > 0 && (event.cancelled ? "Refunded" : `Paid ${formatRupees(person.paidPaise)}`)].filter(Boolean).join(" · ")}
+            </span>
             {person.checkedInAt ? (
               <Badge look="good" label="Let in" />
             ) : (

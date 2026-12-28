@@ -4,7 +4,7 @@ import { DateBox } from "./DateBox";
 import { field } from "./styles";
 
 // A date and a time next to each other, the way the form keeps them.
-export interface Moment {
+interface Moment {
   date: string;
   time: string;
 }

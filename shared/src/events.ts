@@ -14,9 +14,10 @@ const optionalText = (max: number, what: string) =>
     .transform((text) => text || null);
 
 // public: everyone sees it and can get a pass. private: only the people the club adds.
-export const visibilitySchema = z.enum(["public", "private"]);
+const visibilitySchema = z.enum(["public", "private"]);
 export type Visibility = z.infer<typeof visibilitySchema>;
 export const MAX_PRICE_PAISE = 5_000_00;
+export const MAX_PEOPLE_PER_PASS = 6;
 
 export const eventDetailsSchema = z.object({
   name: z.string().trim().min(3, "The name needs at least 3 characters").max(100, "Keep the name under 100 characters"),
@@ -28,14 +29,19 @@ export const eventDetailsSchema = z.object({
     .int("Enter a price")
     .refine((price) => price === 0 || price >= 100, "The smallest price is ₹1")
     .refine((price) => price >= 0 && price <= MAX_PRICE_PAISE, `A pass can cost at most ${formatRupees(MAX_PRICE_PAISE)}`),
+  // They come in together, with one scan. Like the price, it does not touch passes already given out.
+  peoplePerPass: z
+    .number("Choose how many people a pass lets in")
+    .int("Choose how many people a pass lets in")
+    .min(1, "A pass lets in at least one person")
+    .max(MAX_PEOPLE_PER_PASS, `A pass can let in at most ${MAX_PEOPLE_PER_PASS} people`),
   extraPhones: phonesSchema(MAX_EVENT_PHONES), // shown together with the numbers of the club
 }).refine(({ visibility, pricePaise }) => visibility === "public" || pricePaise === 0, "People you add to a private event do not pay");
 export type EventDetails = z.input<typeof eventDetailsSchema>;
 
 export const guestKindSchema = z.enum(["guest", "performer"]);
 export type GuestKind = z.infer<typeof guestKindSchema>;
-export const guestStatusSchema = z.enum(["invited", "accepted", "declined"]);
-export type GuestStatus = z.infer<typeof guestStatusSchema>;
+const guestStatusSchema = z.enum(["invited", "accepted", "declined"]);
 
 export const guestDetailsSchema = z.object({
   kind: guestKindSchema,
@@ -57,7 +63,8 @@ export const scheduledEventSchema = z.object({
   name: z.string(),
   description: z.string().nullable(),
   visibility: visibilitySchema,
-  pricePaise: z.number().int(),
+  pricePaise: z.number().int(), // of the whole pass, however many people it lets in
+  peoplePerPass: z.number().int(),
   organiser: z.string(),
   phones: z.array(z.string()), // of the club, then the extra ones of this event
   // All three are empty until a room is confirmed.
@@ -65,7 +72,6 @@ export const scheduledEventSchema = z.object({
   startsAt: z.string().nullable(),
   endsAt: z.string().nullable(),
 });
-export type ScheduledEvent = z.infer<typeof scheduledEventSchema>;
 
 export const scheduleSchema = z.array(
   scheduledEventSchema.extend({
@@ -77,7 +83,7 @@ export const scheduleSchema = z.array(
 export type ScheduleItem = z.infer<typeof scheduleSchema>[number];
 
 // How far the event is with getting a room.
-export const roomStateSchema = z.object({
+const roomStateSchema = z.object({
   state: z.enum(["none", "waiting", "booked", "rejected", "late", "cancelled"]), // late: nobody decided in time
   reason: z.string().nullable(), // why it was rejected or cancelled
 });
@@ -106,7 +112,7 @@ export const withoutRoomSchema = z.object({
 });
 export type WithoutRoom = z.infer<typeof withoutRoomSchema>;
 
-export const guestSchema = z.object({
+const guestSchema = z.object({
   id: z.uuid(),
   kind: guestKindSchema,
   name: z.string(),
@@ -119,20 +125,21 @@ export const guestSchema = z.object({
 export type Guest = z.infer<typeof guestSchema>;
 
 // Someone with an account who has a pass.
-export const passHolderSchema = z.object({
+const passHolderSchema = z.object({
   id: z.uuid(), // of the pass
   name: z.string(),
   email: z.string(),
+  people: z.number().int(), // that the pass lets in
   paidPaise: z.number().int(),
   checkedInAt: z.string().nullable(),
 });
 export type PassHolder = z.infer<typeof passHolderSchema>;
 
-export const eventHelperSchema = z.object({ id: z.uuid(), name: z.string(), email: z.string() });
+const eventHelperSchema = z.object({ id: z.uuid(), name: z.string(), email: z.string() });
 export type EventHelper = z.infer<typeof eventHelperSchema>;
 
 // For adding people to a private event, and people who help scan.
-export const MAX_EMAILS = 200;
+const MAX_EMAILS = 200;
 export const emailsSchema = z.object({
   emails: z.array(z.string().trim().toLowerCase().max(200)).min(1, "Enter at least one email").max(MAX_EMAILS, `Add at most ${MAX_EMAILS} people at a time`),
 });

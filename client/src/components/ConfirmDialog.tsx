@@ -7,7 +7,7 @@ interface Question {
   action: string; // the word on the button, such as "Remove"
   dismiss?: string; // the word on the other button, if "Cancel" would be unclear
   danger?: boolean; // red button, for things that delete or remove
-  hold?: boolean; // the button has to be held down for a second, for things that cannot be undone
+  hold?: boolean; // the button has to be held down for a second, for payments and things that cannot be undone
 }
 
 type Confirm = (question: Question) => Promise<boolean>;
@@ -86,7 +86,7 @@ function ConfirmDialog({ question, onAnswer }: { question: Question; onAnswer: (
             {question.dismiss ?? "Cancel"}
           </button>
           {question.hold ? (
-            <HoldButton label={question.action} onHeld={() => dialog.current?.close("yes")} />
+            <HoldButton label={question.action} danger={question.danger} onHeld={() => dialog.current?.close("yes")} />
           ) : (
             <button
               type="submit"

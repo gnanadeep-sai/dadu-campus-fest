@@ -38,7 +38,7 @@ export const payCodeSchema = z.object({
 });
 export type PayCode = z.infer<typeof payCodeSchema>;
 
-export const walletLineSchema = z.object({
+const walletLineSchema = z.object({
   id: z.uuid(),
   kind: z.enum(["coupon", "payment", "refund"]),
   amountPaise: z.number().int(), // negative when money left the wallet

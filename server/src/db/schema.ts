@@ -114,6 +114,7 @@ export const events = pgTable(
     description: text(),
     visibility: text({ enum: ["public", "private"] }).notNull(), // private: only people the club adds
     pricePaise: integer("price_paise").notNull().default(0), // 0 is free
+    peoplePerPass: integer("people_per_pass").notNull().default(1), // for passes given out from now on
     extraPhones: text("extra_phones").array().notNull().default(sql`'{}'`), // besides those of the club
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -123,6 +124,7 @@ export const events = pgTable(
     unique("events_id_organiser_unique").on(t.id, t.organiserId), // lets a booking point to both
     check("events_visibility_known", sql`${t.visibility} in ('public', 'private')`),
     check("events_price_not_negative", sql`${t.pricePaise} >= 0`),
+    check("events_people_per_pass", sql`${t.peoplePerPass} between 1 and 6`),
     check("events_private_is_free", sql`${t.visibility} = 'public' or ${t.pricePaise} = 0`),
   ],
 );
@@ -391,7 +393,7 @@ export const guests = pgTable(
   ],
 );
 
-// Lets one person into one event, once. It belongs either to someone with an account or to a guest.
+// Lets one person or a small group into one event, once. It belongs either to someone with an account or to a guest.
 export const passes = pgTable(
   "passes",
   {
@@ -401,6 +403,9 @@ export const passes = pgTable(
       .references(() => events.id, { onDelete: "restrict" }),
     userId: uuid("user_id").references(() => users.id, { onDelete: "restrict" }),
     guestId: uuid("guest_id").unique(),
+    // How many come in together with one scan. Kept here, so a pass stays what it was when it was
+    // given out, even if the club changes the event.
+    people: integer().notNull().default(1),
     // The wallet line that paid for it. Empty for a free pass.
     paymentId: uuid("payment_id")
       .unique()
@@ -417,6 +422,7 @@ export const passes = pgTable(
     index("passes_checked_in_idx").on(t.eventId, t.checkedInAt),
     // Both columns together, so a guest's pass can only be for the event they were invited to.
     foreignKey({ name: "passes_guest_of_event_fk", columns: [t.guestId, t.eventId], foreignColumns: [guests.id, guests.eventId] }).onDelete("restrict"),
+    check("passes_people", sql`${t.people} between 1 and 6 and (${t.guestId} is null or ${t.people} = 1)`),
     check("passes_guests_do_not_pay", sql`${t.guestId} is null or ${t.paymentId} is null`),
     check("passes_one_holder", sql`num_nonnulls(${t.userId}, ${t.guestId}) = 1`),
     check("passes_check_in_recorded", sql`(${t.checkedInAt} is null) = (${t.checkedInBy} is null)`),

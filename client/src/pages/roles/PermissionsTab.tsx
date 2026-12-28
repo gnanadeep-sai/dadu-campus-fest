@@ -3,13 +3,13 @@ import { useChangePermission } from "../../lib/roles";
 
 const details: Record<Permission, { label: string; description: string }> = {
   canGetPasses: { label: "Get event passes", description: "Get a digital pass for an event." },
-  canUseWallet: { label: "Use wallet", description: "Top up a balance and buy coupons." },
+  canUseWallet: { label: "Use wallet", description: "Buy coupons and pay with the balance." },
   canRequestRooms: { label: "Request rooms", description: "Ask to book a room or auditorium." },
   canManageEvents: {
     label: "Manage own events",
-    description: "Create events in approved bookings and invite guests to them.",
+    description: "Create events, invite guests and let people in.",
   },
-  canRedeemCoupons: { label: "Redeem coupons", description: "Scan and accept coupons at a stall or event." },
+  canRedeemCoupons: { label: "Redeem coupons", description: "Take payments from wallets at a stall, and refund them." },
   canApproveBookings: {
     label: "Approve bookings",
     description: "Approve or reject room requests made by other people.",

@@ -110,8 +110,8 @@ function Numbers({ data: { approvals, bookings, sales, footfall }, user }: { dat
               key={event.id}
               name={event.name}
               details={`${event.venue} · ${formatRange(event.startsAt, event.endsAt)}`}
-              value={event.passes > 0 ? `${number.format(event.admitted)} of ${number.format(event.passes)} let in` : "No passes yet"}
-              share={event.passes > 0 ? event.admitted / event.passes : 0}
+              value={event.expected > 0 ? `${number.format(event.admitted)} of ${number.format(event.expected)} let in` : "No passes yet"}
+              share={event.expected > 0 ? event.admitted / event.expected : 0}
             />
           ))}
         </Box>

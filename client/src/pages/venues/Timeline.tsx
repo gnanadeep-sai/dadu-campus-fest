@@ -9,17 +9,17 @@ export const blockedLook =
   "bg-surface bg-[repeating-linear-gradient(135deg,var(--color-track)_0_2px,transparent_2px_7px)] text-ink-soft";
 
 // In a draft, only the new bookings get the accent colour.
-export type TimelineBooking = CalendarBooking & { isNew?: boolean };
+type TimelineBooking = CalendarBooking & { isNew?: boolean };
 
 const HOUR_WIDTH = 24; // pixels
 const LINE_EVERY = 3; // hours between two lines
 
 // Turns a moment into a distance from the left edge, in pixels.
-export const placeOf = (moment: number, times: BookingWindow) =>
+const placeOf = (moment: number, times: BookingWindow) =>
   ((moment - Date.parse(times.opensAt)) / HOUR) * HOUR_WIDTH;
 
 // Every Indian day of the fest, cut to the booking hours. The first and last are often shorter.
-export function festDays(times: BookingWindow) {
+function festDays(times: BookingWindow) {
   const opens = Date.parse(times.opensAt);
   const closes = Date.parse(times.closesAt);
   const days: { day: string; start: number; end: number }[] = [];

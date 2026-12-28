@@ -1,6 +1,6 @@
 import { type DragEvent, useEffect, useRef, useState } from "react";
 
-export interface CsvResult {
+interface CsvResult {
   line: number;
   name: string;
   status: string; // "failed" ones are listed

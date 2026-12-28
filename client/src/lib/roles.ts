@@ -53,24 +53,16 @@ export function useDeleteRole(roleId: string) {
   });
 }
 
-export function useMembers(roleId: string, search: string, page: number) {
+// No role ids means everyone, whatever their role.
+export function useMembers(filter: { search: string; roleIds: string[]; page: number }) {
   return useQuery({
-    queryKey: ["roles", roleId, "members", search, page],
-    queryFn: () =>
-      apiGet(`/roles/${roleId}/members?${new URLSearchParams({ search, page: String(page) })}`, memberListSchema),
-    placeholderData: keepPreviousData, // keep showing the old list while a search loads
-  });
-}
-
-export function useAllMembers(filter: { search: string; roleIds: string[]; page: number }) {
-  return useQuery({
-    queryKey: ["roles", "everyone", filter],
+    queryKey: ["roles", "members", filter],
     queryFn: () => {
       const query = new URLSearchParams({ search: filter.search, page: String(filter.page) });
       if (filter.roleIds.length > 0) query.set("roles", filter.roleIds.join(","));
       return apiGet(`/members?${query}`, memberListSchema);
     },
-    placeholderData: keepPreviousData,
+    placeholderData: keepPreviousData, // keep showing the old list while a search loads
   });
 }
 
@@ -93,33 +85,12 @@ export function useAddMembers(roleId: string) {
   });
 }
 
-// Each person has one role, so adding them to another role moves them there.
-export function useChangeRole() {
-  return useMutation({
-    mutationFn: async ({ email, roleId }: { email: string; roleId: string }) => {
-      const [result] = await apiPost(`/roles/${roleId}/members`, { emails: [email] }, z.array(addMemberResultSchema));
-      if (!result || result.status === "failed") {
-        throw new Error(`${email}: ${result?.message ?? "could not be changed"}`);
-      }
-      return result;
-    },
-    onSuccess: useRefreshRoles(),
-  });
-}
-
 export function useImportMembers() {
   return useMutation({
     mutationFn: async (file: File) => {
       if (file.size > MAX_CSV_LENGTH) throw new Error(`This file is too large. ${TOO_MANY_PEOPLE}`);
       return apiPost("/roles/import", { csv: await file.text() }, z.array(importResultSchema));
     },
-    onSuccess: useRefreshRoles(),
-  });
-}
-
-export function useRemoveMember(roleId: string) {
-  return useMutation({
-    mutationFn: (userId: string) => apiDelete(`/roles/${roleId}/members/${userId}`),
     onSuccess: useRefreshRoles(),
   });
 }

@@ -348,8 +348,23 @@ Full prompts, word for word: [prompts.md](prompts.md).
 ### Events before rooms, paid and private events (2026-12-28)
 - **Developer decided:** an event is made first and its room is requested for it; events are public or private, free or paid; passes can be bought while the room is to be announced; the club decides about refunds; one room per event; only the club and its helpers scan; clubs have contact numbers, also shown to coordinators and admins.
 - **AI produced:** migrations `0020` (moves existing bookings to events) and `0021`, the server rules, the pages, sample data and tests.
-- **AI choices to review:** private events are always free; bookings that had no event became private events (the developer then had those removed and the samples added again); giving up only the room keeps the event; free passes can be given back by their holder; a public event needs a contact number; the "Scan passes" role permission is gone.
+- **AI choices to review:** private events are always free; bookings that had no event became private events (the developer then had those removed and the samples added again); giving up only the room keeps the event; free passes could be given back by their holder (the developer then removed that); a public event needs a contact number; the "Scan passes" role permission is gone.
 - **Tested by the AI:** 261 tests, including paying twice at once, refunding while scanning, and cancelling while someone buys; the migration on a copy of the real database; the pages in the browser as student, club, helper, coordinator and admin.
+- **Developer review:** pending.
+
+### Group passes and paid sample events (2026-12-28)
+- **Developer decided:** a club chooses how many people one pass lets in, up to 6, and all of them come in with one scan; paying needs holding the button; people cannot delete their passes; more of the sample events cost something.
+- **AI produced:** migration `0022`, the rules, the pages, sample prices and tests.
+- **AI choices to review:** the price is for the whole pass; a pass keeps the number it was given out with; invited guests always get a pass for one.
+- **Tested by the AI:** 266 tests, and buying and scanning a pass for 4 in the browser.
+- **Developer review:** pending.
+
+### Codebase cleanup (2026-12-28)
+- **Prompt:** 243
+- **Developer asked for:** real removal of obsolete code across all layers, without breaking features or data.
+- **AI removed:** the allotment's old "exact" requests, which could no longer occur; a second set of routes and hooks for listing, moving and removing members; seed code that only repaired older sample data; unused types, options and API fields. Repeated helpers for hashing, names and transactions became one each.
+- **AI choices to review:** Manage Members on the Roles page now uses the same routes as the Members page; applied migrations and database columns were left alone.
+- **Tested by the AI:** 266 tests, types, build, a fresh seed run twice, and the changed pages in the browser.
 - **Developer review:** pending.
 
 ## Chat links

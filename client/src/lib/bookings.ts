@@ -9,7 +9,6 @@ import {
   type NewBlock,
   type NewBooking,
   savedWindowSchema,
-  venueSchema,
 } from "@fest/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
@@ -20,10 +19,6 @@ export const BOOKINGS = ["bookings"];
 export const HALF_A_MINUTE = 30_000; // how often open lists look for changes other people made
 
 export type BookingList = "mine" | "waiting" | "decided";
-
-export function useVenues() {
-  return useQuery({ queryKey: ["venues"], queryFn: () => apiGet("/venues", z.array(venueSchema)) });
-}
 
 export function useCalendar() {
   return useQuery({
@@ -101,7 +96,7 @@ export function useUnblockRoom() {
   });
 }
 
-export type BookingAction = { id: string } & ({ type: "approve" | "cancel" } | { type: "reject"; reason: string });
+type BookingAction = { id: string } & ({ type: "approve" | "cancel" } | { type: "reject"; reason: string });
 
 // Refreshes after a refusal too: it usually means that someone else was faster.
 export function useBookingAction() {
