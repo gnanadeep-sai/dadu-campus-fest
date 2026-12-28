@@ -1,5 +1,5 @@
 import {
-  answerInvitationSchema, eventDetailsSchema, guestDetailsSchema, LIMITS, newBlockSchema, newBookingSchema, newRoleSchema,
+  eventDetailsSchema, guestDetailsSchema, LIMITS, newBlockSchema, newBookingSchema, newRoleSchema,
   newVenueSchema, payStallSchema, phonesSchema, profileSchema, rejectBookingSchema,
 } from "@fest/shared";
 import request from "supertest";
@@ -15,15 +15,15 @@ const id = crypto.randomUUID();
 const start = "2026-12-31T10:00:00Z";
 const end = "2026-12-31T12:00:00Z";
 const event = { name: "Star Night", description: "", visibility: "public", pricePaise: 0, peoplePerPass: 1, passLimit: null, extraPhones: [] };
-const guest = { kind: "guest", name: "Asha", email: "asha@example.com", arrivesAt: null, logistics: "" };
+const guest = { name: "Asha", reason: "Judges the finals", workLink: "", requirements: "", email: "asha@example.com" };
 
 // Every text people can type: where it is checked, and the rest of a valid request around it.
 const texts: [keyof typeof LIMITS, z.ZodType, (text: string) => unknown][] = [
   ["eventName", eventDetailsSchema, (name) => ({ ...event, name })],
   ["eventDescription", eventDetailsSchema, (description) => ({ ...event, description })],
   ["guestName", guestDetailsSchema, (name) => ({ ...guest, name })],
-  ["arrangements", guestDetailsSchema, (logistics) => ({ ...guest, logistics })],
-  ["guestMessage", answerInvitationSchema, (message) => ({ code: "abc", answer: "accepted", message })],
+  ["guestReason", guestDetailsSchema, (reason) => ({ ...guest, reason })],
+  ["guestRequirements", guestDetailsSchema, (requirements) => ({ ...guest, requirements })],
   ["displayName", profileSchema, (displayName) => ({ displayName })],
   ["venueName", newVenueSchema, (name) => ({ name, capacity: 10 })],
   ["roleName", newRoleSchema, (name) => ({ name })],

@@ -37,7 +37,7 @@ Role, decided in this order:
 
 **Demo login** (`DEMO_LOGIN=on`, off by default) offers one shared account per role, `demo.<role>@example.com`, created on first use and reset at each login. The demo admin only sees and changes `@example.com` people, and nobody can move or remove the demo accounts. Switching it off ends every demo session.
 
-One role per person. Admins add people by typing several emails or uploading a CSV of `mail,role`. The admin role cannot be given this way.
+One role per person. Admins add people by typing several emails or uploading a CSV of `mail,role`, with check-in times for attendees. The admin role cannot be given this way.
 
 Default permissions (Y = on, o = admin can turn on, X = can never be given). Admin has everything and cannot be edited.
 
@@ -46,9 +46,10 @@ Default permissions (Y = on, o = admin can turn on, X = can never be given). Adm
 | Get event passes | Y | Y | Y | o | Y |
 | Use wallet, buy coupons | Y | Y | Y | o | Y |
 | Request a room | o | X | Y | X | o |
-| Manage own events, invite guests | X | X | Y | X | o |
+| Manage own events, ask for guests | X | X | Y | X | o |
 | Redeem coupons | X | X | Y | Y | o |
 | Approve bookings | o | o | o | o | Y |
+| Scan at the main gate | o | o | o | o | o |
 | See dashboard | X | X | X | X | X |
 | Manage users and permissions | X | X | X | X | X |
 
@@ -137,7 +138,7 @@ The money is pretend. A coupon is any amount from ₹1 to ₹5,000, and a wallet
 
 ```
 event ──> room requested ──> approved ──> passes scanned at the gate
-      └─> passes and invitations can go out at once, with the room "to be announced"
+      └─> passes can go out at once, with the room "to be announced"
 ```
 
 - **An event comes first; its room is a booking that points to it.** The room and time are read from that booking, so they can never disagree. An event has at most one waiting or approved request (`bookings_one_per_event`), and a booking always belongs to the club of its event (a foreign key over both columns).
@@ -147,25 +148,47 @@ event ──> room requested ──> approved ──> passes scanned at the gate
 - **Contact numbers:** a club has up to two on its profile, shown on all its events, and up to three extra ones per event. A public event needs at least one.
 - Pressing an event in the schedule or in "My passes" opens its description and details in a popup. The list itself shows only what is needed to choose. Arrows beside the popup, or the arrow keys, go through the list in its order.
 - An event belongs to whoever made it. Other clubs get "does not exist" for its page.
-- A guest sees only their own details and can change their answer until the event starts.
-- `guests_answer_recorded` keeps the answer and its time together; each email can be on a guest list once.
+
+## Guests from outside
+
+```
+club asks for a guest ──> admin approves ──> QR by email ──> scanned once at the main gate
+                     └──> admin rejects with a reason ──> club changes it and asks again
+```
+
+- **The request** has a name, why they are coming, a link to their work, what they need, and an email. Link and needs are optional. Only web addresses are accepted as a link, because an admin clicks on it.
+- **Only admins decide** (the "Manage users" permission). A decision counts only if the request is still waiting and is the one the admin saw: `asked_at` changes with every edit, so a club cannot swap the email just before the approval.
+- **An approved request stays as it is.** To change something, the club removes the guest, which also stops the QR, and asks again.
+- **The guest sees only** their name, the event, the club, its contact numbers, and the room once there is one. The email holds the QR as a picture and a link to the same pass, which always shows the current room. The code is after a `#` in the link, so it does not reach server logs.
+- **Main gate:** each guest's QR works once, with the same single `UPDATE` as event passes. There is no second scan at the event. Guests may arrive before their room is decided.
+- **Email** goes through Brevo's web API after the approval is saved. If it fails or is not set up, the approval stays, and the admin can send it again or copy the link. Made-up addresses (`@example.com`) never get one.
+- **Demo accounts:** the demo club can ask only for made-up guests, and the demo admin sees, approves and scans only those. Otherwise any visitor could make us email strangers.
+
+## Main gate
+
+- **Scanning needs its own permission**, which an admin can give to any role, for example security. The page has two sides, Entry and Exit.
+- **Attendees** (the built-in role) each have one QR, on their "Gate pass" page. It works again and again, but only in turns: in, out, in. Someone who is inside cannot be let in again, so a copied QR does not let in a second person.
+- **Entry times:** an attendee may have an earliest and a latest check-in. Entering is possible only between them, also when coming back. Leaving is always possible, even after the times or the role have changed.
+- Times come from the CSV, or are changed for one person on the Members page. Two empty times in a CSV change nothing; one empty time means no limit on that side.
+- Each scan is one conditional `UPDATE` of `attendee_passes` and one line in `gate_scans`, saved together. If the same QR is scanned twice at once, only one counts. The lines are never changed, so they show who came and went, and when.
+- Guests from outside enter here too, once, and are not scanned out.
+- This is separate from events: an attendee still needs a pass for each event.
 
 ## Passes and check-in
 
-- **A pass works for one event, once.** The club chooses how many people it lets in, 1 to 6, and they come in together with one scan. Each pass keeps the number it was given out with, and a guest's pass is always for one. The gate and the dashboard count people, not passes.
-- A pass belongs to exactly one account or one guest (`passes_one_holder`), and nobody has two for the same event (unique).
+- **A pass works for one event, once.** The club chooses how many people it lets in, 1 to 6, and they come in together with one scan. Each pass keeps the number it was given out with. The gate and the dashboard count people, not passes.
+- A pass belongs to exactly one account, and nobody has two for the same event (unique).
 - Anyone with "Get event passes" can get one for a public event until it ends, even before there is a room. The size of the room does not limit this; the gate only shows it.
-- **A club can limit the passes** of a public event (`pass_limit`), and raise, lower or remove the limit later. It counts passes, not people, and leaves out invited guests. A limit below what is already out takes no pass away; there are just no new ones. Everyone who wants a pass waits in line for the event's row, so the last one is never given out twice.
+- **A club can limit the passes** of a public event (`pass_limit`), and raise, lower or remove the limit later. It counts passes, not people. A limit below what is already out takes no pass away; there are just no new ones. Everyone who wants a pass waits in line for the event's row, so the last one is never given out twice.
 - **A club can stop passes** and start them again (`passes_open`). Passes already given out keep working.
 - **A paid pass** takes the price from the wallet in the same transaction that saves the pass, so there is never one without the other. The app sends the price and the number of people the person saw, and anything different is refused.
 - Nobody can delete their own pass. Only the club can take one away.
 - **Refunds are up to the club**, from its list of passes, and only while the pass is unused. The payment cannot be refunded from the Payments page, because the pass would stay.
 - **Who may scan:** the club of the event and the helpers it added by email, for that event only. No role can scan everywhere, not even admin.
-- A guest's pass appears on their invitation page once they accept. Declining deletes it, and a new link replaces it.
 - **Used once:** check-in is one `UPDATE ... WHERE checked_in_at IS NULL`. If two gates scan the same pass together, PostgreSQL makes the second one wait, and then nothing matches.
 - The QR holds a random 12-character code (30^12 possible) and no personal details. It is stored as it is, not hashed, because its holder must be able to open it again. Someone who shows a copied pass is stopped if the owner was already let in.
 - The gate sees the name, so staff can compare it with an ID card. A refused pass says why, and when it was used.
-- Payment and pass QRs start with different words, so neither is taken for the other.
+- Payment, pass and guest QRs start with different words, so none is taken for another.
 - People who hold passes or have let others in cannot be deleted, like people with bookings.
 
 ## Dashboard
@@ -185,5 +208,6 @@ event ──> room requested ──> approved ──> passes scanned at the gate
 - Manage Members on the Roles page uses the same list component (`MemberList`), so both look and page the same way.
 - Actions on several people follow the same rules as for one person, and report anyone who was not changed.
 - Lists are saved in bulk inside one transaction, so 1000 people need a handful of queries and a failure halfway saves nobody.
-- CSV upload (`mail,role`, up to 1000 people) follows the same rules, and reports bad lines by line number. If an email is listed with two different roles, neither line is used.
+- CSV upload (`mail,role,earliest check-in,latest check-in`, up to 1000 people; the times are optional) follows the same rules, and reports bad lines by line number. If an email is listed with two different roles or times, neither line is used.
+- Check-in times are Indian time, such as `2026-12-30 09:00`. Excel rewrites them when it saves a CSV, so `30-12-2026 09:00` and `30/12/2026 9:00 AM` work too, always with the day first.
 - Admins cannot be added or removed on the page. Students cannot be removed, only moved.

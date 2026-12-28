@@ -1,5 +1,5 @@
 import { type AddMemberResult, type CurrentUser, isBitsEmail } from "@fest/shared";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, type Transaction } from "../../db";
 import { eventHelpers, passes, roles, users } from "../../db/schema";
@@ -42,13 +42,13 @@ async function addByEmail(tx: Transaction, club: CurrentUser, typed: string[], t
   });
 }
 
-// Private events only: everyone added gets a pass. Those without an account are invited as guests.
+// Private events only: everyone added gets a pass. Those without an account can be asked for as guests.
 export function addPeople(club: CurrentUser, eventId: string, emails: string[]): Promise<Results> {
   return db.transaction(async (tx) => {
     const open = await lockOwn(tx, club.id, eventId);
     if (!open.ok) return open;
     if (open.event.visibility !== "private") return refuse(409, "People get their own passes for a public event");
-    const texts = { done: "Has a pass now", already: "Already has a pass", unknown: "Has no account. Invite them as a guest instead" };
+    const texts = { done: "Has a pass now", already: "Already has a pass", unknown: "Has no account. Ask for them as a guest instead" };
     const results = await addByEmail(tx, club, emails, texts, (userIds) =>
       tx.insert(passes).values(userIds.map((userId) => ({ eventId, userId, people: open.event.peoplePerPass, code: randomCode() }))).onConflictDoNothing().returning({ id: passes.userId }),
     );
@@ -62,7 +62,7 @@ export function removePerson(club: CurrentUser, eventId: string, passId: string)
     const open = await lockOwn(tx, club.id, eventId);
     if (!open.ok) return open;
     // Locked, so nobody can be let in with it until it is gone.
-    const [pass] = await tx.select().from(passes).where(and(eq(passes.id, passId), eq(passes.eventId, eventId), isNull(passes.guestId))).for("update");
+    const [pass] = await tx.select().from(passes).where(and(eq(passes.id, passId), eq(passes.eventId, eventId))).for("update");
     if (!pass) return refuse(404, "This pass no longer exists");
     if (pass.checkedInAt) return refuse(409, "This pass was already used");
     if (pass.paymentId) await refundPasses(tx, eq(passes.id, passId));

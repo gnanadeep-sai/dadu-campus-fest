@@ -1,10 +1,10 @@
-import { answerInvitationSchema, emailsSchema, eventDetailsSchema, guestDetailsSchema, openInvitationSchema, passesOpenSchema } from "@fest/shared";
+import { emailsSchema, eventDetailsSchema, guestDetailsSchema, passesOpenSchema } from "@fest/shared";
 import { type Request, type Response, Router } from "express";
 import { z } from "zod";
 import { requirePermission, userOf } from "../../middleware/auth";
 import type { Refusal } from "../bookings/bookings";
 import { addEvent, cancelEvent, changeEvent, getEvent, listOwn, listSchedule, listWithoutRoom, NO_EVENT, setPassesOpen } from "./events";
-import { addGuest, answerInvitation, changeGuest, NO_INVITATION, readInvitation, removeGuest, replaceLink } from "./guests";
+import { addGuest, changeGuest, removeGuest } from "../guests/club";
 import { addHelpers, addPeople, removeHelper, removePerson } from "./people";
 
 const badRequest = (res: Response, error: z.ZodError) =>
@@ -100,46 +100,21 @@ eventsRouter.delete("/:id/helpers/:userId", canManage, async (req: Request<{ id:
 eventsRouter.post("/:id/guests", canManage, async (req: OneEvent, res) => {
   const body = guestDetailsSchema.safeParse(req.body);
   if (!body.success) return badRequest(res, body.error);
-  const outcome = await addGuest(userId(req), req.params.id, body.data);
-  if (outcome.ok) res.status(201).json({ code: outcome.code });
+  const outcome = await addGuest(userOf(req as Request), req.params.id, body.data);
+  if (outcome.ok) res.status(201).json(null);
   else refused(res, outcome);
 });
 
 eventsRouter.patch("/:id/guests/:guestId", canManage, async (req: OneGuest, res) => {
   const body = guestDetailsSchema.safeParse(req.body);
   if (!body.success) return badRequest(res, body.error);
-  const outcome = await changeGuest(userId(req), req.params.id, req.params.guestId, body.data);
+  const outcome = await changeGuest(userOf(req as Request), req.params.id, req.params.guestId, body.data);
   if (outcome.ok) res.json(null);
-  else refused(res, outcome);
-});
-
-eventsRouter.post("/:id/guests/:guestId/link", canManage, async (req: OneGuest, res) => {
-  const outcome = await replaceLink(userId(req), req.params.id, req.params.guestId);
-  if (outcome.ok) res.json({ code: outcome.code });
   else refused(res, outcome);
 });
 
 eventsRouter.delete("/:id/guests/:guestId", canManage, async (req: OneGuest, res) => {
   const outcome = await removeGuest(userId(req), req.params.id, req.params.guestId);
-  if (outcome.ok) res.json(null);
-  else refused(res, outcome);
-});
-
-// Open to people without an account: the code is the proof. It travels in the body, because
-// addresses end up in logs and browser histories.
-export const invitationsRouter = Router();
-
-invitationsRouter.post("/open", async (req, res) => {
-  const body = openInvitationSchema.safeParse(req.body);
-  const invitation = body.success ? await readInvitation(body.data.code) : undefined;
-  if (invitation) res.json(invitation);
-  else res.status(404).json({ error: NO_INVITATION });
-});
-
-invitationsRouter.post("/answer", async (req, res) => {
-  const body = answerInvitationSchema.safeParse(req.body);
-  if (!body.success) return badRequest(res, body.error);
-  const outcome = await answerInvitation(body.data);
   if (outcome.ok) res.json(null);
   else refused(res, outcome);
 });

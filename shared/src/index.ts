@@ -1,4 +1,5 @@
 export * from "./limits";
+export * from "./pages";
 export * from "./phones";
 export * from "./venues";
 export * from "./auth";
@@ -7,6 +8,8 @@ export * from "./bookings";
 export * from "./allotment";
 export * from "./codes";
 export * from "./wallet";
+export * from "./guests";
 export * from "./events";
 export * from "./passes";
 export * from "./dashboard";
+export * from "./main-gate";

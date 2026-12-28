@@ -27,8 +27,14 @@ services:
           property: connectionString
       - key: DEMO_LOGIN
         value: "on" # quoted, because YAML reads a bare on as true
-      # Render asks for these two, so they are never in the code.
+      # Render asks for these, so they are never in the code.
       - key: GOOGLE_CLIENT_ID
         sync: false
       - key: ADMIN_EMAILS
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: APP_URL
         sync: false

@@ -1,10 +1,11 @@
-import type { eventDetailsSchema, EventPage, Guest, OwnEvent, RoomState, ScheduleItem, WithoutRoom } from "@fest/shared";
+import type { eventDetailsSchema, EventPage, OwnEvent, RoomState, ScheduleItem, WithoutRoom } from "@fest/shared";
 import { and, asc, eq, gt, inArray, isNotNull, isNull, or, type SQL, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { db, type Transaction } from "../../db";
 import { personName } from "../../db/person-name";
 import { bookings, eventHelpers, events, flexibleRequests, guests, passes, users, venues, walletTransactions } from "../../db/schema";
 import { type Outcome, refuse } from "../bookings/bookings";
+import { showGuest } from "../guests/show";
 import { refundPasses } from "../wallet/wallet";
 
 const MOST_SHOWN = 500;
@@ -38,9 +39,9 @@ export const withIsoTimes = <T extends { startsAt: Date | null; endsAt: Date | n
   endsAt: row.endsAt?.toISOString() ?? null,
 });
 
-const notOver = () => or(isNull(bookings.id), gt(bookings.endsAt, new Date()));
+export const notOver = () => or(isNull(bookings.id), gt(bookings.endsAt, new Date()));
 
-const userPassCount = sql<number>`(select count(*) from ${passes} where ${passes.eventId} = ${events.id} and ${passes.userId} is not null)`.mapWith(Number);
+const passCount = sql<number>`(select count(*) from ${passes} where ${passes.eventId} = ${events.id})`.mapWith(Number);
 
 // Public events, and private ones this person was added to. Those without a room come last.
 export async function listSchedule(userId: string): Promise<ScheduleItem[]> {
@@ -52,7 +53,7 @@ export async function listSchedule(userId: string): Promise<ScheduleItem[]> {
       isOwn: sql<boolean>`${events.organiserId} = ${userId}`,
       passesOpen: events.passesOpen,
       // The club may have lowered the limit below what is out already.
-      passesLeft: sql<number | null>`case when ${events.passLimit} is not null then greatest(${events.passLimit} - ${userPassCount}, 0) end`.mapWith(Number),
+      passesLeft: sql<number | null>`case when ${events.passLimit} is not null then greatest(${events.passLimit} - ${passCount}, 0) end`.mapWith(Number),
     })
     .from(events)
     .innerJoin(users, eq(users.id, events.organiserId))
@@ -99,8 +100,7 @@ async function roomStates(eventIds: string[]): Promise<Map<string, RoomState>> {
   return latest;
 }
 
-const passCount = sql<number>`(select count(*) from ${passes} where ${passes.eventId} = ${events.id})`.mapWith(Number);
-const guestCount = (which: SQL) => sql<number>`(select count(*) from ${guests} where ${guests.eventId} = ${events.id} and ${which})`.mapWith(Number);
+const guestCount = sql<number>`(select count(*) from ${guests} where ${guests.eventId} = ${events.id})`.mapWith(Number);
 // Payments are negative, because they are written from the buyer's side. Refunds cancel them out.
 const taken = sql<number>`(select coalesce(-sum(${walletTransactions.amountPaise}), 0) from ${walletTransactions} where ${walletTransactions.eventId} = ${events.id})`.mapWith(Number);
 
@@ -112,9 +112,8 @@ async function findOwn(userId: string, where?: SQL): Promise<OwnEvent[]> {
       ...eventColumns,
       extraPhones: events.extraPhones,
       cancelled: sql<boolean>`${events.cancelledAt} is not null`,
-      invited: guestCount(sql`true`),
-      accepted: guestCount(sql`${guests.status} = 'accepted'`),
-      passes: userPassCount,
+      guestCount,
+      passes: passCount,
       passLimit: events.passLimit,
       passesOpen: events.passesOpen,
       takenPaise: taken,
@@ -147,18 +146,6 @@ export async function listWithoutRoom(): Promise<WithoutRoom[]> {
   const rooms = await roomStates(rows.map(({ id }) => id));
   return rows.map((row) => ({ ...row, room: rooms.get(row.id) ?? { state: "none", reason: null } }));
 }
-
-type GuestRow = typeof guests.$inferSelect;
-export const showGuest = ({ id, kind, name, email, arrivesAt, logistics, status, message }: GuestRow): Guest => ({
-  id,
-  kind,
-  name,
-  email,
-  arrivesAt: arrivesAt?.toISOString() ?? null,
-  logistics,
-  status,
-  message,
-});
 
 export async function getEvent(userId: string, eventId: string): Promise<EventPage | undefined> {
   const [event] = await findOwn(userId, eq(events.id, eventId));
@@ -259,13 +246,4 @@ export function cancelEvent(userId: string, eventId: string): Promise<Outcome> {
     await refundPasses(tx, and(eq(passes.eventId, eventId), isNotNull(passes.paymentId)));
     return { ok: true, id: eventId };
   });
-}
-
-// The event if this person may still change its guests, or the reason why not.
-export async function openEvent(userId: string, eventId: string) {
-  const [event] = await findOwn(userId, eq(events.id, eventId));
-  if (!event) return refuse(404, NO_EVENT);
-  if (event.cancelled) return refuse(409, CANCELLED);
-  if (event.endsAt && Date.parse(event.endsAt) <= Date.now()) return refuse(409, OVER);
-  return { ok: true as const, event };
 }

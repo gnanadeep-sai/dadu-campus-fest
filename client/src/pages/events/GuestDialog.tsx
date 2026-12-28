@@ -1,97 +1,66 @@
-import { type EventPage, type Guest, type GuestKind, LIMITS } from "@fest/shared";
+import { type Guest, LIMITS } from "@fest/shared";
 import { type FormEvent, useState } from "react";
 import { Dialog } from "../../components/Dialog";
-import { field, mainButton, plainButton } from "../../components/styles";
+import { mainButton, plainButton } from "../../components/styles";
 import { TextBox } from "../../components/TextBox";
-import { useAddGuest, useChangeGuest } from "../../lib/events";
-import { formatDay, formatTime, HOUR, startsBetween } from "../../lib/time";
+import { useAddGuest, useChangeGuest } from "../../lib/guests";
 
-const kinds: { value: GuestKind; label: string }[] = [
-  { value: "guest", label: "Guest" },
-  { value: "performer", label: "Performer" },
-];
-
-interface GuestDialogProps {
-  event: EventPage;
-  guest: Guest | undefined; // empty when inviting someone new
-  onInvited: (link: { name: string; code: string }) => void;
-  onClose: () => void;
-}
-
-export function GuestDialog({ event, guest, onInvited, onClose }: GuestDialogProps) {
-  const [kind, setKind] = useState<GuestKind>(guest?.kind ?? "guest");
+// Asks an admin for a guest, or changes a request that is not approved yet.
+export function GuestDialog({ eventId, guest, onClose }: { eventId: string; guest: Guest | undefined; onClose: () => void }) {
   const [name, setName] = useState(guest?.name ?? "");
+  const [reason, setReason] = useState(guest?.reason ?? "");
+  const [workLink, setWorkLink] = useState(guest?.workLink ?? "");
+  const [requirements, setRequirements] = useState(guest?.requirements ?? "");
   const [email, setEmail] = useState(guest?.email ?? "");
-  const [arrivesAt, setArrivesAt] = useState(guest?.arrivesAt ?? "");
-  const [logistics, setLogistics] = useState(guest?.logistics ?? "");
-  const add = useAddGuest(event.id);
-  const change = useChangeGuest(event.id);
+  const add = useAddGuest(eventId);
+  const change = useChangeGuest(eventId);
   const saving = guest ? change : add;
-
-  // Every half hour from a day before the event until half an hour before its end.
-  const { startsAt, endsAt } = event;
-  const arrivals = startsAt && endsAt ? startsBetween(new Date(Date.parse(startsAt) - 24 * HOUR).toISOString(), endsAt, 30) : [];
-  if (guest?.arrivesAt && !arrivals.includes(guest.arrivesAt)) arrivals.unshift(guest.arrivesAt);
 
   function submit(submitted: FormEvent, close: () => void) {
     submitted.preventDefault();
-    const details = { kind, name, email, arrivesAt: arrivesAt || null, logistics };
+    const details = { name, reason, workLink, requirements, email };
     if (guest) change.mutate({ id: guest.id, guest: details }, { onSuccess: close });
-    else {
-      add.mutate(details, {
-        onSuccess: ({ code }) => {
-          close();
-          onInvited({ name, code });
-        },
-      });
-    }
+    else add.mutate(details, { onSuccess: close });
   }
 
   return (
-    <Dialog title={guest ? `Change ${guest.name}` : "Invite someone"} onClose={onClose}>
+    <Dialog title={guest ? `Change the request for ${guest.name}` : "Ask for a guest"} onClose={onClose}>
       {(close, cancel) => (
-        <form onSubmit={(submitted) => submit(submitted, close)} className="mt-4 space-y-4 text-sm">
-          <div role="radiogroup" aria-label="Who are they?" className="grid grid-cols-2 gap-2">
-            {kinds.map(({ value, label }) => (
-              <label
-                key={value}
-                className={`cursor-pointer rounded-md border py-2 text-center font-semibold has-focus-visible:outline-2 has-focus-visible:outline-brand-ink ${
-                  kind === value ? "border-brand-ink bg-brand-tint text-brand-ink" : "border-line-strong hover:bg-subtle"
-                }`}
-              >
-                <input type="radio" name="kind" checked={kind === value} onChange={() => setKind(value)} className="sr-only" />
-                {label}
-              </label>
-            ))}
-          </div>
+        <form onSubmit={(submitted) => submit(submitted, close)} className="mt-1 space-y-4 text-sm">
+          <p className="text-ink-soft">An admin decides. If they say yes, the guest gets a QR for the main gate by email.</p>
           <label className="block font-medium">
-            Name
+            Name of the guest
             <TextBox required minLength={2} limit={LIMITS.guestName} value={name} onText={setName} />
           </label>
           <label className="block font-medium">
-            Email
-            <TextBox required type="email" limit={LIMITS.email} value={email} onText={setEmail} />
+            Why are they coming?
+            <TextBox
+              required
+              minLength={3}
+              lines={3}
+              limit={LIMITS.guestReason}
+              placeholder="What they will do at your event, and why you chose them"
+              value={reason}
+              onText={setReason}
+            />
           </label>
           <label className="block font-medium">
-            Arrives at <span className="font-normal text-ink-soft">(optional)</span>
-            <select value={arrivesAt} onChange={(changed) => setArrivesAt(changed.target.value)} className={`${field} font-normal`}>
-              <option value="">{startsAt ? "Not decided" : "Can be set once the event has a time"}</option>
-              {arrivals.map((time) => (
-                <option key={time} value={time}>
-                  {formatDay(time)}, {formatTime(time)}
-                </option>
-              ))}
-            </select>
+            Where can we see their work? <span className="font-normal text-ink-soft">(optional)</span>
+            <TextBox inputMode="url" limit={LIMITS.workLink} placeholder="Link to their portfolio, website, YouTube or Instagram" value={workLink} onText={setWorkLink} />
           </label>
           <label className="block font-medium">
-            Arrangements <span className="font-normal text-ink-soft">(optional, they see this too)</span>
+            What do they need? <span className="font-normal text-ink-soft">(optional)</span>
             <TextBox
               lines={3}
-              limit={LIMITS.arrangements}
-              placeholder="Pick-up at Gate 1, two microphones, vegetarian dinner"
-              value={logistics}
-              onText={setLogistics}
+              limit={LIMITS.guestRequirements}
+              placeholder="Two microphones, a projector, pick-up at the station, vegetarian dinner"
+              value={requirements}
+              onText={setRequirements}
             />
+          </label>
+          <label className="block font-medium">
+            Their email <span className="font-normal text-ink-soft">(the QR is sent here)</span>
+            <TextBox required type="email" limit={LIMITS.email} value={email} onText={setEmail} />
           </label>
           {saving.isError && (
             <p role="alert" className="text-danger-ink">
@@ -103,7 +72,7 @@ export function GuestDialog({ event, guest, onInvited, onClose }: GuestDialogPro
               Cancel
             </button>
             <button type="submit" disabled={saving.isPending} className={mainButton}>
-              {saving.isPending ? "Saving…" : guest ? "Save" : "Get the link"}
+              {saving.isPending ? "Sending…" : guest ? "Send again" : "Send request"}
             </button>
           </div>
         </form>

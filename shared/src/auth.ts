@@ -16,6 +16,7 @@ export const permissionsSchema = z.object({
   canManageEvents: z.boolean(),
   canRedeemCoupons: z.boolean(),
   canApproveBookings: z.boolean(),
+  canCheckInGuests: z.boolean(),
   canViewDashboard: z.boolean(),
   canManageUsers: z.boolean(),
 });

@@ -1,4 +1,4 @@
-import { type BuyCoupon, type Earnings, formatRupees, MAX_BALANCE_PAISE, type Payment, type payStallSchema, type Sales, LINES_PER_PAGE, type Wallet } from "@fest/shared";
+import { type BuyCoupon, type Earnings, formatRupees, MAX_BALANCE_PAISE, type Payment, type payStallSchema, type Sales, LINES_PER_PAGE, pagesFor, type Wallet } from "@fest/shared";
 import { and, asc, count, desc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { z } from "zod";
@@ -7,12 +7,6 @@ import { dbErrorCode, UNIQUE_VIOLATION } from "../../db/errors";
 import { personName } from "../../db/person-name";
 import { type events, passes, users, wallets, walletTransactions } from "../../db/schema";
 import { findStall, stallClosed } from "./stalls";
-
-// Past the end means the last page.
-function pagesFor(total: number, asked: number) {
-  const pages = Math.max(1, Math.ceil(total / LINES_PER_PAGE));
-  return { page: Math.min(asked, pages), pages, total };
-}
 
 export type Refusal = { ok: false; status: 404 | 409; error: string };
 export type Outcome<T> = { ok: true; value: T } | Refusal;

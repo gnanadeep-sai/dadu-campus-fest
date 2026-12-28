@@ -1,5 +1,6 @@
 import {
   addMemberResultSchema,
+  type EntryTimes,
   importResultSchema,
   MAX_CSV_LENGTH,
   memberListSchema,
@@ -82,6 +83,13 @@ export function useRename(userId: string) {
   return useMutation({
     mutationFn: (displayName: string) => apiPatch(`/members/${userId}/name`, { displayName }, z.null()),
     onSuccess: () => queryClient.invalidateQueries(), // every page may show the name
+  });
+}
+
+export function useSetEntryTimes(userId: string) {
+  return useMutation({
+    mutationFn: (times: EntryTimes) => apiPatch(`/members/${userId}/entry-times`, times, z.null()),
+    onSuccess: useRefreshRoles(),
   });
 }
 

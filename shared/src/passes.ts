@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { passCodeSchema } from "./codes";
-import { guestKindSchema, scheduledEventSchema } from "./events";
+import { scheduledEventSchema } from "./events";
 
 // The price and the number of people they saw, so nobody ever gets something else because the club
 // just changed it.
@@ -27,7 +27,6 @@ export type CheckIn = z.input<typeof checkInSchema>;
 export const admittedSchema = z.object({
   id: z.uuid(),
   name: z.string(),
-  kind: z.enum([...guestKindSchema.options, "visitor"]), // visitor: someone with an account
   people: z.number().int(),
   checkedInAt: z.string(),
 });

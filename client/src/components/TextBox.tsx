@@ -1,7 +1,7 @@
 import type { InputHTMLAttributes } from "react";
 import { field } from "./styles";
 
-type Passed = "id" | "type" | "required" | "minLength" | "placeholder" | "disabled" | "autoComplete" | "autoFocus" | "aria-describedby";
+type Passed = "id" | "type" | "required" | "minLength" | "placeholder" | "disabled" | "autoComplete" | "autoFocus" | "inputMode" | "aria-describedby";
 
 interface TextBoxProps extends Pick<InputHTMLAttributes<HTMLInputElement>, Passed> {
   value: string;

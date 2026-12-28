@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { permissionsSchema } from "./auth";
 import { LIMITS, textUpTo } from "./limits";
+import { entryTimesSchema } from "./main-gate";
 
 export const permissionSchema = permissionsSchema.keyof();
 export type Permission = z.infer<typeof permissionSchema>;
@@ -32,6 +33,8 @@ const memberSchema = z.object({
   displayName: z.string().nullable(),
   pictureUrl: z.string().nullable(),
   role: z.object({ id: z.uuid(), name: z.string() }),
+  // When they may enter by the main gate. Only for attendees.
+  entryTimes: entryTimesSchema.nullable(),
 });
 export type Member = z.infer<typeof memberSchema>;
 
@@ -47,7 +50,7 @@ export const MEMBERS_PER_PAGE = 50;
 
 // A limit on one request, so a wrong or endless list is refused straight away.
 export const MAX_PEOPLE = 1000;
-export const MAX_CSV_LENGTH = MAX_PEOPLE * 120;
+export const MAX_CSV_LENGTH = MAX_PEOPLE * 160;
 export const TOO_MANY_PEOPLE = `Add at most ${MAX_PEOPLE} people at a time`;
 
 export const addMembersSchema = z.object({

@@ -1587,9 +1587,29 @@ nooo it should not refuse two ppl with same username.
 names cannot contain anything but spaces and letters
 ```
 
-**270.** 01:35
+**270.** 01:37
 ```text
 give the option for vendors n clubs to stop booking/buying. and give an option for events to have limited passes, though the club can change it after for example increasing or removing the limit.
+```
+
+**271.** 02:02
+```text
+yea actually how is the guest thing going. what is the currrent state of it
+```
+
+**272.** 02:11
+```text
+change the whole guest thing to: they give the name of the guest, write why they are coming here. add a link to their portfolio or their work or sum give a proper prompt for that. then they add requirements. and add their mail. then the request goes to admin. admin accepts it. a qr code is generated for main gate checkin for them which is then mailed to them. they only get the name, club, contact info, room (only if decided).
+```
+
+**273.** 02:53
+```text
+attendees get a qr each for main gate checkin. if they want to go out, they have to scan it at the exit and enter again and shi. for attendees, let the csv have earliest and latest check in and the entry is only permitted during that times.
+```
+
+**274.** 03:04
+```text
+remind me about detailed logs later.
 ```
 
 ## Side chat, 2026-12-25

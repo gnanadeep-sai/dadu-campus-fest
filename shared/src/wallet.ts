@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { stallCodeSchema } from "./codes";
 import { LIMITS, textUpTo } from "./limits";
+import { pageOf } from "./pages";
 
 // All money is a whole number of paise: 100 paise = ₹1. The money is pretend.
 export const MAX_COUPON_PAISE = 5_000_00;
@@ -64,13 +65,6 @@ const walletLineSchema = z.object({
   createdAt: z.iso.datetime(),
 });
 export type WalletLine = z.infer<typeof walletLineSchema>;
-
-export const LINES_PER_PAGE = 50; // in a wallet's history and in a stall's payments
-const pageOf = {
-  page: z.number().int(), // 1 is the first page
-  pages: z.number().int(),
-  total: z.number().int(),
-};
 
 export const walletSchema = z.object({
   balancePaise: z.number().int(),

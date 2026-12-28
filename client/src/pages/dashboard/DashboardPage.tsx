@@ -37,7 +37,7 @@ export function DashboardPage({ user }: { user: CurrentUser }) {
   );
 }
 
-function Numbers({ data: { approvals, bookings, sales, footfall }, user }: { data: Dashboard; user: CurrentUser }) {
+function Numbers({ data: { approvals, bookings, sales, guests, footfall }, user }: { data: Dashboard; user: CurrentUser }) {
   const { canApproveBookings } = user.permissions;
   const roomless = useWithoutRoom(canApproveBookings).data ?? [];
   const bestStall = sales.topStalls[0]?.totalPaise ?? 0; // the longest bar
@@ -99,6 +99,12 @@ function Numbers({ data: { approvals, bookings, sales, footfall }, user }: { dat
           {sales.topStalls.map((stall) => (
             <Row key={stall.id} name={stall.name} value={formatRupees(stall.totalPaise)} share={stall.totalPaise / bestStall} />
           ))}
+        </Box>
+
+        <Box title="Main gate" empty={false} link={user.permissions.canManageUsers && guests.waiting > 0 && { to: "/guests", label: "Review" }}>
+          <Row name="Attendees inside now" value={number.format(guests.attendeesInside)} />
+          <Row name="Guests waiting for approval" value={number.format(guests.waiting)} />
+          <Row name="Approved guests who arrived" value={`${number.format(guests.arrived)} of ${number.format(guests.approved)}`} share={guests.approved > 0 ? guests.arrived / guests.approved : 0} />
         </Box>
 
         <Box

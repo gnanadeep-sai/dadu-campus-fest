@@ -50,7 +50,7 @@ Learning matters as much as shipping. Keep replies calm and short, with one main
 ## Access decisions (details in `docs/architecture.md`)
 - Google login only, no passwords. One role per person, from the `roles` table. Built-in: student, attendee, club, vendor, admin. Also added: coordinator (approves bookings). Admins can create more.
 - Nobody may approve or reject their own booking request.
-- Admin emails come from `.env`. Admins add other users by typing emails or by CSV (`mail,role`); Excel files and detailed upload error handling come later.
+- Admin emails come from `.env`. Admins add other users by typing emails or by CSV (`mail,role`, and for attendees `earliest check-in,latest check-in`); Excel files and detailed upload error handling come later.
 - Admins can edit role permissions, within limits fixed in code.
 - `req.user` holds the logged-in person and permissions. Check permissions, never role names.
 - Demo login: buttons on the login page for `demo.<role>@example.com` accounts. The demo admin sees and changes only `@example.com` people (`madeUpOnly` in `modules/roles/members.ts`).
@@ -68,13 +68,16 @@ Learning matters as much as shipping. Keep replies calm and short, with one main
 - [x] Wallet: buy coupons of any amount into one balance (their decision, 2026-12-27), pay a stall by scanning its permanent QR or typing its 4-digit code (their decision, 2026-12-29), stalls see payments live and refund them. Rules in `docs/architecture.md`. Still to try with a real camera
 - [x] Booking settings (their decision, 2026-12-28): an admin chooses flexible or normal requests for the whole fest, and can only switch once every waiting request is decided. An admin can also stop and start new requests
 - [x] Venues: an admin adds and edits them, one by one or by CSV (`name,capacity`). No deleting yet
-- [ ] Rest of the booking additions: clubs can edit a waiting request; the flexible form warns about small or taken rooms; requests whose time has passed stop saying "Waiting"; clubs are told about decisions; better logs (ask what they should cover)
-- [x] Events first (their decision, 2026-12-28): a club makes an event (public, or private with people it adds; free or paid), then requests its one room. Until then it shows "to be announced", but passes can already be bought. Coordinators and admins see events with passes and no room, with the club's contact numbers. Guests and performers are invited by private link, without an account
+- [ ] Rest of the booking additions: clubs can edit a waiting request; the flexible form warns about small or taken rooms; requests whose time has passed stop saying "Waiting"; clubs are told about decisions
+- [x] Events first (their decision, 2026-12-28): a club makes an event (public, or private with people it adds; free or paid), then requests its one room. Until then it shows "to be announced", but passes can already be bought. Coordinators and admins see events with passes and no room, with the club's contact numbers.
+- [x] Guests from outside (their decision, 2026-12-29, replaces invitation links): a club asks (name, why, link to their work, needs, email), an admin approves or rejects, and the guest gets a QR by email, scanned once at the main gate by a role with that permission. They see only name, event, club, contact and room. No scan at the event
+- [x] Main gate for attendees (their decision, 2026-12-29): each has one QR, scanned in and out in turns. Entry only between the times from the CSV or the Members page, leaving always. Still to try with a real camera
 - [x] Passes and check-in: QR passes, scanned once, only by the event's club and the helpers it adds (no role permission). One pass can let in 1 to 6 people together (the club chooses). Paid from the wallet; nobody can delete their own pass, only the club removes or refunds. No limit by room size (their decision, 2026-12-27). Still to try with a real camera
 - [x] Stopping and limits (their request, 2026-12-29): a stall can stop payments, a club can stop an event's passes or limit how many there are, and change that at any time
-- [ ] Maybe: send invitation links by email (they asked, 2026-12-27). Needs an email service account and a key in `.env`; copying the link stays the base
+- [ ] Emails to guests are built (Brevo) but not switched on: they need an account, and `BREVO_API_KEY`, `EMAIL_FROM` and `APP_URL` (`docs/deployment.md`). Not yet tried with a real email
 - [x] Admin dashboard: live (every 5 seconds) pending approvals, rooms in use, sales, footfall. Rules in `docs/architecture.md`
 - [ ] Remind them (asked 2026-12-29): CSV export and import wherever people usually expect it. Exports: payments and earnings, members, passes and guests of an event, bookings, venues, wallet history. Imports: guests; members and venues already have one
+- [ ] Remind them (asked 2026-12-29): detailed logs. Ask first what they should cover
 - [ ] UI/UX polish, after the creative features: consistent look, phone layout, clear loading/error/empty messages, accessibility, first-time user walkthrough
 - [ ] Security review, small load test, one-page security note, pitch
 - [ ] Deployment on Vercel + Render, at the very end (their decision, 2026-12-26). Settings are written and tested locally; steps in `docs/deployment.md`. Until then, test QR scanning with the laptop camera on localhost

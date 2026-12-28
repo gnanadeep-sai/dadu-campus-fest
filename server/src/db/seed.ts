@@ -1,11 +1,12 @@
-import { and, count, eq, gt, inArray, isNull, or } from "drizzle-orm";
+import { and, count, eq, gt, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import { db, pool } from "./index";
-import { bookings, events, festSettings, flexibleChoices, flexibleRequests, guests, roles, users, venues, wallets, walletTransactions } from "./schema";
+import { attendeePasses, bookings, events, festSettings, flexibleChoices, flexibleRequests, guests, roles, users, venues, wallets, walletTransactions } from "./schema";
 import { sampleBookings, sampleRequests } from "./seed-bookings";
+import { saveTimes } from "../modules/main-gate/attendees";
 import { getPass } from "../modules/passes/passes";
 import { ownStall } from "../modules/wallet/stalls";
 import { buyCoupon } from "../modules/wallet/wallet";
-import { offerOf, popular, sampleEvents } from "./seed-events";
+import { offerOf, popular, sampleEvents, sampleGuests } from "./seed-events";
 import { sampleWallets } from "./seed-wallets";
 
 const demoVenues: (typeof venues.$inferInsert)[] = [
@@ -107,13 +108,11 @@ if ((ours?.bookings ?? 0) < FEW_BOOKINGS) {
   });
   // Skips any that clash with a booking that is already approved.
   if (rows.length > 0) {
-    const { newEvents, newGuests, newBookings } = sampleEvents(rows);
+    const { newEvents, newBookings } = sampleEvents(rows);
     await db.transaction(async (tx) => {
       await tx.insert(events).values(newEvents);
       const saved = await tx.insert(bookings).values(newBookings).onConflictDoNothing().returning({ eventId: bookings.eventId });
       const booked = new Set(saved.map(({ eventId }) => eventId));
-      const invited = newGuests.filter(({ eventId }) => booked.has(eventId));
-      if (invited.length > 0) await tx.insert(guests).values(invited);
       // An event whose room was already taken would only repeat the one that has it.
       const skipped = newEvents.filter(({ id }) => !booked.has(id)).map(({ id }) => id);
       if (skipped.length > 0) await tx.delete(events).where(inArray(events.id, skipped));
@@ -216,5 +215,40 @@ for (const [i, event] of forPasses.entries()) {
   addedPasses += bought.filter(Boolean).length;
 }
 
-console.log(`Seed complete: added ${addedVenues.length} venues, ${addedPeople} made-up people, ${addedBookings} bookings, ${requests.length} flexible requests, ${addedLines} wallet lines, ${addedEvents} events, ${addedPasses} passes`);
+// Guests, only while there are none: for every third of the first public events that have a room.
+let addedGuests = 0;
+if ((await db.$count(guests)) === 0) {
+  const upcoming = await db
+    .select({ id: events.id })
+    .from(events)
+    .innerJoin(bookings, and(eq(bookings.eventId, events.id), eq(bookings.status, "approved")))
+    .innerJoin(users, eq(users.id, events.organiserId))
+    .where(and(inArray(users.email, clubEmails), eq(events.visibility, "public"), isNull(events.cancelledAt), gt(bookings.startsAt, new Date())))
+    .orderBy(bookings.startsAt, events.id)
+    .limit(45);
+  const rows = sampleGuests(upcoming.filter((_, i) => i % 3 === 0).map(({ id }) => id));
+  if (rows.length > 0) addedGuests = (await db.insert(guests).values(rows).returning({ id: guests.id })).length;
+}
+
+// Times at the main gate for our attendees, only while nobody has any. Every fourth has no limit,
+// the others may enter on the first day, on all days, or in the first evening.
+let addedTimes = 0;
+if ((await db.$count(attendeePasses, isNotNull(attendeePasses.earliestEntry))) === 0) {
+  const attendees = await db
+    .select({ id: users.id })
+    .from(users)
+    .innerJoin(roles, eq(roles.id, users.roleId))
+    .where(and(eq(roles.name, "attendee"), inArray(users.id, buyerIds)))
+    .orderBy(users.email);
+  const { bookingsOpenAt: opens, bookingsCloseAt: closes } = settings;
+  const after = (hours: number) => new Date(opens.getTime() + hours * 3_600_000);
+  const windows = [[opens, after(9)], [opens, closes], [after(7), after(14)]] as const;
+  const timed = attendees.flatMap(({ id }, i) => {
+    const [earliest, latest] = windows[i % 4] ?? [];
+    return earliest && latest ? [{ userId: id, earliest, latest }] : [];
+  });
+  addedTimes = (await db.transaction((tx) => saveTimes(tx, timed))).size;
+}
+
+console.log(`Seed complete: added ${addedVenues.length} venues, ${addedPeople} made-up people, ${addedBookings} bookings, ${requests.length} flexible requests, ${addedLines} wallet lines, ${addedEvents} events, ${addedPasses} passes, ${addedGuests} guests, check-in times for ${addedTimes} attendees`);
 await pool.end();

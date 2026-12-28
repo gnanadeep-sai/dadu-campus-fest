@@ -1,11 +1,7 @@
 import {
   addMemberResultSchema,
-  type AnswerInvitation,
   type EventDetails,
   eventPageSchema,
-  type GuestDetails,
-  invitationSchema,
-  inviteCodeSchema,
   ownEventSchema,
   scheduleSchema,
   withoutRoomSchema,
@@ -100,53 +96,5 @@ export function useWithoutRoom(enabled: boolean) {
     queryFn: () => apiGet("/events/without-room", z.array(withoutRoomSchema)),
     refetchInterval: HALF_A_MINUTE,
     enabled,
-  });
-}
-
-export function useAddGuest(eventId: string) {
-  return useMutation({
-    mutationFn: (guest: GuestDetails) => apiPost(`/events/${eventId}/guests`, guest, inviteCodeSchema),
-    onSettled: useRefreshEvents(),
-  });
-}
-
-export function useChangeGuest(eventId: string) {
-  return useMutation({
-    mutationFn: ({ id, guest }: { id: string; guest: GuestDetails }) => apiPatch(`/events/${eventId}/guests/${id}`, guest, z.null()),
-    onSettled: useRefreshEvents(),
-  });
-}
-
-export function useNewLink(eventId: string) {
-  return useMutation({
-    mutationFn: (guestId: string) => apiPost(`/events/${eventId}/guests/${guestId}/link`, {}, inviteCodeSchema),
-  });
-}
-
-export function useRemoveGuest(eventId: string) {
-  return useMutation({
-    mutationFn: (guestId: string) => apiDelete(`/events/${eventId}/guests/${guestId}`),
-    onSettled: useRefreshEvents(),
-  });
-}
-
-// The code comes after a #, a part of the address that browsers never send to a server.
-export const invitationLink = (code: string) => `${window.location.origin}/invite#${code}`;
-
-export function useInvitation(code: string) {
-  return useQuery({
-    queryKey: ["invitation", code],
-    queryFn: () => apiPost("/invitations/open", { code }, invitationSchema),
-    retry: false,
-    // Once they have a pass, watch for the moment it is scanned.
-    refetchInterval: ({ state }) => (state.data?.pass && !state.data.pass.checkedInAt ? 5_000 : false),
-  });
-}
-
-export function useAnswerInvitation() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (answer: AnswerInvitation) => apiPost("/invitations/answer", answer, z.null()),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["invitation"] }),
   });
 }

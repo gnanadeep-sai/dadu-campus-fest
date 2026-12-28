@@ -1,9 +1,9 @@
 import type { Dashboard } from "@fest/shared";
-import { and, asc, countDistinct, desc, eq, gt, lte, sql } from "drizzle-orm";
+import { and, asc, count, countDistinct, desc, eq, gt, isNull, lte, type SQL, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { personName } from "../../db/person-name";
-import { bookings, events, flexibleRequests, passes, users, venues, walletTransactions } from "../../db/schema";
-import { roomOfEvent } from "../events/events";
+import { attendeePasses, bookings, events, flexibleRequests, guests, passes, users, venues, walletTransactions } from "../../db/schema";
+import { notOver as eventNotOver, roomOfEvent } from "../events/events";
 import { admitted, expected } from "../passes/gate";
 
 const LIST_LENGTH = 6;
@@ -85,6 +85,13 @@ export function getDashboard(): Promise<Dashboard> {
           today: sql<number>`coalesce(sum(${passes.people}) filter (where ${passes.checkedInAt} >= ${startOfToday}), 0)`.mapWith(Number),
         })
         .from(passes);
+      const guestsWith = (condition: SQL) => sql<number>`count(*) filter (where ${condition})`.mapWith(Number);
+      const [guestList] = await tx
+        .select({ approved: guestsWith(eq(guests.status, "approved")), arrived: count(guests.arrivedAt), waiting: guestsWith(sql`${guests.status} = 'waiting' and ${eventNotOver()}`) })
+        .from(guests)
+        .innerJoin(events, and(eq(events.id, guests.eventId), isNull(events.cancelledAt)))
+        .leftJoin(bookings, roomOfEvent);
+      const [inside] = await tx.select({ people: count() }).from(attendeePasses).where(eq(attendeePasses.isInside, true));
       const nextEvents = await tx
         .select({
           id: events.id,
@@ -109,6 +116,7 @@ export function getDashboard(): Promise<Dashboard> {
         approvals: { waiting, oldest },
         bookings: { approved, rooms, roomsInUse: inUse?.rooms ?? 0, next: next.map(withIsoTimes) },
         sales: { todayPaise: money?.todayPaise ?? 0, totalPaise: money?.totalPaise ?? 0, couponsPaise: money?.couponsPaise ?? 0, topStalls },
+        guests: { waiting: guestList?.waiting ?? 0, approved: guestList?.approved ?? 0, arrived: guestList?.arrived ?? 0, attendeesInside: inside?.people ?? 0 },
         footfall: { today: people?.today ?? 0, total: people?.total ?? 0, events: nextEvents.map(withIsoTimes) },
       };
     },

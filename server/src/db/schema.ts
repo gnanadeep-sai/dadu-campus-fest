@@ -44,6 +44,7 @@ export const roles = pgTable(
     canManageEvents: boolean("can_manage_events").notNull().default(false),
     canRedeemCoupons: boolean("can_redeem_coupons").notNull().default(false),
     canApproveBookings: boolean("can_approve_bookings").notNull().default(false),
+    canCheckInGuests: boolean("can_check_in_guests").notNull().default(false),
 
     // Admin only, see the check below.
     canViewDashboard: boolean("can_view_dashboard").notNull().default(false),
@@ -369,8 +370,8 @@ export const stalls = pgTable(
   (t) => [check("stalls_code_format", sql`${t.code} ~ '^[1-9][0-9]{3}$'`)],
 );
 
-// People from outside whom a club invites to its event. They need no account: a private link is
-// enough to answer.
+// People from outside whom a club wants at its event. An admin decides, and approved ones get a QR
+// for the main gate. They need no account.
 export const guests = pgTable(
   "guests",
   {
@@ -378,29 +379,73 @@ export const guests = pgTable(
     eventId: uuid("event_id")
       .notNull()
       .references(() => events.id, { onDelete: "restrict" }),
-    kind: text({ enum: ["guest", "performer"] }).notNull(),
     name: text().notNull(),
+    reason: text().notNull(), // why they are coming
+    workLink: text("work_link"),
+    requirements: text(),
     email: text().notNull(),
-    arrivesAt: timestamp("arrives_at", { withTimezone: true }),
-    logistics: text(), // travel, stay, equipment, ... The guest can read it too
+    askedAt: timestamp("asked_at", { withTimezone: true }).notNull(), // starts again when the club changes the request
 
-    // Only the hash of the code in the link, as with sessions. A new link replaces the old one.
-    linkHash: text("link_hash").notNull().unique(),
-    status: text({ enum: ["invited", "accepted", "declined"] }).notNull().default("invited"),
-    message: text(), // from the guest to the club
-    answeredAt: timestamp("answered_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    status: text({ enum: ["waiting", "approved", "rejected"] }).notNull().default("waiting"),
+    decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "restrict" }),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    rejectionReason: text("rejection_reason"),
+
+    // What the QR holds, made when an admin approves. Stored as it is, so that it can be sent again.
+    code: text().unique(),
+    emailedAt: timestamp("emailed_at", { withTimezone: true }),
+    arrivedAt: timestamp("arrived_at", { withTimezone: true }),
+    letInBy: uuid("let_in_by").references(() => users.id, { onDelete: "restrict" }),
   },
   (t) => [
     uniqueIndex("guests_event_email_unique").on(t.eventId, sql`lower(${t.email})`),
-    unique("guests_id_event_unique").on(t.id, t.eventId), // lets a pass point to both, see passes
-    check("guests_kind_known", sql`${t.kind} in ('guest', 'performer')`),
-    check("guests_status_known", sql`${t.status} in ('invited', 'accepted', 'declined')`),
-    check("guests_answer_recorded", sql`(${t.status} = 'invited') = (${t.answeredAt} is null)`),
+    index("guests_status_idx").on(t.status, t.askedAt),
+    check("guests_status_known", sql`${t.status} in ('waiting', 'approved', 'rejected')`),
+    check("guests_decision_recorded", sql`(${t.status} = 'waiting') = (${t.decidedAt} is null)`),
+    check("guests_rejection_has_reason", sql`(${t.status} = 'rejected') = (${t.rejectionReason} is not null)`),
+    check("guests_code_only_if_approved", sql`(${t.status} = 'approved') = (${t.code} is not null)`),
+    check("guests_arrival_recorded", sql`(${t.arrivedAt} is null) = (${t.letInBy} is null) and (${t.arrivedAt} is null or ${t.status} = 'approved')`),
   ],
 );
 
-// Lets one person or a small group into one event, once. It belongs either to someone with an account or to a guest.
+// The QR of an attendee for the main gate, with the times between which they may enter. Empty times
+// mean no limit.
+export const attendeePasses = pgTable(
+  "attendee_passes",
+  {
+    userId: uuid("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    code: text().notNull().unique(),
+    earliestEntry: timestamp("earliest_entry", { withTimezone: true }),
+    latestEntry: timestamp("latest_entry", { withTimezone: true }),
+    isInside: boolean("is_inside").notNull().default(false),
+  },
+  (t) => [check("attendee_passes_times_in_order", sql`${t.earliestEntry} < ${t.latestEntry}`)],
+);
+
+// Every time an attendee went in or out. Lines are only ever added.
+export const gateScans = pgTable(
+  "gate_scans",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    direction: text({ enum: ["in", "out"] }).notNull(),
+    scannedAt: timestamp("scanned_at", { withTimezone: true }).notNull().defaultNow(),
+    scannedBy: uuid("scanned_by")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+  },
+  (t) => [
+    index("gate_scans_user_idx").on(t.userId, t.scannedAt),
+    index("gate_scans_time_idx").on(t.scannedAt),
+    check("gate_scans_direction_known", sql`${t.direction} in ('in', 'out')`),
+  ],
+);
+
+// Lets one person or a small group into one event, once.
 export const passes = pgTable(
   "passes",
   {
@@ -408,8 +453,9 @@ export const passes = pgTable(
     eventId: uuid("event_id")
       .notNull()
       .references(() => events.id, { onDelete: "restrict" }),
-    userId: uuid("user_id").references(() => users.id, { onDelete: "restrict" }),
-    guestId: uuid("guest_id").unique(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
     // How many come in together with one scan. Kept here, so a pass stays what it was when it was
     // given out, even if the club changes the event.
     people: integer().notNull().default(1),
@@ -427,11 +473,7 @@ export const passes = pgTable(
     uniqueIndex("passes_event_user_unique").on(t.eventId, t.userId),
     index("passes_user_idx").on(t.userId),
     index("passes_checked_in_idx").on(t.eventId, t.checkedInAt),
-    // Both columns together, so a guest's pass can only be for the event they were invited to.
-    foreignKey({ name: "passes_guest_of_event_fk", columns: [t.guestId, t.eventId], foreignColumns: [guests.id, guests.eventId] }).onDelete("restrict"),
-    check("passes_people", sql`${t.people} between 1 and 6 and (${t.guestId} is null or ${t.people} = 1)`),
-    check("passes_guests_do_not_pay", sql`${t.guestId} is null or ${t.paymentId} is null`),
-    check("passes_one_holder", sql`num_nonnulls(${t.userId}, ${t.guestId}) = 1`),
+    check("passes_people", sql`${t.people} between 1 and 6`),
     check("passes_check_in_recorded", sql`(${t.checkedInAt} is null) = (${t.checkedInBy} is null)`),
   ],
 );

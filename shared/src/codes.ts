@@ -8,8 +8,9 @@ export const CODE_LENGTH = 12;
 // Each kind of QR starts with its own word, so a pass is never taken for a payment.
 export const PAY_QR_PREFIX = "FESTPAY:";
 export const PASS_QR_PREFIX = "FESTPASS:";
+export const GATE_QR_PREFIX = "FESTGATE:"; // for the main gate: attendees and guests
 
-// Both accept what the camera read and what a person typed: any case, with spaces or dashes.
+// They accept what the camera read and what a person typed: any case, with spaces or dashes.
 const codeSchema = (prefix: string, pattern: RegExp, problem: string) =>
   z
     .string()
@@ -17,7 +18,9 @@ const codeSchema = (prefix: string, pattern: RegExp, problem: string) =>
     .transform((typed) => typed.trim().toUpperCase().replace(prefix, "").replace(/[\s-]/g, ""))
     .pipe(z.string().regex(pattern, problem));
 
-export const passCodeSchema = codeSchema(PASS_QR_PREFIX, new RegExp(`^[${CODE_LETTERS}]{${CODE_LENGTH}}$`), "This is not an event pass");
+const longCode = new RegExp(`^[${CODE_LETTERS}]{${CODE_LENGTH}}$`);
+export const passCodeSchema = codeSchema(PASS_QR_PREFIX, longCode, "This is not an event pass");
+export const gateCodeSchema = codeSchema(GATE_QR_PREFIX, longCode, "This is not a main gate QR");
 export const stallCodeSchema = codeSchema(PAY_QR_PREFIX, /^[1-9][0-9]{3}$/, "This is not a stall's code");
 
 // "ABCD EFGH JKMN" is easier to read out.

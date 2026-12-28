@@ -1,4 +1,4 @@
-import { type CurrentUser, isStallOnly } from "@fest/shared";
+import { type CurrentUser, isAttendee, isStallOnly } from "@fest/shared";
 import { type PointerEvent, type ReactNode, useRef, useState } from "react";
 import { Link, NavLink } from "react-router";
 import { useLogout } from "../lib/auth";
@@ -44,6 +44,9 @@ function linksFor(user: CurrentUser) {
       label: "Bookings",
       show: user.permissions.canRequestRooms || user.permissions.canApproveBookings,
     },
+    { to: "/guests", label: "Guests", show: user.permissions.canManageUsers },
+    { to: "/main-gate", label: "Main gate", show: user.permissions.canCheckInGuests },
+    { to: "/gate-pass", label: "Gate pass", show: isAttendee(user.role) },
     { to: "/wallet", label: "Wallet", show: user.permissions.canUseWallet },
     { to: "/payments", label: "Payments", show: user.permissions.canRedeemCoupons },
     { to: "/earnings", label: "Earnings", show: user.permissions.canRedeemCoupons },

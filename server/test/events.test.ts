@@ -3,7 +3,7 @@ import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { app } from "../src/app";
 import { db, pool } from "../src/db";
-import { bookings, events, flexibleRequests, guests, users, venues } from "../src/db/schema";
+import { bookings, events, flexibleRequests, users, venues } from "../src/db/schema";
 import { removePeople } from "../src/modules/roles/members";
 import { clearEvents, idOf, loginAs } from "./helpers";
 
@@ -11,9 +11,6 @@ const HOUR = 3_600_000;
 const inHours = (hours: number) => new Date(Date.now() + hours * HOUR);
 const call = (method: "get" | "post" | "patch" | "delete", cookie: string, path = "", body?: object) =>
   request(app)[method](`/api/events${path}`).set("Cookie", cookie).send(body);
-const open = (code: string) => request(app).post("/api/invitations/open").send({ code });
-const answer = (code: string, reply: string, message = "") =>
-  request(app).post("/api/invitations/answer").send({ code, answer: reply, message });
 const cancelBooking = (id: string) => request(app).post(`/api/bookings/${id}/cancel`).set("Cookie", club).expect(200);
 
 let club: string;
@@ -38,9 +35,6 @@ const makeEvent = async (cookie: string, details: object = {}): Promise<string> 
   (await call("post", cookie, "", { ...about, ...details }).expect(201)).body.id;
 const page = async (eventId: string) => (await call("get", club, `/${eventId}`).expect(200)).body;
 const schedule = async (cookie: string) => (await call("get", cookie).expect(200)).body;
-const ravi = { kind: "performer", name: "Ravi Star", email: "ravi@example.com", arrivesAt: null, logistics: "Two microphones" };
-const invite = async (eventId: string, details: object = {}): Promise<string> =>
-  (await call("post", club, `/${eventId}/guests`, { ...ravi, ...details }).expect(201)).body.code;
 const setPhones = (cookie: string, phones: string[]) => request(app).patch("/api/auth/me").set("Cookie", cookie).send({ phones });
 
 beforeEach(async () => {
@@ -159,104 +153,9 @@ describe("contact numbers", () => {
   });
 });
 
-describe("the guest list", () => {
-  let eventId: string;
-  beforeEach(async () => {
-    eventId = await makeEvent(club);
-    await book(club, eventId);
-  });
-
-  it("is closed to other clubs, in every way", async () => {
-    await invite(eventId);
-    const guestId = (await call("get", club, `/${eventId}`)).body.guests[0].id;
-    await call("get", otherClub, `/${eventId}`).expect(404);
-    await call("patch", otherClub, `/${eventId}`, { ...about, name: "Taken over" }).expect(404);
-    await call("post", otherClub, `/${eventId}/guests`, ravi).expect(404);
-    await call("patch", otherClub, `/${eventId}/guests/${guestId}`, ravi).expect(404);
-    await call("post", otherClub, `/${eventId}/guests/${guestId}/link`).expect(404);
-    await call("delete", otherClub, `/${eventId}/guests/${guestId}`).expect(404);
-    // Naming your own event does not reach a guest of someone else's.
-    const theirs = await makeEvent(otherClub);
-    await call("delete", otherClub, `/${theirs}/guests/${guestId}`).expect(404);
-    await call("post", otherClub, `/${theirs}/guests/${guestId}/link`).expect(404);
-    expect((await call("get", club, `/${eventId}`)).body.guests).toHaveLength(1);
-  });
-
-  it("has each email once, whatever its capitals", async () => {
-    await invite(eventId);
-    await call("post", club, `/${eventId}/guests`, { ...ravi, email: "RAVI@Example.com" }).expect(409);
-    await invite(eventId, { email: "meera@example.com" });
-    const list = (await call("get", club, `/${eventId}`)).body.guests;
-    await call("patch", club, `/${eventId}/guests/${list[0].id}`, { ...ravi, email: list[1].email }).expect(409);
-  });
-
-  it("refuses wrong details", async () => {
-    for (const wrong of [{ email: "ravi" }, { name: " " }, { kind: "boss" }, { arrivesAt: "tomorrow" }, { arrivesAt: inHours(27).toISOString() }]) {
-      await call("post", club, `/${eventId}/guests`, { ...ravi, ...wrong }).expect(400);
-    }
-  });
-
-  it("stores no working link", async () => {
-    const code = await invite(eventId);
-    expect(JSON.stringify(await db.select().from(guests))).not.toContain(code);
-    expect(JSON.stringify((await call("get", club, `/${eventId}`)).body)).not.toContain("linkHash");
-  });
-});
-
-describe("invitations", () => {
-  let eventId: string;
-  let bookingId: string;
-  let code: string;
-  beforeEach(async () => {
-    eventId = await makeEvent(club);
-    bookingId = await book(club, eventId);
-    code = await invite(eventId);
-  });
-
-  it("shows the guest their own invitation without a login, and nothing else", async () => {
-    await invite(eventId, { name: "Meera Other", email: "meera@example.com" });
-    const { body } = await open(code).expect(200);
-    expect(body).toMatchObject({ state: "open", event: { name: "Star Night", venue: "Hall" }, guest: { name: "Ravi Star", status: "invited", logistics: "Two microphones" } });
-    expect(JSON.stringify(body)).not.toMatch(/Meera|@example\.com.*ravi/);
-    await open("wrong").expect(404);
-    await request(app).post("/api/invitations/open").send({}).expect(404);
-  });
-
-  it("saves the answer, which can change until the start", async () => {
-    await answer(code, "accepted", "Coming by train").expect(200);
-    const page = (await call("get", club, `/${eventId}`)).body;
-    expect(page).toMatchObject({ invited: 1, accepted: 1, guests: [{ status: "accepted", message: "Coming by train" }] });
-    await answer(code, "declined").expect(200);
-    expect((await open(code)).body.guest).toMatchObject({ status: "declined", message: null });
-    await answer(code, "maybe").expect(400);
-    await answer("wrong", "accepted").expect(404);
-    await db.update(bookings).set({ startsAt: inHours(-1) });
-    await answer(code, "accepted").expect(409);
-    expect((await open(code)).body.state).toBe("started");
-  });
-
-  it("stops an old link when there is a new one, and keeps the answer", async () => {
-    await answer(code, "accepted").expect(200);
-    const guestId = (await call("get", club, `/${eventId}`)).body.guests[0].id;
-    const next = (await call("post", club, `/${eventId}/guests/${guestId}/link`).expect(200)).body.code;
-    await open(code).expect(404);
-    await answer(code, "declined").expect(404);
-    expect((await open(next).expect(200)).body.guest.status).toBe("accepted");
-  });
-
-  it("can be answered while the room is still to be announced", async () => {
-    await cancelBooking(bookingId);
-    expect((await open(code)).body).toMatchObject({ state: "open", event: { venue: null, startsAt: null } });
-    await answer(code, "accepted").expect(200);
-  });
-
-  it("stops working when the guest is removed, and says so when the event is cancelled", async () => {
-    await db.update(events).set({ cancelledAt: new Date() });
-    expect((await open(code)).body.state).toBe("cancelled");
-    await answer(code, "accepted").expect(409);
-    await db.update(events).set({ cancelledAt: null });
-    const guestId = (await call("get", club, `/${eventId}`)).body.guests[0].id;
-    await call("delete", club, `/${eventId}/guests/${guestId}`).expect(200);
-    await open(code).expect(404);
-  });
+it("is closed to other clubs", async () => {
+  const eventId = await makeEvent(club);
+  await call("get", otherClub, `/${eventId}`).expect(404);
+  await call("patch", otherClub, `/${eventId}`, { ...about, name: "Taken over" }).expect(404);
+  expect((await page(eventId)).name).toBe("Star Night");
 });

@@ -23,6 +23,12 @@ export const dashboardSchema = z.object({
     couponsPaise: paise, // all coupons ever bought
     topStalls: z.array(z.object({ id: z.uuid(), name: z.string(), totalPaise: paise })),
   }),
+  guests: z.object({
+    waiting: count, // for an admin to decide
+    approved: count, // whether they have arrived or not
+    arrived: count,
+    attendeesInside: count, // by their last scan at the main gate
+  }),
   footfall: z.object({
     today: count,
     total: count,

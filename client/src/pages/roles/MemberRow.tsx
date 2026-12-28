@@ -4,6 +4,8 @@ import { Avatar } from "../../components/Avatar";
 import { useConfirm } from "../../components/ConfirmDialog";
 import { ArrowIcon, DeleteIcon, EditIcon, LockIcon } from "../../components/icons";
 import { deleteButton } from "../../components/styles";
+import { formatEntryTimes } from "../../lib/time";
+import { EntryTimesDialog } from "./EntryTimesDialog";
 import { RenameDialog } from "./RenameDialog";
 import { RoleDot } from "./RoleDot";
 import { RolePicker } from "./RolePicker";
@@ -23,6 +25,7 @@ const roleBox = "flex h-9 w-32 items-center gap-1.5 rounded-md px-2 text-sm sm:w
 export function MemberRow({ member, busy, otherRoles, onChangeRole, onRemove, selection }: MemberRowProps) {
   const confirm = useConfirm();
   const [renaming, setRenaming] = useState(false);
+  const [timing, setTiming] = useState(false);
   const name = member.displayName ?? member.email;
   const effect = isBitsEmail(member.email)
     ? "They will become a student."
@@ -77,6 +80,18 @@ export function MemberRow({ member, busy, otherRoles, onChangeRole, onRemove, se
         <p className="truncate text-sm text-ink-soft">
           {member.displayName ? member.email : "No display name yet"}
         </p>
+        {member.entryTimes && (
+          <button
+            type="button"
+            aria-label={`Change the check-in times of ${name}`}
+            title="Change the check-in times"
+            disabled={busy}
+            onClick={() => setTiming(true)}
+            className="block max-w-full text-left text-sm text-ink-soft enabled:hover:text-ink enabled:hover:underline"
+          >
+            Main gate: {formatEntryTimes(member.entryTimes)}
+          </button>
+        )}
       </div>
       <div className="shrink-0">
         {choices.length > 0 ? (
@@ -128,6 +143,7 @@ export function MemberRow({ member, busy, otherRoles, onChangeRole, onRemove, se
       ) : (
         <span className="hidden size-9 shrink-0 sm:block" />
       )}
+      {timing && member.entryTimes && <EntryTimesDialog member={member} times={member.entryTimes} onClose={() => setTiming(false)} />}
       {renaming && <RenameDialog member={member} onClose={() => setRenaming(false)} />}
     </li>
   );

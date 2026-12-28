@@ -1,4 +1,4 @@
-import { type CurrentUser, isStallOnly } from "@fest/shared";
+import { type CurrentUser, isAttendee, isStallOnly } from "@fest/shared";
 import { Navigate, Route, Routes, useLocation } from "react-router";
 import { TopBar } from "./components/TopBar";
 import { useCurrentUser } from "./lib/auth";
@@ -8,7 +8,10 @@ import { DashboardPage } from "./pages/dashboard/DashboardPage";
 import { EventPage } from "./pages/events/EventPage";
 import { EventsPage } from "./pages/events/EventsPage";
 import { GatePage } from "./pages/gate/GatePage";
-import { InvitePage } from "./pages/InvitePage";
+import { AttendeePassPage } from "./pages/gate/AttendeePassPage";
+import { MainGatePage } from "./pages/gate/MainGatePage";
+import { GuestPassPage } from "./pages/guests/GuestPassPage";
+import { GuestsPage } from "./pages/guests/GuestsPage";
 import { LoginPage } from "./pages/LoginPage";
 import { MembersPage } from "./pages/members/MembersPage";
 import { EarningsPage } from "./pages/payments/EarningsPage";
@@ -30,8 +33,8 @@ export function App() {
       <main key={section} className="relative min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
         {/* A page marked data-own-scroll fits the window and scrolls inside itself (not on phones) */}
         <div className="mx-auto max-w-4xl px-4 py-8 md:has-data-own-scroll:h-full">
-          {section === "invite" ? (
-            <InvitePage /> // for guests, who have no account
+          {section === "guest" ? (
+            <GuestPassPage /> // for guests, who have no account
           ) : me.isPending ? (
             <p role="status">Loading…</p>
           ) : me.isError ? (
@@ -66,6 +69,9 @@ function Pages({ user }: { user: CurrentUser }) {
       {user.permissions.canManageEvents && <Route path="/event/:eventId" element={<EventPage user={user} />} />}
       {/* For the club of the event and its helpers. The server knows who they are */}
       <Route path="/check-in/:eventId" element={<GatePage />} />
+      {user.permissions.canManageUsers && <Route path="/guests/:tab?" element={<GuestsPage />} />}
+      {user.permissions.canCheckInGuests && <Route path="/main-gate" element={<MainGatePage />} />}
+      {isAttendee(user.role) && <Route path="/gate-pass" element={<AttendeePassPage />} />}
       <Route path="/profile" element={<ProfilePage user={user} />} />
       {user.permissions.canManageUsers && <Route path="/members" element={<MembersPage />} />}
       {user.permissions.canManageUsers && <Route path="/roles/:roleId?/:tab?" element={<RolesPage />} />}

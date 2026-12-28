@@ -1,10 +1,8 @@
 import { z } from "zod";
-import { bookingTime } from "./bookings";
+import { guestSchema } from "./guests";
 import { LIMITS, optionalText, textUpTo } from "./limits";
 import { MAX_EVENT_PHONES, phonesSchema } from "./phones";
 import { formatRupees } from "./wallet";
-
-export const MAX_GUESTS = 500;
 
 // public: everyone sees it and can get a pass. private: only the people the club adds.
 const visibilitySchema = z.enum(["public", "private"]);
@@ -39,21 +37,6 @@ export const eventDetailsSchema = z.object({
   extraPhones: phonesSchema(MAX_EVENT_PHONES), // shown together with the numbers of the club
 }).refine(({ visibility, pricePaise }) => visibility === "public" || pricePaise === 0, "People you add to a private event do not pay");
 export type EventDetails = z.input<typeof eventDetailsSchema>;
-
-export const guestKindSchema = z.enum(["guest", "performer"]);
-export type GuestKind = z.infer<typeof guestKindSchema>;
-const guestStatusSchema = z.enum(["invited", "accepted", "declined"]);
-
-export const guestDetailsSchema = z.object({
-  kind: guestKindSchema,
-  name: textUpTo(LIMITS.guestName, "The name").min(2, "Enter their name"),
-  email: textUpTo(LIMITS.email, "The email")
-    .toLowerCase()
-    .pipe(z.email("Enter a valid email")),
-  arrivesAt: bookingTime.nullable(),
-  logistics: optionalText(LIMITS.arrangements, "The arrangements"),
-});
-export type GuestDetails = z.input<typeof guestDetailsSchema>;
 
 // What everyone sees on the schedule.
 export const scheduledEventSchema = z.object({
@@ -97,12 +80,11 @@ export const ownEventSchema = scheduledEventSchema.extend({
   extraPhones: z.array(z.string()),
   cancelled: z.boolean(),
   room: roomStateSchema,
-  passes: z.number().int(), // of people with an account
+  passes: z.number().int(),
   passLimit: z.number().int().nullable(),
   passesOpen: z.boolean(),
   takenPaise: z.number().int(), // paid for passes, without what was refunded
-  invited: z.number().int(), // everyone on the list, whatever they answered
-  accepted: z.number().int(),
+  guestCount: z.number().int(), // everyone the club asked for
 });
 export type OwnEvent = z.infer<typeof ownEventSchema>;
 
@@ -117,18 +99,6 @@ export const withoutRoomSchema = z.object({
   takenPaise: z.number().int(),
 });
 export type WithoutRoom = z.infer<typeof withoutRoomSchema>;
-
-const guestSchema = z.object({
-  id: z.uuid(),
-  kind: guestKindSchema,
-  name: z.string(),
-  email: z.string(),
-  arrivesAt: z.string().nullable(),
-  logistics: z.string().nullable(),
-  status: guestStatusSchema,
-  message: z.string().nullable(),
-});
-export type Guest = z.infer<typeof guestSchema>;
 
 // Someone with an account who has a pass.
 const passHolderSchema = z.object({
@@ -156,22 +126,3 @@ export const eventPageSchema = ownEventSchema.extend({
   helpers: z.array(eventHelperSchema),
 });
 export type EventPage = z.infer<typeof eventPageSchema>;
-
-// The code for the private link. The server sends it once and keeps only its hash.
-export const inviteCodeSchema = z.object({ code: z.string() });
-
-export const openInvitationSchema = z.object({ code: z.string().max(100) });
-export const answerInvitationSchema = openInvitationSchema.extend({
-  answer: z.enum(["accepted", "declined"]),
-  message: optionalText(LIMITS.guestMessage, "Your message"),
-});
-export type AnswerInvitation = z.input<typeof answerInvitationSchema>;
-
-// What the guest sees. Nothing about other guests.
-export const invitationSchema = z.object({
-  event: scheduledEventSchema.omit({ id: true }),
-  state: z.enum(["open", "started", "over", "cancelled"]), // only an open one can be answered
-  guest: guestSchema.omit({ id: true, email: true }),
-  pass: z.object({ code: z.string(), checkedInAt: z.string().nullable() }).nullable(), // once they have accepted
-});
-export type Invitation = z.infer<typeof invitationSchema>;

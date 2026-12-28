@@ -243,13 +243,13 @@ function OwnEvents() {
   );
 }
 
-const describe = ({ visibility, pricePaise, peoplePerPass, passes, passLimit, passesOpen, accepted }: OwnEvent) =>
+const describe = ({ visibility, pricePaise, peoplePerPass, passes, passLimit, passesOpen, guestCount }: OwnEvent) =>
   [
     visibility === "private" ? "Private" : pricePaise > 0 ? formatRupees(pricePaise) : "Free",
     peoplePerPass > 1 && `${peoplePerPass} people per pass`,
     passLimit === null ? `${passes} ${passes === 1 ? "pass" : "passes"}` : `${passes} of ${passLimit} passes`,
     visibility === "public" && !passesOpen && "Passes stopped",
-    accepted > 0 && `${accepted} ${accepted === 1 ? "guest" : "guests"} coming`,
+    guestCount > 0 && `${guestCount} ${guestCount === 1 ? "guest" : "guests"}`,
   ]
     .filter(Boolean)
     .join(" · ");

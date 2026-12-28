@@ -2,7 +2,9 @@ import type { Admitted, checkInSchema, Gate, GatePage } from "@fest/shared";
 import { and, asc, desc, eq, gt, isNotNull, isNull, or, type SQL, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { db } from "../../db";
-import { bookings, eventHelpers, events, guests, passes, users, venues } from "../../db/schema";
+import { personName } from "../../db/person-name";
+import { bookings, eventHelpers, events, passes, users, venues } from "../../db/schema";
+import { shortTime } from "../../short-time";
 import { refuse, type Refusal } from "../bookings/bookings";
 import { NO_EVENT, roomOfEvent } from "../events/events";
 
@@ -38,19 +40,13 @@ async function findGates(userId: string, where?: SQL): Promise<Gate[]> {
 
 export const listGates = (userId: string) => findGates(userId);
 
-const holder = {
-  name: sql<string>`coalesce(${guests.name}, ${users.displayName}, ${users.email})`,
-  kind: sql<Admitted["kind"]>`coalesce(${guests.kind}, 'visitor')`,
-};
-
 export async function getGate(userId: string, eventId: string): Promise<GatePage | undefined> {
   const [gate] = await findGates(userId, eq(events.id, eventId));
   if (!gate) return undefined;
   const latest = await db
-    .select({ id: passes.id, people: passes.people, ...holder, checkedInAt: passes.checkedInAt })
+    .select({ id: passes.id, people: passes.people, name: personName(), checkedInAt: passes.checkedInAt })
     .from(passes)
-    .leftJoin(guests, eq(guests.id, passes.guestId))
-    .leftJoin(users, eq(users.id, passes.userId))
+    .innerJoin(users, eq(users.id, passes.userId))
     .where(and(eq(passes.eventId, eventId), isNotNull(passes.checkedInAt)))
     .orderBy(desc(passes.checkedInAt), passes.id)
     .limit(LATEST_SHOWN);
@@ -59,8 +55,6 @@ export async function getGate(userId: string, eventId: string): Promise<GatePage
     latest: latest.flatMap(({ checkedInAt, ...person }) => (checkedInAt ? [{ ...person, checkedInAt: checkedInAt.toISOString() }] : [])),
   };
 }
-
-const clock = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 // Uses up a pass, once. Everyone it is for comes in together.
 export async function checkIn(
@@ -71,12 +65,11 @@ export async function checkIn(
   if (!event) return refuse(404, NO_EVENT);
 
   const [found] = await db
-    .select({ pass: passes, ...holder, event: events.name, visibility: events.visibility, cancelledAt: events.cancelledAt, endsAt: bookings.endsAt })
+    .select({ pass: passes, name: personName(), event: events.name, visibility: events.visibility, cancelledAt: events.cancelledAt, endsAt: bookings.endsAt })
     .from(passes)
     .innerJoin(events, eq(events.id, passes.eventId))
     .leftJoin(bookings, roomOfEvent)
-    .leftJoin(guests, eq(guests.id, passes.guestId))
-    .leftJoin(users, eq(users.id, passes.userId))
+    .innerJoin(users, eq(users.id, passes.userId))
     .where(eq(passes.code, code));
   if (!found) return refuse(404, "This pass is not valid");
   if (found.pass.eventId !== eventId) {
@@ -94,9 +87,9 @@ export async function checkIn(
     .where(and(eq(passes.id, found.pass.id), isNull(passes.checkedInAt)))
     .returning();
   if (used?.checkedInAt) {
-    return { ok: true, person: { id: used.id, name: found.name, kind: found.kind, people: used.people, checkedInAt: used.checkedInAt.toISOString() } };
+    return { ok: true, person: { id: used.id, name: found.name, people: used.people, checkedInAt: used.checkedInAt.toISOString() } };
   }
   const [before] = await db.select().from(passes).where(eq(passes.id, found.pass.id));
   if (!before?.checkedInAt) return refuse(404, "The club just took this pass away"); // deleted a moment ago
-  return refuse(409, `Already used by ${found.name} on ${clock.format(before.checkedInAt)}`);
+  return refuse(409, `Already used by ${found.name} on ${shortTime(before.checkedInAt)}`);
 }

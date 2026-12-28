@@ -6,8 +6,9 @@ export const LIMITS = {
   eventName: 60,
   eventDescription: 500,
   guestName: 60,
-  arrangements: 300, // for one guest
-  guestMessage: 300,
+  guestReason: 500,
+  workLink: 300,
+  guestRequirements: 300,
   displayName: 40,
   venueName: 40,
   roleName: 30,

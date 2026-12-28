@@ -1,4 +1,4 @@
-import { addMembersSchema, changePermissionSchema, chooseNameSchema, changeRolesSchema, importMembersSchema, isLocked, LIMITS, pageNumber, newRoleSchema, selectedPeopleSchema } from "@fest/shared";
+import { addMembersSchema, changePermissionSchema, chooseNameSchema, changeRolesSchema, entryTimesSchema, importMembersSchema, isLocked, LIMITS, pageNumber, newRoleSchema, selectedPeopleSchema } from "@fest/shared";
 import { eq } from "drizzle-orm";
 import { type Request, type Response, Router } from "express";
 import { z } from "zod";
@@ -6,6 +6,7 @@ import { db } from "../../db";
 import { dbErrorCode, STILL_IN_USE, UNIQUE_VIOLATION } from "../../db/errors";
 import { roles } from "../../db/schema";
 import { isDemoAdmin } from "../auth/demo";
+import { changeTimes } from "../main-gate/attendees";
 import { importMembers } from "./import";
 import { ADMINS_IN_SETTINGS, addMembers, changeRoles, listMembers, removePeople, renameMember } from "./members";
 import { findRole, listRoles } from "./roles";
@@ -120,6 +121,14 @@ membersRouter.patch("/:id/name", async (req: Request<{ id: string }>, res) => {
   if (!body.success) return fail(res, 400, body.error.issues[0]?.message ?? "Check the name");
   const problem = await renameMember(req.params.id, body.data.displayName, madeUpOnly(req as Request));
   if (problem) return fail(res, problem.status, problem.error);
+  res.json(null);
+});
+
+membersRouter.patch("/:id/entry-times", async (req: Request<{ id: string }>, res) => {
+  const body = entryTimesSchema.safeParse(req.body);
+  if (!body.success) return fail(res, 400, body.error.issues[0]?.message ?? "Check the times");
+  const found = z.uuid().safeParse(req.params.id).success && (await changeTimes(req.params.id, body.data, madeUpOnly(req as Request)));
+  if (!found) return fail(res, 404, "This person is not an attendee any more");
   res.json(null);
 });
 

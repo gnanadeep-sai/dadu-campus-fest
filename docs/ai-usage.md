@@ -416,5 +416,22 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **Tested by the AI:** 307 tests, including ten people asking for the last three passes at once; the pages at phone and computer size.
 - **Developer review:** pending.
 
+### Guests decided by an admin (2026-12-29)
+- **Prompt:** 272. The whole flow is the developer's idea: the club's request, the admin's decision, the QR by email, the main gate, and what the guest may see.
+- **Developer also decided:** a new permission for the main gate, each QR works once, no second scan at the event, and the old made-up guests are deleted.
+- **AI produced:** migrations `0026` and `0027`, the server rules, the request form, the Guests, Main gate and pass pages, the email, new samples and tests.
+- **AI choices to review:** the link and the needs are optional; an approved request cannot be edited; the email also has a link to a page that shows the current room; Brevo as the email service.
+- **New library on the server:** `qrcode`, which the pages already used.
+- **Mistake found and fixed by the AI:** the generated migration removed the same rule twice and would have failed.
+- **Tested by the AI:** all tests, including two admins deciding together and four scans at once; the whole flow in the browser on desktop and phone; the QR picture of the email was read back. **Not tested:** a real email, a real camera.
+- **Developer review:** pending.
+
+### Main gate for attendees (2026-12-29)
+- **Prompt:** 273. The developer's idea: one QR per attendee, scanned out before entering again, and entry times from the CSV.
+- **AI produced:** migration `0028`, the rules, the Gate pass page, Entry and Exit on the Main gate page, the times in the CSV and on the Members page, sample times and tests.
+- **AI choices to review:** whoever scans picks Entry or Exit; leaving is always possible; no times means any time; coming back is also only possible within the times; guests from outside are still scanned once.
+- **Tested by the AI:** all tests, including one QR scanned five times at once; entry, exit and the CSV times in the browser on desktop, the pages at phone size. **Not tested:** a real camera.
+- **Developer review:** pending.
+
 ## Chat links
 To be added by the developer.

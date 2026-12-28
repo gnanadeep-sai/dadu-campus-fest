@@ -5,7 +5,7 @@ import { field, mainButton, plainButton } from "../../components/styles";
 import { type EventList, useAddByEmail } from "../../lib/events";
 
 const texts: Record<EventList, { title: string; about: string }> = {
-  people: { title: "Add people", about: "Each person gets a pass, and sees this event in their schedule. For people without an account, use Guests." },
+  people: { title: "Add people", about: "Each person gets a pass, and sees this event in their schedule. For people from outside, use Guests." },
   helpers: { title: "Add people who help scan", about: "They can scan passes for this event only, and see it under Events, Check-in." },
 };
 

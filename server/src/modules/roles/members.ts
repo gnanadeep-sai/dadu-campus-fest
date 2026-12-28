@@ -1,11 +1,12 @@
-import { type AddMemberResult, isBitsEmail, LIMITS, MEMBERS_PER_PAGE, type Role } from "@fest/shared";
+import { type AddMemberResult, isAttendee, isBitsEmail, LIMITS, MEMBERS_PER_PAGE, type Role } from "@fest/shared";
 import { and, count, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../../db";
 import { personName } from "../../db/person-name";
-import { bookings, events, flexibleRequests, passes, roles, users, wallets, walletTransactions } from "../../db/schema";
+import { attendeePasses, bookings, events, flexibleRequests, gateScans, guests, passes, roles, users, wallets, walletTransactions } from "../../db/schema";
 import { env } from "../../env";
 import { isDemoAccount, isMadeUp } from "../auth/demo";
+import { saveTimes } from "../main-gate/attendees";
 import { roleOrder } from "./roles";
 
 export const ADMINS_IN_SETTINGS = "Admins are set in the server settings";
@@ -14,7 +15,7 @@ const STUDENTS_STAY = "Everyone with a BITS email is a student. Give them anothe
 const HAS_EVENTS = "They have events, which must keep their name. Change their role instead";
 const HAS_BOOKINGS = "They have room bookings, which must keep their name. Change their role instead";
 const HAS_MONEY = "They have wallet payments, which must keep their name. Change their role instead";
-const HAS_PASSES = "They have event passes or let people in, which must keep their name. Change their role instead";
+const HAS_PASSES = "They have event passes, went through the main gate or let people in, which must keep their name. Change their role instead";
 const DEMO_KEEPS_ROLE = "Demo accounts keep their role while demo login is on";
 const DEMO_LIMIT = "The demo admin can only change made-up people (@example.com)";
 
@@ -45,8 +46,10 @@ export async function listMembers({ madeUpOnly, roleIds, search, page }: MemberF
   // Removing people can make the last page disappear, so show the new last page instead.
   const shown = Math.min(page, pages);
 
-  const members = await db
+  const rows = await db
     .select({
+      earliest: attendeePasses.earliestEntry,
+      latest: attendeePasses.latestEntry,
       id: users.id,
       email: users.email,
       displayName: users.displayName,
@@ -55,10 +58,15 @@ export async function listMembers({ madeUpOnly, roleIds, search, page }: MemberF
     })
     .from(users)
     .innerJoin(roles, eq(roles.id, users.roleId))
+    .leftJoin(attendeePasses, eq(attendeePasses.userId, users.id))
     .where(matches)
     .orderBy(...roleOrder, sql`lower(${personName()})`, users.id)
     .limit(MEMBERS_PER_PAGE)
     .offset((shown - 1) * MEMBERS_PER_PAGE);
+  const members = rows.map(({ earliest, latest, ...member }) => ({
+    ...member,
+    entryTimes: isAttendee(member.role.name) ? { earliest: earliest?.toISOString() ?? null, latest: latest?.toISOString() ?? null } : null,
+  }));
   return { members, total, page: shown, pages };
 }
 
@@ -74,19 +82,21 @@ function whyRefused({ email, role }: Person, madeUpOnly: boolean): string | unde
 interface Person {
   email: string;
   role: Role;
+  // When an attendee may enter by the main gate. Left out, their times stay as they are.
+  times?: { earliest: Date | null; latest: Date | null } | undefined;
 }
 
 // Gives each person their role and returns one result per person, in the same order.
 // Works on the whole list at once, so 1000 people need only a handful of queries.
 export async function addPeople(list: Person[], madeUpOnly: boolean): Promise<AddMemberResult[]> {
-  const people = list.map(({ email, role }) => ({ email: email.toLowerCase(), role }));
+  const people = list.map(({ email, ...person }) => ({ ...person, email: email.toLowerCase() }));
   const allowed = new Map(people.filter((person) => !whyRefused(person, madeUpOnly)).map(({ email, role }) => [email, role]));
   if (allowed.size === 0) {
     return people.map((person) => ({ email: person.email, status: "failed", message: whyRefused(person, madeUpOnly) ?? "" }));
   }
 
   // A transaction: if the database fails halfway, nothing is saved.
-  const { before, saved } = await db.transaction(async (tx) => {
+  const { before, saved, retimed } = await db.transaction(async (tx) => {
     const lowerEmail = sql<string>`lower(${users.email})`;
     const existing = await tx
       .select({ id: users.id, email: lowerEmail, roleId: users.roleId, roleName: roles.name })
@@ -119,7 +129,20 @@ export async function addPeople(list: Person[], madeUpOnly: boolean): Promise<Ad
         .returning({ email: lowerEmail });
       for (const { email } of moved) saved.add(email);
     }
-    return { before, saved };
+
+    // Once more, because some of these people were only just added.
+    const timesByEmail = new Map(people.flatMap(({ email, role, times }) => (times && allowed.has(email) && isAttendee(role.name) ? [[email, times] as const] : [])));
+    const attendees =
+      timesByEmail.size === 0
+        ? []
+        : await tx
+            .select({ id: users.id, email: lowerEmail })
+            .from(users)
+            .innerJoin(roles, eq(roles.id, users.roleId))
+            .where(and(inArray(lowerEmail, [...timesByEmail.keys()]), eq(roles.name, "attendee")));
+    const changed = await saveTimes(tx, attendees.flatMap(({ id, email }) => { const times = timesByEmail.get(email); return times ? [{ userId: id, ...times }] : []; }));
+    const retimed = new Set(attendees.filter(({ id }) => changed.has(id)).map(({ email }) => email));
+    return { before, saved, retimed };
   });
 
   const done = new Set<string>();
@@ -127,6 +150,10 @@ export async function addPeople(list: Person[], madeUpOnly: boolean): Promise<Ad
     const refused = whyRefused({ email, role }, madeUpOnly);
     if (refused) return { email, status: "failed", message: refused };
     const old = before.get(email);
+    if (!done.has(email) && old?.roleId === role.id && retimed.has(email)) {
+      done.add(email);
+      return { email, status: "moved", message: "New check-in times" };
+    }
     if (done.has(email) || old?.roleId === role.id) {
       return { email, status: "unchanged", message: `Already ${role.name}` };
     }
@@ -202,7 +229,15 @@ export async function removePeople(userIds: string[], madeUpOnly: boolean): Prom
       .select({ holder: passes.userId, scanner: passes.checkedInBy })
       .from(passes)
       .where(or(inArray(passes.userId, ids), inArray(passes.checkedInBy, ids)));
-    const hasPasses = new Set(theirPasses.flatMap(({ holder, scanner }) => [holder, scanner]));
+    const theirGuests = await tx
+      .select({ decidedBy: guests.decidedBy, letInBy: guests.letInBy })
+      .from(guests)
+      .where(or(inArray(guests.decidedBy, ids), inArray(guests.letInBy, ids)));
+    const theirScans = await tx
+      .selectDistinct({ userId: gateScans.userId, scannedBy: gateScans.scannedBy })
+      .from(gateScans)
+      .where(or(inArray(gateScans.userId, ids), inArray(gateScans.scannedBy, ids)));
+    const hasPasses = new Set([...theirScans.flatMap(({ userId, scannedBy }) => [userId, scannedBy]), ...theirPasses.flatMap(({ holder, scanner }) => [holder, scanner]), ...theirGuests.flatMap(({ decidedBy, letInBy }) => [decidedBy, letInBy])]);
 
     const toStudent: string[] = [];
     const toDelete: string[] = [];

@@ -7,13 +7,14 @@ const details: Record<Permission, { label: string; description: string }> = {
   canRequestRooms: { label: "Request rooms", description: "Ask to book a room or auditorium." },
   canManageEvents: {
     label: "Manage own events",
-    description: "Create events, invite guests and let people in.",
+    description: "Create events, ask for guests and let people in.",
   },
   canRedeemCoupons: { label: "Redeem coupons", description: "Take payments from wallets at a stall, and refund them." },
   canApproveBookings: {
     label: "Approve bookings",
     description: "Approve or reject room requests made by other people.",
   },
+  canCheckInGuests: { label: "Scan at the main gate", description: "Let attendees in and out, and let in guests from outside." },
   canViewDashboard: { label: "View dashboard", description: "See bookings, sales and footfall for the whole fest." },
   canManageUsers: { label: "Manage users and roles", description: "Use this page." },
 };

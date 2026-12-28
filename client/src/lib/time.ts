@@ -1,4 +1,4 @@
-import { istTime } from "@fest/shared";
+import { type EntryTimes, istTime } from "@fest/shared";
 
 // Everything on screen is Indian time, even if the device is set to another time zone.
 const timeZone = "Asia/Kolkata";
@@ -50,4 +50,12 @@ export function formatRange(startsAt: string, endsAt: string) {
   const sameDay = dayOf(new Date(startsAt)) === dayOf(new Date(endsAt));
   const end = sameDay ? formatTime(endsAt) : `${formatDay(endsAt)}, ${formatTime(endsAt)}`;
   return `${formatDay(startsAt)}, ${formatTime(startsAt)} – ${end}`;
+}
+
+// When an attendee may enter by the main gate.
+export function formatEntryTimes({ earliest, latest }: EntryTimes) {
+  if (earliest && latest) return formatRange(earliest, latest);
+  if (earliest) return `from ${formatDay(earliest)}, ${formatTime(earliest)}`;
+  if (latest) return `until ${formatDay(latest)}, ${formatTime(latest)}`;
+  return "any time";
 }

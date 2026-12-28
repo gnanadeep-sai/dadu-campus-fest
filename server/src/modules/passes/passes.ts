@@ -1,5 +1,5 @@
 import { formatRupees, type NewPass, type Pass } from "@fest/shared";
-import { and, eq, isNotNull, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { bookings, events, passes, users, venues, wallets, walletTransactions } from "../../db/schema";
 import { randomCode } from "../../random-code";
@@ -57,7 +57,7 @@ export function getPass(userId: string, { eventId, pricePaise, people }: NewPass
 
     if (!event.passesOpen) return refuse(409, "The club has stopped passes for this event. Nothing was paid");
     if (event.passLimit !== null) {
-      const given = await tx.$count(passes, and(eq(passes.eventId, eventId), isNotNull(passes.userId)));
+      const given = await tx.$count(passes, eq(passes.eventId, eventId));
       if (given >= event.passLimit) return refuse(409, "All passes for this event are gone. Nothing was paid");
     }
 
@@ -78,19 +78,4 @@ export function getPass(userId: string, { eventId, pricePaise, people }: NewPass
     const [other] = await tx.select({ id: passes.id }).from(passes).where(mine);
     return other ? { ok: true, id: other.id } : refuse(409, "The club just took this pass away. Please try again");
   });
-}
-
-// A guest's pass is made the first time they look at an invitation they have accepted. The insert
-// itself checks the answer, so someone who has just declined never gets one.
-export async function guestPass(guestId: string): Promise<{ code: string; checkedInAt: string | null } | null> {
-  const find = async () => (await db.select().from(passes).where(eq(passes.guestId, guestId)))[0];
-  let pass = await find();
-  if (!pass) {
-    await db.execute(sql`
-      insert into passes (event_id, guest_id, code)
-      select event_id, id, ${randomCode()} from guests where id = ${guestId} and status = 'accepted'
-      on conflict do nothing`);
-    pass = await find();
-  }
-  return pass ? { code: pass.code, checkedInAt: pass.checkedInAt?.toISOString() ?? null } : null;
 }
