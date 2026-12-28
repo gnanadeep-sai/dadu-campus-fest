@@ -375,5 +375,13 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **Tested by the AI:** 266 tests; opening, buying from the popup and writing a description in the browser.
 - **Developer review:** pending.
 
+### Stall codes for payments (2026-12-29)
+- **Prompts:** 254 to 256
+- **Developer decided:** paying works like UPI: every stall has one permanent QR and a 4-digit code, and the buyer scans or types it and pays. This replaced the buyer's one-time QR.
+- **AI produced:** migrations `0023` and `0024`, the payment rules, the pay popup, the stall's code and poster, and tests.
+- **AI choices to review:** the buyer types the price; paying needs holding the button; the stall's list updates every 2 seconds and shows a short payment number to compare; a code stops working when the person's role may no longer take payments.
+- **Tested by the AI:** 268 tests, including one wallet paying from six phones at once; paying by typing and with a simulated camera, and printing the poster, in a browser.
+- **Developer review:** pending.
+
 ## Chat links
 To be added by the developer.

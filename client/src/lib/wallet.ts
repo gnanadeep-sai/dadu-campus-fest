@@ -1,9 +1,9 @@
 import {
   type BuyCoupon,
-  type Charge,
-  payCodeSchema,
-  saleSchema,
+  type PayStall,
+  paymentSchema,
   salesSchema,
+  stallSchema,
   walletSchema,
 } from "@fest/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -14,30 +14,33 @@ const WALLET = ["wallet"];
 const TWO_SECONDS = 2000;
 const HALF_A_MINUTE = 30_000;
 
-// "often" is for while a QR is on screen, so the buyer sees at once that it was paid.
-export function useWallet(often = false) {
+export function useWallet() {
   return useQuery({
     queryKey: [...WALLET, "mine"],
     queryFn: () => apiGet("/wallet", walletSchema),
-    refetchInterval: often ? TWO_SECONDS : HALF_A_MINUTE,
+    refetchInterval: HALF_A_MINUTE,
   });
 }
 
-// Each code is used once, so it is never kept after the popup closes.
-export function usePayCode() {
+// Not a query, because it is asked once per scan and nothing has to be kept.
+export function useFindStall() {
+  return useMutation({ mutationFn: (code: string) => apiGet(`/wallet/stalls/${code}`, stallSchema) });
+}
+
+export function useOwnStall() {
   return useQuery({
-    queryKey: ["pay-code"],
-    queryFn: () => apiPost("/wallet/code", {}, payCodeSchema),
-    staleTime: Number.POSITIVE_INFINITY,
-    gcTime: 0,
+    queryKey: [...WALLET, "stall"],
+    queryFn: () => apiGet("/wallet/stall", stallSchema),
+    staleTime: Number.POSITIVE_INFINITY, // it never changes
   });
 }
 
+// Often, because the stall waits for the payment to appear before handing over the food.
 export function useSales() {
   return useQuery({
     queryKey: [...WALLET, "sales"],
     queryFn: () => apiGet("/wallet/sales", salesSchema),
-    refetchInterval: HALF_A_MINUTE,
+    refetchInterval: TWO_SECONDS,
   });
 }
 
@@ -53,9 +56,9 @@ export function useBuyCoupon() {
   });
 }
 
-export function useCharge() {
+export function usePayStall() {
   return useMutation({
-    mutationFn: (payment: Charge) => apiPost("/wallet/charge", payment, saleSchema),
+    mutationFn: (payment: PayStall) => apiPost("/wallet/pay", payment, paymentSchema),
     onSettled: useRefreshWallet(),
   });
 }

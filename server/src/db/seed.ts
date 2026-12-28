@@ -3,6 +3,7 @@ import { db, pool } from "./index";
 import { bookings, events, festSettings, flexibleChoices, flexibleRequests, guests, roles, users, venues, wallets, walletTransactions } from "./schema";
 import { sampleBookings, sampleRequests } from "./seed-bookings";
 import { getPass } from "../modules/passes/passes";
+import { ownStall } from "../modules/wallet/stalls";
 import { buyCoupon } from "../modules/wallet/wallet";
 import { offerOf, popular, sampleEvents } from "./seed-events";
 import { sampleWallets } from "./seed-wallets";
@@ -155,6 +156,10 @@ if (requests.length > 0 && settings.flexibleBookings) {
   });
   addedEvents += requests.length;
 }
+
+// Every sample stall gets its code now, so it can be paid before anyone has opened its page.
+const stallOwners = await db.select({ id: users.id }).from(users).where(inArray(users.email, vendors.map(emailOf)));
+for (const { id } of stallOwners) await ownStall(id);
 
 // Pretend payments, only when none of our people has a wallet yet.
 const buyers = await db.select({ id: users.id }).from(users).where(inArray(users.email, people.map(emailOf))).orderBy(users.email);

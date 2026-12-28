@@ -1,10 +1,9 @@
 import { z } from "zod";
-import { codeSchema, PAY_QR_PREFIX } from "./codes";
+import { stallCodeSchema } from "./codes";
 
 // All money is a whole number of paise: 100 paise = ₹1. The money is pretend.
 export const MAX_COUPON_PAISE = 5_000_00;
 export const MAX_BALANCE_PAISE = 10_000_00;
-export const PAY_CODE_SECONDS = 120;
 
 export const formatRupees = (paise: number) =>
   new Intl.NumberFormat("en-IN", {
@@ -23,20 +22,31 @@ export const buyCouponSchema = z.object({
 });
 export type BuyCoupon = z.infer<typeof buyCouponSchema>;
 
-export const chargeSchema = z.object({
-  code: codeSchema(PAY_QR_PREFIX, "This is not a payment code"),
+// Every stall has one permanent code of 4 digits. It is no secret: it only says whom to pay.
+export const stallSchema = z.object({ code: z.string(), name: z.string() });
+export type Stall = z.infer<typeof stallSchema>;
+
+export const payStallSchema = z.object({
+  code: stallCodeSchema,
   amountPaise: amountPaise.max(MAX_BALANCE_PAISE, `A payment can be at most ${formatRupees(MAX_BALANCE_PAISE)}`),
   note: z.string().trim().max(80, "Keep the description under 80 characters"),
   requestKey: z.uuid(),
 });
-export type Charge = z.input<typeof chargeSchema>;
+export type PayStall = z.input<typeof payStallSchema>;
 
-export const payCodeSchema = z.object({
-  id: z.string(), // the payment made with this code carries the same id
-  code: z.string(),
-  expiresAt: z.iso.datetime(),
+// What the buyer sees after paying.
+export const paymentSchema = z.object({
+  id: z.uuid(),
+  stall: z.string(),
+  amountPaise: z.number().int(),
+  balanceAfterPaise: z.number().int(),
+  note: z.string().nullable(),
 });
-export type PayCode = z.infer<typeof payCodeSchema>;
+export type Payment = z.infer<typeof paymentSchema>;
+
+// Short enough to compare by eye. The buyer and the stall both see it, so the stall can tell a real
+// payment from an old screenshot.
+export const paymentNumber = (id: string) => `#${id.slice(0, 4).toUpperCase()}`;
 
 const walletLineSchema = z.object({
   id: z.uuid(),
@@ -45,7 +55,6 @@ const walletLineSchema = z.object({
   balanceAfterPaise: z.number().int(),
   seller: z.string().nullable(),
   note: z.string().nullable(),
-  payCodeId: z.string().nullable(), // empty for an event pass, which needs no code
   createdAt: z.iso.datetime(),
 });
 export type WalletLine = z.infer<typeof walletLineSchema>;

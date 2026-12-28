@@ -43,7 +43,6 @@ export function sampleWallets({ buyerIds, sellers, now }: Input) {
         sellerId: item.sellerId,
         note: item.note,
         requestKey: randomUUID(),
-        payCodeHash: `sample-${randomUUID()}`, // not a real hash, so no code can ever match it
         createdAt: new Date(time),
       });
     }

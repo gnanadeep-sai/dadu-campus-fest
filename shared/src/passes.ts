@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { codeSchema, PASS_QR_PREFIX } from "./codes";
+import { passCodeSchema } from "./codes";
 import { guestKindSchema, scheduledEventSchema } from "./events";
 
 // The price and the number of people they saw, so nobody ever gets something else because the club
@@ -20,7 +20,7 @@ export type Pass = z.infer<typeof passSchema>;
 
 export const checkInSchema = z.object({
   eventId: z.uuid(),
-  code: codeSchema(PASS_QR_PREFIX, "This is not an event pass"),
+  code: passCodeSchema,
 });
 export type CheckIn = z.input<typeof checkInSchema>;
 

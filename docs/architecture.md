@@ -67,7 +67,7 @@ Admins may create more roles. PostgreSQL refuses the last two rows for every rol
 | Shared Zod schemas | Runtime validation and types come from one definition |
 | Exclusion constraint for bookings | PostgreSQL rejects overlaps even when approvals arrive together |
 | Server-side sessions, not JWTs | Logout and suspension take effect immediately |
-| Deleting a pay code is what uses it up | Only one simultaneous scan can succeed |
+| The buyer scans the stall, not the other way round | Only the buyer can move their money, and the stall's code needs no protection |
 | Balance and history are both stored | The balance can be checked and lowered in one step; the history explains it |
 
 ## Room booking
@@ -99,8 +99,8 @@ pending ──approve──> approved ──cancel──> cancelled
 
 ```
 buy a coupon ──> balance goes up
-Pay ──> QR with a one-time code ──> stall types the price and scans ──> balance goes down
-                                                                    └─ refund ──> balance goes back up
+Pay ──> scan the stall's QR or type its 4 digits ──> type the price, hold to pay ──> balance goes down
+                                                                                 └─ refund ──> balance goes back up
 ```
 
 The money is pretend. A coupon is any amount from ₹1 to ₹5,000, and a wallet holds at most ₹10,000. All amounts are whole paise.
@@ -109,20 +109,21 @@ The money is pretend. A coupon is any amount from ₹1 to ₹5,000, and a wallet
 |---|---|
 | `wallets` | one balance per person, never below zero (check) |
 | `wallet_transactions` | the history: one line per coupon, payment or refund. A trigger refuses changing or deleting lines |
-| `pay_codes` | the current one-time code of each person, stored as a hash |
+| `stalls` | the permanent 4-digit code of each person who takes payments, made when they first open Payments |
 
 | Attack or accident | What stops it |
 |---|---|
-| Two stalls scan one QR together | Deleting the code uses it up, and PostgreSQL lets only one delete succeed |
-| A screenshot used again later | The code is gone, and `pay_code_hash` is unique in the history for good |
-| A made-up QR | The code is 12 random characters (about 59 bits), lasts 2 minutes and holds no price or name. Only people who may take payments can try one |
-| Paying twice with the same money | The balance is checked and lowered in one update |
+| A guessed or copied stall code | It only says whom to pay. It cannot take money from anyone |
+| A stall charging too much | A stall cannot charge. The buyer types the price and holds the button |
+| A wrong code, or another QR stuck over the stall's | The stall's name is shown before paying, and only people who may take payments have a code |
+| A fake or old "Paid" screenshot | The stall trusts its own list. It updates every 2 seconds and shows the same payment number as the buyer's screen |
+| Paying twice with the same money | The wallet row is locked while its balance is checked and lowered |
 | Double click or lost reply | Each request has its own key; a repeat gets the first answer |
 | Refunding twice | `refund_of` is unique |
 
-- Every change is one transaction, so a failure leaves neither half a payment nor a used code.
-- A stall can refund only its own payments, and nobody can take a payment from themselves.
-- The stall types the price, so a wrong price is possible. The buyer sees the amount at once and the stall can refund it.
+- Every change is one transaction, so a failure leaves no half payment.
+- A stall can refund only its own payments, and nobody can pay themselves.
+- The buyer types the price, so a wrong price is possible. The stall sees the amount before handing anything over, and can refund it.
 - The camera needs https or localhost. The code can also be typed.
 - People with a wallet or payments cannot be deleted, like people with bookings.
 - Clubs use the same Payments page at their events.

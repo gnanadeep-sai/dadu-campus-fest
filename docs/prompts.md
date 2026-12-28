@@ -1500,6 +1500,26 @@ the buttons shdnt shrink that much on click. let the card swipes be in between t
 the right swipe feels weird? there is no proper physics. on the ends make the buttons disabled rather than removing em so ppl dont accidentally click it and close the entire thing
 ```
 
+**253.** 00:16
+```text
+what would conv commit be
+```
+
+**254.** 00:18
+```text
+how secure are payments? can someone bruteforce the codes?
+```
+
+**255.** 00:23
+```text
+instead, for food stalls why dont we go with upi like setup? the vendor has only one qr, student scans it and pays
+```
+
+**256.** 00:26
+```text
+stall has a qr along with a 4 digit code which is permanent for every vendor and user can either scan or enter the code
+```
+
 ## Side chat, 2026-12-25
 
 A side chat split off from the main session.

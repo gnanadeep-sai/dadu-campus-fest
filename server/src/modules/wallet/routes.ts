@@ -1,9 +1,9 @@
-import { buyCouponSchema, chargeSchema } from "@fest/shared";
+import { buyCouponSchema, payStallSchema, stallCodeSchema } from "@fest/shared";
 import { type Request, type Response, Router } from "express";
 import { z } from "zod";
 import { requirePermission, userOf } from "../../middleware/auth";
-import { createPayCode } from "./codes";
-import { buyCoupon, charge, getWallet, listSales, type Outcome, refund } from "./wallet";
+import { findStall, ownStall } from "./stalls";
+import { buyCoupon, getWallet, listSales, type Outcome, payStall, refund } from "./wallet";
 
 // app.ts already checks that the person is logged in before anything here runs.
 export const walletRouter = Router();
@@ -29,14 +29,22 @@ walletRouter.post("/coupons", canPay, async (req, res) => {
   reply(res, await buyCoupon(userOf(req).id, body.data));
 });
 
-walletRouter.post("/code", canPay, async (req, res) => {
-  res.json(await createPayCode(userOf(req).id));
+// Whose code is this? The buyer sees the name before paying.
+walletRouter.get("/stalls/:code", canPay, async (req: Request<{ code: string }>, res) => {
+  const code = stallCodeSchema.safeParse(req.params.code);
+  const stall = code.success ? await findStall(code.data) : undefined;
+  if (stall) res.json({ code: stall.code, name: stall.name });
+  else res.status(404).json({ error: "No stall has this code" });
 });
 
-walletRouter.post("/charge", canSell, async (req, res) => {
-  const body = chargeSchema.safeParse(req.body);
+walletRouter.post("/pay", canPay, async (req, res) => {
+  const body = payStallSchema.safeParse(req.body);
   if (!body.success) return void badRequest(res, body.error);
-  reply(res, await charge(userOf(req).id, body.data));
+  reply(res, await payStall(userOf(req).id, body.data));
+});
+
+walletRouter.get("/stall", canSell, async (req, res) => {
+  res.json(await ownStall(userOf(req).id));
 });
 
 walletRouter.get("/sales", canSell, async (req, res) => {

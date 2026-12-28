@@ -326,7 +326,6 @@ export const walletTransactions = pgTable(
     note: text(), // what was bought
     // Sent by the page with each purchase, so repeating a request does not repeat the purchase.
     requestKey: uuid("request_key"),
-    payCodeHash: text("pay_code_hash").unique(), // a code can pay only once, ever
     eventId: uuid("event_id").references(() => events.id, { onDelete: "restrict" }), // when an event pass was bought or refunded
     refundOf: uuid("refund_of")
       .unique() // a payment can be refunded only once
@@ -344,23 +343,26 @@ export const walletTransactions = pgTable(
     check(
       "wallet_transactions_kind_details",
       sql`case ${t.kind}
-        when 'coupon' then ${t.amountPaise} > 0 and ${t.requestKey} is not null and ${t.sellerId} is null and ${t.payCodeHash} is null and ${t.eventId} is null and ${t.refundOf} is null
-        when 'payment' then ${t.amountPaise} < 0 and ${t.requestKey} is not null and ${t.sellerId} is not null and num_nonnulls(${t.payCodeHash}, ${t.eventId}) = 1 and ${t.refundOf} is null
-        when 'refund' then ${t.amountPaise} > 0 and ${t.requestKey} is null and ${t.sellerId} is not null and ${t.payCodeHash} is null and ${t.refundOf} is not null
+        when 'coupon' then ${t.amountPaise} > 0 and ${t.requestKey} is not null and ${t.sellerId} is null and ${t.eventId} is null and ${t.refundOf} is null
+        when 'payment' then ${t.amountPaise} < 0 and ${t.requestKey} is not null and ${t.sellerId} is not null and ${t.refundOf} is null
+        when 'refund' then ${t.amountPaise} > 0 and ${t.requestKey} is null and ${t.sellerId} is not null and ${t.refundOf} is not null
         else false end`,
     ),
   ],
 );
 
-// The code in the QR a person shows to pay. One per person: a new one replaces the old one, and
-// paying removes it. Only its hash is kept, as with sessions.
-export const payCodes = pgTable("pay_codes", {
-  userId: uuid("user_id")
-    .primaryKey()
-    .references(() => users.id, { onDelete: "cascade" }),
-  codeHash: text("code_hash").notNull().unique(),
-  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-});
+// The permanent code on a stall's counter, as a QR and as 4 digits. Made the first time someone who
+// may take payments opens the Payments page. It is no secret, so it is stored as it is.
+export const stalls = pgTable(
+  "stalls",
+  {
+    userId: uuid("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    code: text().notNull().unique(),
+  },
+  (t) => [check("stalls_code_format", sql`${t.code} ~ '^[1-9][0-9]{3}$'`)],
+);
 
 // People from outside whom a club invites to its event. They need no account: a private link is
 // enough to answer.

@@ -5,7 +5,7 @@ const isPressKey = (event: KeyboardEvent) => event.key === "Enter" || event.key 
 
 // Works only when held down for a second, by mouse, finger or keyboard. A colour fills the button
 // meanwhile, and letting go early does nothing.
-export function HoldButton({ label, danger, onHeld }: { label: string; danger?: boolean; onHeld: () => void }) {
+export function HoldButton({ label, danger, disabled, onHeld }: { label: string; danger?: boolean; disabled?: boolean; onHeld: () => void }) {
   const [holding, setHolding] = useState(false);
   const timer = useRef<number>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -13,7 +13,10 @@ export function HoldButton({ label, danger, onHeld }: { label: string; danger?: 
   function start() {
     clearTimeout(timer.current);
     setHolding(true);
-    timer.current = window.setTimeout(onHeld, HOLD_MS);
+    timer.current = window.setTimeout(() => {
+      setHolding(false); // the page may disable the button now, and then letting go is not reported
+      onHeld();
+    }, HOLD_MS);
   }
   function stop() {
     clearTimeout(timer.current);
@@ -23,6 +26,7 @@ export function HoldButton({ label, danger, onHeld }: { label: string; danger?: 
   return (
     <button
       type="button"
+      disabled={disabled}
       onPointerDown={(event) => event.button === 0 && start()}
       onPointerUp={stop}
       onPointerLeave={stop}
@@ -41,7 +45,7 @@ export function HoldButton({ label, danger, onHeld }: { label: string; danger?: 
       onBlur={stop}
       // Screen readers can only click, not hold. Their clicks have no mouse press, so detail is 0.
       onClick={(event) => event.detail === 0 && onHeld()}
-      className={`relative touch-none overflow-hidden rounded-md px-4 py-2 font-semibold text-white select-none ${danger ? "bg-danger" : "bg-brand"}`}
+      className={`relative touch-none overflow-hidden rounded-md px-4 py-2 font-semibold text-white select-none disabled:opacity-50 ${danger ? "bg-danger" : "bg-brand"}`}
     >
       <span
         aria-hidden="true"

@@ -162,6 +162,20 @@
       "when": 1798479072847,
       "tag": "0022_people_per_pass",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798484317389,
+      "tag": "0023_remove_pay_codes",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798484320941,
+      "tag": "0024_stalls",
+      "breakpoints": true
     }
   ]
 }

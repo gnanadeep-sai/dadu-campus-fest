@@ -1,12 +1,12 @@
-import { type BuyCoupon, type chargeSchema, formatRupees, MAX_BALANCE_PAISE, type Sale, type Sales, type Wallet } from "@fest/shared";
-import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, type SQL, sql } from "drizzle-orm";
+import { type BuyCoupon, formatRupees, MAX_BALANCE_PAISE, type Payment, type payStallSchema, type Sales, type Wallet } from "@fest/shared";
+import { and, asc, count, desc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { z } from "zod";
 import { db, type Transaction } from "../../db";
 import { dbErrorCode, UNIQUE_VIOLATION } from "../../db/errors";
 import { personName } from "../../db/person-name";
-import { type events, passes, payCodes, users, wallets, walletTransactions } from "../../db/schema";
-import { sha256 } from "../../sha256";
+import { type events, passes, users, wallets, walletTransactions } from "../../db/schema";
+import { findStall } from "./stalls";
 
 const LINES_SHOWN = 100;
 
@@ -55,7 +55,6 @@ export async function getWallet(userId: string): Promise<Wallet> {
           balanceAfterPaise: line.balanceAfterPaise,
           seller,
           note: line.note,
-          payCodeId: line.payCodeHash,
           createdAt: line.createdAt.toISOString(),
         })),
       };
@@ -93,67 +92,44 @@ export function buyCoupon(userId: string, { amountPaise, requestKey }: BuyCoupon
   });
 }
 
-async function readSale(tx: Transaction, id: string): Promise<Sale> {
-  const [row] = await tx
-    .select({ line: walletTransactions, buyer: personName() })
-    .from(walletTransactions)
-    .innerJoin(users, eq(users.id, walletTransactions.userId))
-    .where(eq(walletTransactions.id, id));
-  if (!row) throw new Error("The payment was not saved");
-  return {
-    id,
-    buyer: row.buyer,
-    amountPaise: -row.line.amountPaise,
-    note: row.line.note,
-    refunded: false,
-    createdAt: row.line.createdAt.toISOString(),
-  };
-}
-
-// Takes a payment with the code from someone's QR. All of it happens or none of it does.
-export function charge(sellerId: string, { code, amountPaise, note, requestKey }: z.output<typeof chargeSchema>): Promise<Outcome<Sale>> {
-  const payCodeHash = sha256(code);
+// Pays a stall. All of it happens or none of it does. Only the buyer's own request can do this, so
+// a stall can never take money by itself.
+export function payStall(userId: string, { code, amountPaise, note, requestKey }: z.output<typeof payStallSchema>): Promise<Outcome<Payment>> {
   return attempt(async (tx) => {
-    // Deleting the code is what uses it up. When two scans arrive together, PostgreSQL makes the
-    // second wait, and then it finds nothing left to delete.
-    const [used] = await tx.delete(payCodes).where(eq(payCodes.codeHash, payCodeHash)).returning();
-    if (!used) {
-      const [paid] = await tx.select().from(walletTransactions).where(eq(walletTransactions.payCodeHash, payCodeHash));
-      // The same request again, because the first reply got lost: answer as the first time.
-      if (paid && paid.sellerId === sellerId && paid.requestKey === requestKey && paid.amountPaise === -amountPaise) {
-        return readSale(tx, paid.id);
-      }
-      throw paid
-        ? new Refused(409, "This code was already used. Ask for a new one")
-        : new Refused(404, "This code is not valid. Ask for a new one");
+    const stall = await findStall(code, tx);
+    if (!stall) throw new Refused(404, "No stall has this code");
+    if (stall.userId === userId) throw new Refused(409, "You cannot pay yourself");
+
+    // Locks this wallet: a second payment from the same person waits here until we finish, so two
+    // payments can never spend the same money.
+    const [wallet] = await tx.select().from(wallets).where(eq(wallets.userId, userId)).for("update");
+    const result = (line: typeof walletTransactions.$inferSelect): Payment => ({
+      id: line.id,
+      stall: stall.name,
+      amountPaise: -line.amountPaise,
+      balanceAfterPaise: line.balanceAfterPaise,
+      note: line.note,
+    });
+
+    // The same request again, because the first reply got lost: answer as the first time.
+    const [done] = await tx
+      .select()
+      .from(walletTransactions)
+      .where(and(eq(walletTransactions.userId, userId), eq(walletTransactions.requestKey, requestKey)));
+    if (done) {
+      if (done.kind === "payment" && done.sellerId === stall.userId && done.amountPaise === -amountPaise) return result(done);
+      throw new Refused(409, "This payment was already made with other details");
     }
-    if (used.expiresAt <= new Date()) throw new Refused(409, "This code has expired. Ask for a new one");
-    if (used.userId === sellerId) throw new Refused(409, "You cannot take a payment from yourself");
 
-    // Checks and lowers the balance in one step, so two payments can never spend the same money.
-    const [wallet] = await tx
-      .update(wallets)
-      .set({ balancePaise: sql`${wallets.balancePaise} - ${amountPaise}` })
-      .where(and(eq(wallets.userId, used.userId), gte(wallets.balancePaise, amountPaise)))
-      .returning();
-    // Undoing brings the code back too, so they can buy a coupon and use the same code.
-    if (!wallet) throw new Refused(409, "Not enough money in their wallet. Nothing was charged");
-
+    if (!wallet || wallet.balancePaise < amountPaise) throw new Refused(409, "Not enough money in your wallet. Nothing was paid");
+    const balanceAfterPaise = wallet.balancePaise - amountPaise;
+    await tx.update(wallets).set({ balancePaise: balanceAfterPaise }).where(eq(wallets.userId, userId));
     const [saved] = await tx
       .insert(walletTransactions)
-      .values({
-        userId: used.userId,
-        kind: "payment",
-        amountPaise: -amountPaise,
-        balanceAfterPaise: wallet.balancePaise,
-        sellerId,
-        note: note || null,
-        requestKey,
-        payCodeHash,
-      })
-      .returning({ id: walletTransactions.id });
+      .values({ userId, kind: "payment", amountPaise: -amountPaise, balanceAfterPaise, sellerId: stall.userId, note: note || null, requestKey })
+      .returning();
     if (!saved) throw new Error("The payment was not saved");
-    return readSale(tx, saved.id);
+    return result(saved);
   });
 }
 
@@ -221,7 +197,7 @@ export async function refund(sellerId: string, paymentId: string): Promise<Outco
             eq(walletTransactions.id, paymentId),
             eq(walletTransactions.sellerId, sellerId),
             eq(walletTransactions.kind, "payment"),
-            isNotNull(walletTransactions.payCodeHash),
+            isNull(walletTransactions.eventId),
           ),
         );
       if (!payment) throw new Refused(404, "This payment does not exist");

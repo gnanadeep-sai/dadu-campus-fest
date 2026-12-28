@@ -20,7 +20,7 @@ let hallId: string;
 let roomId: string;
 
 async function empty() {
-  await db.execute(sql`truncate wallet_transactions, wallets, pay_codes, passes`);
+  await db.execute(sql`truncate wallet_transactions, wallets, passes`);
   await clearEvents();
 }
 
@@ -101,7 +101,7 @@ describe("the dashboard", () => {
     const line = { userId: studentId, balanceAfterPaise: 0 };
     const pay = (sellerId: string, amount: number, createdAt = new Date()) =>
       db.insert(walletTransactions)
-        .values({ ...line, kind: "payment", sellerId, amountPaise: -amount, requestKey: crypto.randomUUID(), payCodeHash: crypto.randomUUID(), createdAt })
+        .values({ ...line, kind: "payment", sellerId, amountPaise: -amount, requestKey: crypto.randomUUID(), createdAt })
         .returning({ id: walletTransactions.id });
     await db.insert(walletTransactions).values({ ...line, kind: "coupon", amountPaise: 50000, requestKey: crypto.randomUUID() });
     await pay(juice, 3000);
@@ -123,7 +123,7 @@ describe("the dashboard", () => {
     for (const [amountPaise, moment] of [[-100, midnight - 1000], [-20, midnight]] as const) {
       await db.insert(walletTransactions).values({
         userId: studentId, kind: "payment", sellerId, amountPaise, balanceAfterPaise: 0,
-        requestKey: crypto.randomUUID(), payCodeHash: crypto.randomUUID(), createdAt: new Date(moment),
+        requestKey: crypto.randomUUID(), createdAt: new Date(moment),
       });
     }
     expect((await load()).sales).toMatchObject({ todayPaise: 20, totalPaise: 120 });

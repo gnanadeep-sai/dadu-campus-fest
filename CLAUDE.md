@@ -63,7 +63,7 @@ Learning matters as much as shipping. Keep replies calm and short, with one main
 - [x] Demo login: one shared made-up account per role, switched on by `DEMO_LOGIN=on`
 - [x] Booking: request, approve or reject with a reason, cancel, no-overlap rule in PostgreSQL, one scrollable timeline of all venues, booking hours set by an admin (`fest_settings`), rooms blocked by an admin (status `blocked`)
 - [x] Flexible booking: clubs give durations, cutoffs and preferences, and a coordinator reviews, sets things by hand, orders priorities and allots everyone together (`docs/flexible-booking.md`). Built before the wallet at the developer's request
-- [x] Wallet: buy coupons of any amount into one balance (their decision, 2026-12-27), pay with a one-time QR, stalls take payments and refund them. Rules in `docs/architecture.md`. Still to try with a real camera
+- [x] Wallet: buy coupons of any amount into one balance (their decision, 2026-12-27), pay a stall by scanning its permanent QR or typing its 4-digit code (their decision, 2026-12-29), stalls see payments live and refund them. Rules in `docs/architecture.md`. Still to try with a real camera
 - [x] Booking settings (their decision, 2026-12-28): an admin chooses flexible or normal requests for the whole fest, and can only switch once every waiting request is decided. An admin can also stop and start new requests
 - [x] Venues: an admin adds and edits them, one by one or by CSV (`name,capacity`). No deleting yet
 - [ ] Rest of the booking additions: clubs can edit a waiting request; the flexible form warns about small or taken rooms; requests whose time has passed stop saying "Waiting"; clubs are told about decisions; better logs (ask what they should cover)

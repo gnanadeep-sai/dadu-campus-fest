@@ -1,24 +1,24 @@
-import { MAX_BALANCE_PAISE, PAY_CODE_SECONDS } from "@fest/shared";
+import { MAX_BALANCE_PAISE } from "@fest/shared";
 import { eq, sql } from "drizzle-orm";
 import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { app } from "../src/app";
 import { db, pool } from "../src/db";
-import { payCodes, users, wallets, walletTransactions } from "../src/db/schema";
+import { users, wallets, walletTransactions } from "../src/db/schema";
 import { removePeople } from "../src/modules/roles/members";
-import { loginAs } from "./helpers";
+import { loginAs, roleNamed } from "./helpers";
 
 const key = () => crypto.randomUUID();
 const get = (cookie: string, path = "") => request(app).get(`/api/wallet${path}`).set("Cookie", cookie);
 const post = (cookie: string, path: string, body: object = {}) =>
   request(app).post(`/api/wallet${path}`).set("Cookie", cookie).send(body);
 const buy = (cookie: string, amountPaise: number, requestKey = key()) => post(cookie, "/coupons", { amountPaise, requestKey });
-const newCode = async (cookie: string): Promise<string> => (await post(cookie, "/code").expect(200)).body.code;
-const charge = (cookie: string, code: string, amountPaise: number, requestKey = key()) =>
-  post(cookie, "/charge", { code, amountPaise, note: "Dosa", requestKey });
+const codeOf = async (cookie: string): Promise<string> => (await get(cookie, "/stall").expect(200)).body.code;
+const pay = (cookie: string, code: string, amountPaise: number, requestKey = key()) =>
+  post(cookie, "/pay", { code, amountPaise, note: "Dosa", requestKey });
 const balance = async (cookie: string): Promise<number> => (await get(cookie).expect(200)).body.balancePaise;
 // Only TRUNCATE can empty the history: the trigger refuses DELETE.
-const empty = () => db.execute(sql`truncate wallet_transactions, wallets, pay_codes, passes`);
+const empty = () => db.execute(sql`truncate wallet_transactions, wallets, passes`);
 
 let student: string;
 let vendor: string;
@@ -47,14 +47,15 @@ async function expectHistoryToAddUp() {
 describe("who may do what", () => {
   it("needs a login", async () => {
     await request(app).get("/api/wallet").expect(401);
-    await request(app).post("/api/wallet/charge").expect(401);
+    await request(app).post("/api/wallet/pay").expect(401);
   });
 
   it("keeps buyers and sellers apart", async () => {
     await get(vendor).expect(403);
     await buy(vendor, 20000).expect(403);
-    await post(vendor, "/code").expect(403);
-    await charge(student, await newCode(student), 100).expect(403);
+    await pay(vendor, "1234", 100).expect(403);
+    await get(vendor, "/stalls/1234").expect(403);
+    await get(student, "/stall").expect(403);
     await get(student, "/sales").expect(403);
     await post(student, `/sales/${key()}/refund`).expect(403);
   });
@@ -96,91 +97,106 @@ describe("buying coupons", () => {
   });
 });
 
-describe("paying with a code", () => {
+describe("a stall's code", () => {
+  it("has 4 digits and never changes", async () => {
+    const stall = (await get(vendor, "/stall").expect(200)).body;
+    expect(stall).toEqual({ code: expect.stringMatching(/^[1-9]\d{3}$/), name: "vendor@example.com" });
+    expect((await get(vendor, "/stall")).body).toEqual(stall);
+  });
+
+  it("is one per stall, even when the page opens many times together", async () => {
+    const codes = await Promise.all(Array.from({ length: 8 }, () => codeOf(vendor)));
+    expect(new Set(codes).size).toBe(1);
+    const others = await Promise.all(Array.from({ length: 10 }, async () => codeOf(await loginAs("vendor"))));
+    expect(new Set([...others, codes[0]]).size).toBe(11);
+  });
+
+  it("tells the buyer whose it is", async () => {
+    const code = await codeOf(vendor);
+    expect((await get(student, `/stalls/${code}`).expect(200)).body).toEqual({ code, name: "vendor@example.com" });
+    expect((await get(student, `/stalls/FESTPAY:${code}`).expect(200)).body.code).toBe(code);
+    await get(student, `/stalls/${code === "1000" ? "1001" : "1000"}`).expect(404);
+    for (const wrong of ["123", "12345", "abcd", "0123"]) await get(student, `/stalls/${wrong}`).expect(404);
+  });
+
+  it("stops working when the person may no longer take payments", async () => {
+    await buy(student, 20000).expect(200);
+    const code = await codeOf(vendor);
+    await db.update(users).set({ roleId: (await roleNamed("attendee")).id }).where(eq(users.email, "vendor@example.com"));
+    await get(student, `/stalls/${code}`).expect(404);
+    await pay(student, code, 1000).expect(404);
+    expect(await balance(student)).toBe(20000);
+  });
+});
+
+describe("paying a stall", () => {
+  let code: string;
   beforeEach(async () => {
     await buy(student, 20000).expect(200);
+    code = await codeOf(vendor);
   });
 
   it("moves the money and tells both sides", async () => {
-    const made = (await post(student, "/code").expect(200)).body;
-    const sale = (await charge(vendor, made.code, 8000).expect(200)).body;
-    expect(sale).toMatchObject({ buyer: "student@example.com", amountPaise: 8000, note: "Dosa", refunded: false });
+    const paid = (await pay(student, code, 8000).expect(200)).body;
+    expect(paid).toMatchObject({ stall: "vendor@example.com", amountPaise: 8000, balanceAfterPaise: 12000, note: "Dosa" });
     const wallet = (await get(student)).body;
     expect(wallet.balancePaise).toBe(12000);
-    expect(wallet.lines[0]).toMatchObject({ kind: "payment", amountPaise: -8000, seller: "vendor@example.com", payCodeId: made.id });
-    expect((await get(vendor, "/sales")).body).toMatchObject({ takenPaise: 8000, count: 1, sales: [{ id: sale.id }] });
+    expect(wallet.lines[0]).toMatchObject({ id: paid.id, kind: "payment", amountPaise: -8000, seller: "vendor@example.com" });
+    expect((await get(vendor, "/sales")).body).toMatchObject({
+      takenPaise: 8000,
+      count: 1,
+      sales: [{ id: paid.id, buyer: "student@example.com", amountPaise: 8000, note: "Dosa", refunded: false }],
+    });
   });
 
-  it("accepts the QR text and a typed code", async () => {
-    await charge(vendor, `FESTPAY:${await newCode(student)}`, 100).expect(200);
-    const code = await newCode(student);
-    await charge(vendor, ` ${code.slice(0, 4).toLowerCase()}-${code.slice(4, 8)} ${code.slice(8)}`, 100).expect(200);
+  it("accepts the text of the QR too", async () => {
+    await pay(student, `FESTPAY:${code}`, 100).expect(200);
   });
 
-  it("uses a code only once when ten stalls scan it together", async () => {
-    const code = await newCode(student);
-    const stalls = await Promise.all(Array.from({ length: 10 }, () => loginAs("vendor")));
-    const replies = await Promise.all(stalls.map((stall) => charge(stall, code, 1000)));
-    expect(replies.map(({ status }) => status).sort()).toEqual([200, ...Array(9).fill(409)]);
-    expect(await balance(student)).toBe(19000);
+  it("lets many people pay one stall at the same moment", async () => {
+    const buyers = await Promise.all(Array.from({ length: 10 }, () => loginAs("student")));
+    await Promise.all(buyers.map((buyer) => buy(buyer, 5000).expect(200)));
+    const replies = await Promise.all(buyers.map((buyer) => pay(buyer, code, 1000)));
+    expect(replies.map(({ status }) => status)).toEqual(Array(10).fill(200));
+    expect((await get(vendor, "/sales")).body).toMatchObject({ takenPaise: 10000, count: 10 });
     await expectHistoryToAddUp();
   });
 
-  it("refuses a used code later, from a screenshot for example", async () => {
-    const code = await newCode(student);
-    await charge(vendor, code, 1000).expect(200);
-    expect((await charge(vendor, code, 1000).expect(409)).body.error).toContain("already used");
-    await newCode(student); // a newer code does not bring the old one back
-    await charge(vendor, code, 1000).expect(409);
-    expect(await balance(student)).toBe(19000);
+  it("never spends the same money twice, when paying from many phones together", async () => {
+    const replies = await Promise.all(Array.from({ length: 6 }, () => pay(student, code, 8000)));
+    expect(replies.map(({ status }) => status).sort()).toEqual([200, 200, 409, 409, 409, 409]);
+    expect(await balance(student)).toBe(4000);
+    await expectHistoryToAddUp();
   });
 
-  it("answers a repeated request without charging again", async () => {
-    const code = await newCode(student);
+  it("pays a repeated request only once, even when all arrive together", async () => {
     const same = key();
-    const first = await charge(vendor, code, 1000, same).expect(200);
-    expect((await charge(vendor, code, 1000, same).expect(200)).body).toEqual(first.body);
-    await charge(vendor, code, 2000, same).expect(409);
-    await charge(await loginAs("vendor"), code, 1000, same).expect(409);
+    const replies = await Promise.all(Array.from({ length: 6 }, () => pay(student, code, 1000, same)));
+    expect(replies.map(({ status }) => status)).toEqual(Array(6).fill(200));
+    expect(new Set(replies.map(({ body }) => body.id)).size).toBe(1);
+    expect(await balance(student)).toBe(19000);
+    await pay(student, code, 2000, same).expect(409);
+    await pay(student, await codeOf(await loginAs("vendor")), 1000, same).expect(409);
     expect(await balance(student)).toBe(19000);
   });
 
-  it("refuses made-up, replaced and expired codes", async () => {
-    await charge(vendor, "ABCDEFGHJKMN", 1000).expect(404);
-    await charge(vendor, "not a code", 1000).expect(400);
-    const old = await newCode(student);
-    const current = await newCode(student);
-    await charge(vendor, old, 1000).expect(404);
-    await db.update(payCodes).set({ expiresAt: new Date(Date.now() - 1) });
-    expect((await charge(vendor, current, 1000).expect(409)).body.error).toContain("expired");
+  it("pays nothing when there is not enough", async () => {
+    await pay(student, code, 20001).expect(409);
+    await pay(await loginAs("student"), code, 100).expect(409); // has no wallet yet
     expect(await balance(student)).toBe(20000);
-  });
-
-  it("gives codes a short life and stores only their hash", async () => {
-    const { code, expiresAt } = (await post(student, "/code").expect(200)).body;
-    expect(Date.parse(expiresAt) - Date.now()).toBeLessThanOrEqual(PAY_CODE_SECONDS * 1000);
-    const [stored] = await db.select().from(payCodes);
-    expect(JSON.stringify(stored)).not.toContain(code);
-  });
-
-  it("charges nothing when there is not enough, and the code still works afterwards", async () => {
-    const code = await newCode(student);
-    await charge(vendor, code, 20001).expect(409);
-    expect(await balance(student)).toBe(20000);
-    await charge(vendor, code, 20000).expect(200);
+    await pay(student, code, 20000).expect(200);
     expect(await balance(student)).toBe(0);
   });
 
-  it("does not let anyone take money from themselves", async () => {
+  it("does not let anyone pay themselves", async () => {
     const club = await loginAs("club"); // may both pay and sell
     await buy(club, 5000).expect(200);
-    await charge(club, await newCode(club), 1000).expect(409);
+    await pay(club, await codeOf(club), 1000).expect(409);
     expect(await balance(club)).toBe(5000);
   });
 
   it("refuses impossible prices", async () => {
-    const code = await newCode(student);
-    for (const amount of [0, -1000, 50, 10.5]) await charge(vendor, code, amount).expect(400);
+    for (const amount of [0, -1000, 50, 10.5]) await pay(student, code, amount).expect(400);
     expect(await balance(student)).toBe(20000);
   });
 });
@@ -189,7 +205,7 @@ describe("refunds", () => {
   let saleId: string;
   beforeEach(async () => {
     await buy(student, 20000).expect(200);
-    saleId = (await charge(vendor, await newCode(student), 8000).expect(200)).body.id;
+    saleId = (await pay(student, await codeOf(vendor), 8000).expect(200)).body.id;
   });
 
   it("gives the money back once, even when asked many times together", async () => {
@@ -226,7 +242,7 @@ describe("rules inside PostgreSQL", () => {
   });
 
   it("keeps people who have a wallet or took payments", async () => {
-    await charge(vendor, await newCode(student), 1000).expect(200);
+    await pay(student, await codeOf(vendor), 1000).expect(200);
     const attendee = await loginAs("attendee", "attendee@example.com");
     await buy(attendee, 1000).expect(200);
     const people = await db.select().from(users);

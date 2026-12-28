@@ -1,72 +1,23 @@
-import { formatRupees, MAX_BALANCE_PAISE, type Sale } from "@fest/shared";
-import { type FormEvent, useState } from "react";
+import { formatRupees, paymentNumber, type Sale } from "@fest/shared";
 import { Badge } from "../bookings/Badge";
 import { useConfirm } from "../../components/ConfirmDialog";
-import { fittedPage, mainButton, pageTitle, panel, panelScroll, toolbarButton, toolbarSearch } from "../../components/styles";
-import { readRupees } from "../../lib/money";
+import { fittedPage, mainButton, pageTitle, panel, panelScroll, toolbarButton } from "../../components/styles";
 import { formatDay, formatTime } from "../../lib/time";
 import { useRefund, useSales } from "../../lib/wallet";
-import { ChargeDialog } from "./ChargeDialog";
+import { StallCode } from "./StallCode";
 
-// For stalls and clubs: type the price, scan the buyer's QR, and see what came in.
+// How recent a payment must be to light up when it appears.
+const NEW_MS = 15_000;
+
+// For stalls and clubs: the code that buyers scan, and what came in.
 export function PaymentsPage() {
-  const [amount, setAmount] = useState("");
-  const [note, setNote] = useState("");
-  const [charging, setCharging] = useState<{ amountPaise: number; note: string } | null>(null);
-  const paise = readRupees(amount);
-  const valid = paise !== undefined && paise >= 100 && paise <= MAX_BALANCE_PAISE;
-
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    if (valid) setCharging({ amountPaise: paise, note });
-  }
-
   return (
     <section data-own-scroll className={fittedPage}>
       <div className={pageTitle}>
         <h1 className="text-xl font-bold">Payments</h1>
       </div>
-      <form onSubmit={submit} className={`${panel} mb-4 shrink-0 p-4`}>
-        <div className="flex flex-wrap items-end gap-3 text-sm">
-          <label className="w-28 font-medium">
-            Price (₹)
-            <input
-              inputMode="decimal"
-              value={amount}
-              onChange={(event) => setAmount(event.target.value)}
-              placeholder="80"
-              className={`${toolbarSearch} mt-1 font-normal`}
-            />
-          </label>
-          <label className="min-w-40 flex-1 font-medium">
-            What for (optional)
-            <input
-              value={note}
-              maxLength={80}
-              onChange={(event) => setNote(event.target.value)}
-              placeholder="Masala dosa"
-              className={`${toolbarSearch} mt-1 font-normal`}
-            />
-          </label>
-          <button type="submit" disabled={!valid} className={`${mainButton} h-10 max-sm:w-full`}>
-            Scan QR
-          </button>
-        </div>
-        {amount !== "" && !valid && (
-          <p className="mt-2 text-sm text-danger-ink">Enter a price from ₹1 to {formatRupees(MAX_BALANCE_PAISE)}.</p>
-        )}
-      </form>
+      <StallCode />
       <SalesList />
-      {charging && (
-        <ChargeDialog
-          {...charging}
-          onPaid={() => {
-            setAmount("");
-            setNote("");
-          }}
-          onClose={() => setCharging(null)}
-        />
-      )}
     </section>
   );
 }
@@ -117,14 +68,17 @@ function SalesList() {
             </button>
           </div>
         )}
-        {sales.data?.sales.length === 0 && <p className="p-4 text-ink-soft">No payments yet.</p>}
+        {sales.data?.sales.length === 0 && <p className="p-4 text-ink-soft">No payments yet. They appear here within a few seconds.</p>}
         <ul className="divide-y divide-line">
           {sales.data?.sales.map((sale) => (
-            <li key={sale.id} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
+            <li
+              key={sale.id}
+              className={`flex items-center justify-between gap-4 px-4 py-3 text-sm ${Date.now() - Date.parse(sale.createdAt) < NEW_MS ? "animate-arrived" : ""}`}
+            >
               <div className="min-w-0">
                 <p className="font-medium wrap-break-word">{sale.buyer}</p>
                 <p className="text-ink-soft wrap-break-word">
-                  {sale.note && `${sale.note} · `}
+                  <span className="font-medium tabular-nums">{paymentNumber(sale.id)}</span> · {sale.note && `${sale.note} · `}
                   {formatDay(sale.createdAt)}, {formatTime(sale.createdAt)}
                 </p>
               </div>

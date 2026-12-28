@@ -10,6 +10,16 @@
   --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
 }
 
+/* A new row lights up when it appears, then fades to normal. */
+@theme {
+  --animate-arrived: arrived 4s ease-in;
+  @keyframes arrived {
+    from {
+      background-color: var(--color-brand-tint);
+    }
+  }
+}
+
 /* Every colour, named by its job: light-dark(in light mode, in dark mode).
    Use these (bg-surface, text-ink, ...) instead of fixed ones such as bg-white. */
 @theme inline {
@@ -57,4 +67,36 @@ textarea {
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
+}
+
+/* While a stall's poster is open, only the poster is printed: large, and black on white. */
+@media print {
+  html:has(.poster) {
+    height: 100%;
+    overflow: hidden;
+    color-scheme: light;
+    background: none;
+  }
+  html:has(.poster) * {
+    visibility: hidden;
+  }
+  html:has(.poster) dialog {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    box-shadow: none;
+  }
+  html:has(.poster) dialog::backdrop {
+    display: none;
+  }
+  .poster,
+  .poster * {
+    visibility: visible !important;
+  }
+  .poster {
+    position: fixed;
+    inset: 0;
+    margin: 0;
+    zoom: 1.6;
+  }
 }

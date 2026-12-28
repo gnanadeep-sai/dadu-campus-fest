@@ -8,7 +8,7 @@ import { PayDialog } from "./PayDialog";
 
 export function WalletPage() {
   const [open, setOpen] = useState<"buy" | "pay" | null>(null);
-  const wallet = useWallet(open === "pay");
+  const wallet = useWallet();
 
   if (wallet.isPending) return <p role="status">Loading…</p>;
   if (!wallet.data) {
@@ -53,7 +53,7 @@ export function WalletPage() {
         </div>
       </div>
       {open === "buy" && <BuyCouponDialog onClose={() => setOpen(null)} />}
-      {open === "pay" && <PayDialog wallet={wallet.data} onClose={() => setOpen(null)} />}
+      {open === "pay" && <PayDialog balancePaise={balancePaise} onClose={() => setOpen(null)} />}
     </section>
   );
 }
