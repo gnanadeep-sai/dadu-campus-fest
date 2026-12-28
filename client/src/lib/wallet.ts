@@ -7,7 +7,7 @@ import {
   stallSchema,
   walletSchema,
 } from "@fest/shared";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { apiGet, apiPost } from "./api";
 
@@ -15,10 +15,11 @@ const WALLET = ["wallet"];
 const TWO_SECONDS = 2000;
 const HALF_A_MINUTE = 30_000;
 
-export function useWallet() {
+export function useWallet(page: number) {
   return useQuery({
-    queryKey: [...WALLET, "mine"],
-    queryFn: () => apiGet("/wallet", walletSchema),
+    queryKey: [...WALLET, "mine", page],
+    queryFn: () => apiGet(`/wallet?page=${page}`, walletSchema),
+    placeholderData: keepPreviousData, // keep showing the old page while the next one loads
     refetchInterval: HALF_A_MINUTE,
   });
 }
@@ -37,10 +38,11 @@ export function useOwnStall() {
 }
 
 // Often, because the stall waits for the payment to appear before handing over the food.
-export function useSales() {
+export function useSales(page: number) {
   return useQuery({
-    queryKey: [...WALLET, "sales"],
-    queryFn: () => apiGet("/wallet/sales", salesSchema),
+    queryKey: [...WALLET, "sales", page],
+    queryFn: () => apiGet(`/wallet/sales?page=${page}`, salesSchema),
+    placeholderData: keepPreviousData,
     refetchInterval: TWO_SECONDS,
   });
 }

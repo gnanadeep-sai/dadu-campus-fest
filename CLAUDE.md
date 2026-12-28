@@ -60,7 +60,8 @@ Learning matters as much as shipping. Keep replies calm and short, with one main
 - [x] Google login, sessions, users and roles tables, role given at login
 - [x] Roles page (Discord-style): permissions tab, members tab, create and delete roles, add people by typed emails or CSV
 - [x] Members page: everyone in role order, search, role filter, change role or remove several at once
-- [x] Profile page, barebones: edit display name (picture and more details later)
+- [x] Profile page, barebones: contact numbers for clubs (picture and more details later)
+- [x] Display names (their decision, 2026-12-29): chosen once at the first sign-in, before anything else opens; not for admins. Names may repeat, and have only letters and spaces. Admins correct wrong ones on the Members page
 - [x] Demo login: one shared made-up account per role, switched on by `DEMO_LOGIN=on`
 - [x] Booking: request, approve or reject with a reason, cancel, no-overlap rule in PostgreSQL, one scrollable timeline of all venues, booking hours set by an admin (`fest_settings`), rooms blocked by an admin (status `blocked`)
 - [x] Flexible booking: clubs give durations, cutoffs and preferences, and a coordinator reviews, sets things by hand, orders priorities and allots everyone together (`docs/flexible-booking.md`). Built before the wallet at the developer's request

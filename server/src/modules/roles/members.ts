@@ -151,6 +151,21 @@ export async function changeRoles(role: Role, userIds: string[], madeUpOnly: boo
   return addPeople(people.map(({ email }) => ({ email, role })), madeUpOnly);
 }
 
+// Corrects a typo or a rude name, because people cannot change their own. Returns what went wrong.
+export async function renameMember(userId: string, displayName: string, madeUpOnly: boolean): Promise<{ status: 404 | 409; error: string } | null> {
+  const [person] = await db
+    .select({ email: users.email, displayName: users.displayName, role: roles.name })
+    .from(users)
+    .innerJoin(roles, eq(roles.id, users.roleId))
+    .where(and(eq(users.id, userId), within(madeUpOnly)));
+  if (!person) return { status: 404, error: "This person no longer exists" };
+  if (isProtectedDemo(person.email)) return { status: 409, error: "Demo accounts keep their name while demo login is on" };
+  if (person.role === "admin") return { status: 409, error: "Admins change their own name, on their profile" };
+  if (!person.displayName) return { status: 409, error: "They have not chosen a name yet" };
+  await db.update(users).set({ displayName }).where(eq(users.id, userId));
+  return null;
+}
+
 // BITS people go back to being students. Anyone else loses access, because only an
 // admin can let them in. People who are already gone are left out of the results.
 export async function removePeople(userIds: string[], madeUpOnly: boolean): Promise<AddMemberResult[]> {

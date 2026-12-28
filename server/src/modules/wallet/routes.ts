@@ -1,4 +1,4 @@
-import { buyCouponSchema, payStallSchema, stallCodeSchema } from "@fest/shared";
+import { buyCouponSchema, pageNumber, payStallSchema, stallCodeSchema } from "@fest/shared";
 import { type Request, type Response, Router } from "express";
 import { z } from "zod";
 import { requirePermission, userOf } from "../../middleware/auth";
@@ -20,7 +20,7 @@ const badRequest = (res: Response, error: z.ZodError) =>
   res.status(400).json({ error: error.issues[0]?.message ?? "Check the details" });
 
 walletRouter.get("/", canPay, async (req, res) => {
-  res.json(await getWallet(userOf(req).id));
+  res.json(await getWallet(userOf(req).id, pageNumber.parse(req.query.page)));
 });
 
 walletRouter.post("/coupons", canPay, async (req, res) => {
@@ -48,7 +48,7 @@ walletRouter.get("/stall", canSell, async (req, res) => {
 });
 
 walletRouter.get("/sales", canSell, async (req, res) => {
-  res.json(await listSales(userOf(req).id));
+  res.json(await listSales(userOf(req).id, pageNumber.parse(req.query.page)));
 });
 
 walletRouter.get("/earnings", canSell, async (req, res) => {

@@ -1,6 +1,8 @@
-import { formatRupees, paymentNumber, type Sale, SALES_SHOWN } from "@fest/shared";
+import { formatRupees, paymentNumber, type Sale, LINES_PER_PAGE } from "@fest/shared";
 import type { ReactNode } from "react";
+import { Pager } from "../../components/Pager";
 import { mainButton, panel, panelScroll } from "../../components/styles";
+import { usePages } from "../../components/usePages";
 import { formatDay, formatTime } from "../../lib/time";
 import { useSales } from "../../lib/wallet";
 import { Badge } from "../bookings/Badge";
@@ -10,21 +12,23 @@ const NEW_MS = 15_000;
 
 interface SalesListProps {
   title: string;
-  corner?: ReactNode; // beside the title
+  corner?: (updatedAt: number) => ReactNode; // beside the title
   problem?: string;
   action?: (sale: Sale) => ReactNode; // for payments that were not refunded
 }
 
 // What a stall took in, the newest first. The Payments and Earnings pages both show it.
 export function SalesList({ title, corner, problem, action }: SalesListProps) {
-  const { data, isPending, refetch } = useSales();
+  const { page, openPage, top, rows } = usePages();
+  const { data, isPending, refetch, dataUpdatedAt, errorUpdatedAt } = useSales(page);
+
   return (
-    <div className={`${panel} min-w-0 md:flex md:flex-1`}>
+    <div ref={top} className={`${panel} min-w-0 scroll-mt-4 md:flex md:flex-1`}>
       <div className="flex min-h-14 shrink-0 items-center justify-between gap-4 border-b border-line py-2 pr-3 pl-4">
         <h2 className="font-semibold">{title}</h2>
-        {corner}
+        {corner?.(Math.max(dataUpdatedAt, errorUpdatedAt))}
       </div>
-      <div className={panelScroll}>
+      <div ref={rows} className={panelScroll}>
         {problem && (
           <p role="alert" className="border-b border-line bg-danger-tint px-4 py-3 text-sm text-danger-ink">
             {problem}
@@ -32,9 +36,9 @@ export function SalesList({ title, corner, problem, action }: SalesListProps) {
         )}
         {data ? (
           <>
-            {data.length === 0 && <p className="p-4 text-ink-soft">No payments yet. They appear here within a few seconds.</p>}
+            {data.total === 0 && <p className="p-4 text-ink-soft">No payments yet. They appear here within a few seconds.</p>}
             <ul className="divide-y divide-line">
-              {data.map((sale) => (
+              {data.sales.map((sale) => (
                 <li
                   key={sale.id}
                   className={`flex items-center justify-between gap-4 px-4 py-3 text-sm ${Date.now() - Date.parse(sale.createdAt) < NEW_MS ? "animate-arrived" : ""}`}
@@ -53,7 +57,6 @@ export function SalesList({ title, corner, problem, action }: SalesListProps) {
                 </li>
               ))}
             </ul>
-            {data.length === SALES_SHOWN && <p className="border-t border-line p-4 text-sm text-ink-soft">Only the newest {SALES_SHOWN} payments are listed.</p>}
           </>
         ) : isPending ? (
           <p role="status" className="p-4">
@@ -68,6 +71,11 @@ export function SalesList({ title, corner, problem, action }: SalesListProps) {
           </div>
         )}
       </div>
+      {data && data.pages > 1 && (
+        <div className="flex shrink-0 justify-end border-t border-line px-3 py-1.5 text-sm">
+          <Pager page={data.page} pages={data.pages} total={data.total} perPage={LINES_PER_PAGE} onPage={openPage} />
+        </div>
+      )}
     </div>
   );
 }

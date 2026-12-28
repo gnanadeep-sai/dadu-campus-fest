@@ -71,7 +71,7 @@ export const users = pgTable(
     // Empty until the person's first Google login: an admin may add them before that.
     googleId: text("google_id").unique(),
     name: text(),
-    displayName: text("display_name"),
+    displayName: text("display_name"), // empty until they choose one, right after their first login
 
     // Empty means the page shows the first letter of the display name.
     pictureUrl: text("picture_url"),

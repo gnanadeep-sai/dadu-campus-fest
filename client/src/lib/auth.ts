@@ -43,6 +43,17 @@ export function useLogout() {
   });
 }
 
+// The name chosen right after the first sign-in.
+export function useChooseName() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (displayName: string) => apiPost("/auth/name", { displayName }, currentUserSchema),
+    onSuccess: (user) => queryClient.setQueryData(ME, user),
+    // Perhaps it was already chosen in another tab, so look again.
+    onError: () => queryClient.invalidateQueries({ queryKey: ME }),
+  });
+}
+
 export function useUpdateProfile() {
   const queryClient = useQueryClient();
   return useMutation({

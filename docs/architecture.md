@@ -14,7 +14,7 @@ In development Vite serves the client and forwards `/api` to Express. In product
 
 `roles`: id (uuid), name (unique ignoring case), built_in, and one on/off column per permission (`can_request_rooms`, ...). New roles start with none. Only `admin` may view the dashboard or manage users (check constraint). The five built-in roles are added by a migration, because the app needs them.
 
-`users`: id (uuid), email (unique ignoring case), role_id (must exist in `roles`; a role in use cannot be deleted), google_id (unique), name (from Google), display_name (editable by the user on the profile page; later Google logins keep it), picture_url, created_at. Google details stay empty until the first login. No picture means the page shows the first letter of the display name.
+`users`: id (uuid), email (unique ignoring case), role_id (must exist in `roles`; a role in use cannot be deleted), google_id (unique), name (from Google), display_name (empty until chosen, see below; later Google logins keep it), picture_url, created_at. Google details stay empty until the first login. After it, everyone except admins (who get their Google name) chooses a display name, once. Until then the server refuses everything else (`needsName`, checked in `requireLogin` and `requirePermission`). Names may repeat, so lists that act on people also show the email. Names have only letters (of any language) and spaces, so none can look like an email, which is how people without a name are shown. Someone who manages users can correct a name. No picture means the page shows the first letter of the display name.
 
 `sessions`: token_hash (primary key), user_id, expires_at. The cookie holds a random code; the database keeps only its hash. Sessions last 7 days and end at once on logout.
 
@@ -129,6 +129,7 @@ The money is pretend. A coupon is any amount from ₹1 to ₹5,000, and a wallet
 - People with a wallet or payments cannot be deleted, like people with bookings.
 - Clubs use the same Payments page at their events.
 - Earnings are added up from the history: total, refunds and what is left, in rupees and in number of payments. Event passes are counted on each event's page instead.
+- Wallet history and stall payments come 50 on a page, and every line can be reached, so an old payment can still be refunded.
 - Someone who may only take payments sees just Payments and Earnings (`isStallOnly` in `shared/src/auth.ts`). This is about a simple menu, not protection.
 
 ## Events and guests

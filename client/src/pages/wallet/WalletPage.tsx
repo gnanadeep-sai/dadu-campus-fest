@@ -1,6 +1,8 @@
-import { formatRupees, type WalletLine } from "@fest/shared";
+import { formatRupees, LINES_PER_PAGE, type WalletLine } from "@fest/shared";
 import { useState } from "react";
+import { Pager } from "../../components/Pager";
 import { fittedPage, mainButton, pageTitle, panel, panelScroll, plainButton } from "../../components/styles";
+import { usePages } from "../../components/usePages";
 import { formatDay, formatTime } from "../../lib/time";
 import { useWallet } from "../../lib/wallet";
 import { BuyCouponDialog } from "./BuyCouponDialog";
@@ -8,7 +10,8 @@ import { PayDialog } from "./PayDialog";
 
 export function WalletPage() {
   const [open, setOpen] = useState<"buy" | "pay" | null>(null);
-  const wallet = useWallet();
+  const { page, openPage, top, rows } = usePages();
+  const wallet = useWallet(page);
 
   if (wallet.isPending) return <p role="status">Loading…</p>;
   if (!wallet.data) {
@@ -21,7 +24,7 @@ export function WalletPage() {
       </div>
     );
   }
-  const { balancePaise, lines } = wallet.data;
+  const { balancePaise, lines, pages, total } = wallet.data;
   return (
     <section data-own-scroll className={fittedPage}>
       <div className={pageTitle}>
@@ -41,9 +44,9 @@ export function WalletPage() {
           </button>
         </div>
       </div>
-      <div className={`${panel} md:flex md:flex-1`}>
+      <div ref={top} className={`${panel} scroll-mt-4 md:flex md:flex-1`}>
         <h2 className="shrink-0 border-b border-line px-4 py-3 font-semibold">History</h2>
-        <div className={panelScroll}>
+        <div ref={rows} className={panelScroll}>
           {lines.length === 0 && <p className="p-4 text-ink-soft">Buy a coupon to start. The money is pretend.</p>}
           <ul className="divide-y divide-line">
             {lines.map((line) => (
@@ -51,6 +54,11 @@ export function WalletPage() {
             ))}
           </ul>
         </div>
+        {pages > 1 && (
+          <div className="flex shrink-0 justify-end border-t border-line px-3 py-1.5 text-sm">
+            <Pager page={wallet.data.page} pages={pages} total={total} perPage={LINES_PER_PAGE} onPage={openPage} />
+          </div>
+        )}
       </div>
       {open === "buy" && <BuyCouponDialog onClose={() => setOpen(null)} />}
       {open === "pay" && <PayDialog balancePaise={balancePaise} onClose={() => setOpen(null)} />}

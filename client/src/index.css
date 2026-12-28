@@ -70,15 +70,16 @@ textarea {
   color-scheme: dark;
 }
 
-/* On a stall's Payments page only the poster is printed: large, and black on white. */
+/* On a stall's Payments page only the poster is printed: large, and black on white. ":root" and not
+   "html", so that it also wins from the dark mode picked above. */
 @media print {
-  html:has(.poster) {
+  :root:has(.poster) {
     height: 100%;
     overflow: hidden;
     color-scheme: light;
-    background: none;
+    background: white;
   }
-  html:has(.poster) * {
+  :root:has(.poster) * {
     visibility: hidden;
   }
   .poster,

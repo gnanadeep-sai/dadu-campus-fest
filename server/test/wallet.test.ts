@@ -1,4 +1,4 @@
-import { MAX_BALANCE_PAISE } from "@fest/shared";
+import { MAX_BALANCE_PAISE, type Sales, LINES_PER_PAGE, type Wallet } from "@fest/shared";
 import { eq, sql } from "drizzle-orm";
 import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
@@ -6,7 +6,7 @@ import { app } from "../src/app";
 import { db, pool } from "../src/db";
 import { users, wallets, walletTransactions } from "../src/db/schema";
 import { removePeople } from "../src/modules/roles/members";
-import { loginAs, roleNamed } from "./helpers";
+import { idOf, loginAs, roleNamed } from "./helpers";
 
 const key = () => crypto.randomUUID();
 const get = (cookie: string, path = "") => request(app).get(`/api/wallet${path}`).set("Cookie", cookie);
@@ -64,7 +64,7 @@ describe("who may do what", () => {
 
 describe("buying coupons", () => {
   it("starts empty and adds each coupon to the balance", async () => {
-    expect((await get(student).expect(200)).body).toEqual({ balancePaise: 0, lines: [] });
+    expect((await get(student).expect(200)).body).toEqual({ balancePaise: 0, lines: [], page: 1, pages: 1, total: 0 });
     expect((await buy(student, 20000).expect(200)).body).toBe(20000);
     expect((await buy(student, 50000).expect(200)).body).toBe(70000);
     const { lines } = (await get(student)).body;
@@ -143,9 +143,38 @@ describe("paying a stall", () => {
     const wallet = (await get(student)).body;
     expect(wallet.balancePaise).toBe(12000);
     expect(wallet.lines[0]).toMatchObject({ id: paid.id, kind: "payment", amountPaise: -8000, seller: "vendor@example.com" });
-    expect((await get(vendor, "/sales")).body).toMatchObject([
+    expect((await get(vendor, "/sales")).body.sales).toMatchObject([
       { id: paid.id, buyer: "student@example.com", amountPaise: 8000, note: "Dosa", refunded: false },
     ]);
+  });
+
+  // Many at once, straight in the database: a request for each would use up the computer's ports.
+  async function addPayments(amounts: number[]) {
+    const [userId, sellerId] = [await idOf(student), await idOf(vendor)];
+    await db.insert(walletTransactions).values(amounts.map((amount) => ({ userId, sellerId, kind: "payment" as const, amountPaise: -amount, balanceAfterPaise: 0, requestKey: key() })));
+  }
+
+  it("lists every payment, in pages", async () => {
+    const amounts = Array.from({ length: LINES_PER_PAGE + 2 }, (_, n) => 100 + n);
+    await addPayments(amounts);
+    const page = async (asked: string): Promise<Sales> => (await get(vendor, `/sales?page=${asked}`).expect(200)).body;
+    const [first, second] = [await page("1"), await page("2")];
+    expect(first).toMatchObject({ page: 1, pages: 2, total: amounts.length });
+    expect([...first.sales, ...second.sales].map(({ amountPaise }) => amountPaise)).toEqual(amounts.reverse());
+    expect(first.sales).toHaveLength(LINES_PER_PAGE);
+    expect(await page("99")).toEqual(second); // past the end means the last page
+    expect(await page("abc")).toEqual(first);
+  });
+
+  it("keeps the buyer's whole history, in pages", async () => {
+    await addPayments(Array(LINES_PER_PAGE + 1).fill(100));
+    const page = async (asked: number): Promise<Wallet> => (await get(student, `?page=${asked}`).expect(200)).body;
+    const [first, second] = [await page(1), await page(2)];
+    expect(first).toMatchObject({ page: 1, pages: 2, total: LINES_PER_PAGE + 2 }); // and one coupon
+    expect(second.balancePaise).toBe(first.balancePaise); // the balance now, whatever page is open
+    expect(second.lines.map(({ kind }) => kind)).toEqual(["payment", "coupon"]);
+    expect(new Set([...first.lines, ...second.lines].map(({ id }) => id)).size).toBe(LINES_PER_PAGE + 2);
+    expect(await page(99)).toEqual(second);
   });
 
   it("accepts the text of the QR too", async () => {
@@ -211,7 +240,7 @@ describe("refunds", () => {
     const replies = await Promise.all(Array.from({ length: 6 }, () => post(vendor, `/sales/${saleId}/refund`)));
     expect(replies.map(({ status }) => status).sort()).toEqual([200, ...Array(5).fill(409)]);
     expect(await balance(student)).toBe(20000);
-    expect((await get(vendor, "/sales")).body).toMatchObject([{ refunded: true }]);
+    expect((await get(vendor, "/sales")).body.sales).toMatchObject([{ refunded: true }]);
     expect((await get(vendor, "/earnings")).body).toEqual({ totalPaise: 8000, refundedPaise: 8000, payments: 1, refunds: 1 });
     await expectHistoryToAddUp();
   });

@@ -14,7 +14,7 @@ export async function roleNamed(name: string) {
 // Creates a made-up person with this role and returns the cookie that logs them in.
 export async function loginAs(roleName: string, email = `${crypto.randomUUID()}@example.com`) {
   const role = await roleNamed(roleName);
-  const [user] = await db.insert(users).values({ email, roleId: role.id }).returning();
+  const [user] = await db.insert(users).values({ email, displayName: email, roleId: role.id }).returning();
   if (!user) throw new Error("User was not created");
   return `session=${await createSession(user.id)}`;
 }

@@ -383,12 +383,22 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **Tested by the AI:** 268 tests, including one wallet paying from six phones at once; paying by typing and with a simulated camera, and printing the poster, in a browser.
 - **Developer review:** pending.
 
+### Display names (2026-12-29)
+- **Prompts:** 267 to 269
+- **Developer decided:** everyone except admins chooses a display name at the first sign-in, before anything else opens, and cannot change it later. Several people may have the same name. Names have only letters and spaces.
+- **AI produced:** the page, the server rule that blocks everything until a name is chosen, and a way for admins to correct a name.
+- **AI choices to review:** admins get their Google name without other characters; letters of every language count; people who manage users may change their own name.
+- **Corrected by the developer:** the AI first refused names that were already in use.
+- **Tested by the AI:** 299 tests, and three newcomers (student, club, vendor) in a browser. Not tried with a real Google account.
+- **Developer review:** pending.
+
 ### Stall pages (2026-12-29)
-- **Prompts:** 260 to 262
-- **Developer decided:** a vendor has only the tabs Payments and Earnings; totals live on Earnings, with the payment history; the QR is large on the left with the payments on the right; a refresh button that turns until the next automatic update.
+- **Prompts:** 260 to 262, 264 to 266
+- **Developer decided:** a vendor has only the tabs Payments and Earnings; totals live on Earnings, with the whole payment history in pages; the QR is large on the left with the payments on the right; a refresh button that turns until the next automatic update.
 - **AI produced:** the Earnings page and its numbers, the new layout and the button.
 - **AI choices to review:** the two tabs depend on permissions (taking payments and nothing else), not on the role's name; clubs get Earnings too, without event passes.
-- **Tested by the AI:** 283 tests; both pages at phone and computer size, the button, and printing.
+- **Mistakes found by the developer:** the lists first stopped at the newest 100 payments, and the poster printed dark when dark mode was picked in the menu.
+- **Tested by the AI:** 284 tests; both pages at phone and computer size, 123 payments over three pages, the button, and printing in dark mode.
 - **Developer review:** pending.
 
 ### Text limits (2026-12-29)

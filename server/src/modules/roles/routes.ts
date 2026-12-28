@@ -1,4 +1,4 @@
-import { addMembersSchema, changePermissionSchema, changeRolesSchema, importMembersSchema, isLocked, LIMITS, newRoleSchema, selectedPeopleSchema } from "@fest/shared";
+import { addMembersSchema, changePermissionSchema, chooseNameSchema, changeRolesSchema, importMembersSchema, isLocked, LIMITS, pageNumber, newRoleSchema, selectedPeopleSchema } from "@fest/shared";
 import { eq } from "drizzle-orm";
 import { type Request, type Response, Router } from "express";
 import { z } from "zod";
@@ -7,7 +7,7 @@ import { dbErrorCode, STILL_IN_USE, UNIQUE_VIOLATION } from "../../db/errors";
 import { roles } from "../../db/schema";
 import { isDemoAdmin } from "../auth/demo";
 import { importMembers } from "./import";
-import { ADMINS_IN_SETTINGS, addMembers, changeRoles, listMembers, removePeople } from "./members";
+import { ADMINS_IN_SETTINGS, addMembers, changeRoles, listMembers, removePeople, renameMember } from "./members";
 import { findRole, listRoles } from "./roles";
 
 // app.ts already checks that the person may manage users before anything here runs.
@@ -22,7 +22,7 @@ const ROLE_GONE = "This role no longer exists";
 // Anything odd in the address falls back to a sensible value instead of an error.
 const listQuerySchema = z.object({
   search: z.string().trim().max(LIMITS.search).catch(""),
-  page: z.coerce.number().int().min(1).max(100_000).catch(1),
+  page: pageNumber,
   // Several role ids separated by commas
   roles: z
     .string()
@@ -112,6 +112,15 @@ membersRouter.post("/change-role", async (req, res) => {
   if (!role) return fail(res, 404, ROLE_GONE);
   if (role.name === "admin") return fail(res, 403, ADMINS_IN_SETTINGS);
   res.json(await changeRoles(role, body.data.userIds, madeUpOnly(req)));
+});
+
+membersRouter.patch("/:id/name", async (req: Request<{ id: string }>, res) => {
+  if (!z.uuid().safeParse(req.params.id).success) return fail(res, 404, "This person no longer exists");
+  const body = chooseNameSchema.safeParse(req.body);
+  if (!body.success) return fail(res, 400, body.error.issues[0]?.message ?? "Check the name");
+  const problem = await renameMember(req.params.id, body.data.displayName, madeUpOnly(req as Request));
+  if (problem) return fail(res, problem.status, problem.error);
+  res.json(null);
 });
 
 membersRouter.post("/remove", async (req, res) => {

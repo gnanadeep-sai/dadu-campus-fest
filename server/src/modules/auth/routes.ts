@@ -1,11 +1,11 @@
-import { demoLoginSchema, googleLoginSchema, profileSchema } from "@fest/shared";
+import { chooseNameSchema, demoLoginSchema, googleLoginSchema, profileSchema } from "@fest/shared";
 import { type CookieOptions, type Request, type Response, Router } from "express";
 import { env } from "../../env";
 import { readSessionToken, requireLogin, SESSION_COOKIE } from "../../middleware/auth";
 import { listDemoRoles, openDemoAccount } from "./demo";
 import { checkGoogleNote } from "./google";
 import { createSession, deleteSession, findSessionUser, SESSION_LENGTH_MS } from "./sessions";
-import { signInUser, updateProfile } from "./users";
+import { chooseFirstName, saveProfile, signInUser } from "./users";
 
 export const authRouter = Router();
 
@@ -71,6 +71,18 @@ authRouter.get("/me", (req, res) => {
   res.json(req.user ?? null);
 });
 
+// The one thing someone without a name can do, besides logging out.
+authRouter.post("/name", async (req, res) => {
+  const user = req.user;
+  if (!user) return void res.status(401).json({ error: "Please sign in first" });
+  const body = chooseNameSchema.safeParse(req.body);
+  if (!body.success) return void res.status(400).json({ error: body.error.issues[0]?.message ?? "Check the name" });
+
+  const { displayName } = body.data;
+  if (await chooseFirstName(user.id, displayName)) res.json({ ...user, displayName, needsName: false });
+  else res.status(409).json({ error: "You have already chosen your name" });
+});
+
 // People can only change their own details: the id comes from the session, not from the request.
 authRouter.patch("/me", requireLogin, async (req, res) => {
   const body = profileSchema.safeParse(req.body);
@@ -84,8 +96,13 @@ authRouter.patch("/me", requireLogin, async (req, res) => {
     res.status(403).json({ error: "Only people who organise events have contact numbers" });
     return;
   }
-  await updateProfile(user.id, body.data);
-  res.json({ ...user, displayName: body.data.displayName, phones: body.data.phones ?? user.phones });
+  const { displayName = user.displayName, phones = user.phones } = body.data;
+  if (displayName !== user.displayName && !user.permissions.canManageUsers) {
+    res.status(403).json({ error: "Your display name cannot be changed. Ask an admin if it is wrong" });
+    return;
+  }
+  await saveProfile(user.id, { displayName, phones });
+  res.json({ ...user, displayName, phones });
 });
 
 authRouter.post("/logout", async (req, res) => {

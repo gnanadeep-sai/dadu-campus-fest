@@ -41,7 +41,7 @@ const schedule = async (cookie: string) => (await call("get", cookie).expect(200
 const ravi = { kind: "performer", name: "Ravi Star", email: "ravi@example.com", arrivesAt: null, logistics: "Two microphones" };
 const invite = async (eventId: string, details: object = {}): Promise<string> =>
   (await call("post", club, `/${eventId}/guests`, { ...ravi, ...details }).expect(201)).body.code;
-const setPhones = (cookie: string, phones: string[]) => request(app).patch("/api/auth/me").set("Cookie", cookie).send({ displayName: "Dance Club", phones });
+const setPhones = (cookie: string, phones: string[]) => request(app).patch("/api/auth/me").set("Cookie", cookie).send({ phones });
 
 beforeEach(async () => {
   await clearEvents();

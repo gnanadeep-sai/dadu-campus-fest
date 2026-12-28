@@ -1,4 +1,4 @@
-import { type BuyCoupon, type Earnings, formatRupees, MAX_BALANCE_PAISE, type Payment, type payStallSchema, type Sale, SALES_SHOWN, type Wallet } from "@fest/shared";
+import { type BuyCoupon, type Earnings, formatRupees, MAX_BALANCE_PAISE, type Payment, type payStallSchema, type Sales, LINES_PER_PAGE, type Wallet } from "@fest/shared";
 import { and, asc, count, desc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { z } from "zod";
@@ -8,7 +8,11 @@ import { personName } from "../../db/person-name";
 import { type events, passes, users, wallets, walletTransactions } from "../../db/schema";
 import { findStall } from "./stalls";
 
-const LINES_SHOWN = 100;
+// Past the end means the last page.
+function pagesFor(total: number, asked: number) {
+  const pages = Math.max(1, Math.ceil(total / LINES_PER_PAGE));
+  return { page: Math.min(asked, pages), pages, total };
+}
 
 export type Refusal = { ok: false; status: 404 | 409; error: string };
 export type Outcome<T> = { ok: true; value: T } | Refusal;
@@ -34,18 +38,21 @@ async function attempt<T>(work: (tx: Transaction) => Promise<T>): Promise<Outcom
 
 const seller = alias(users, "seller");
 
-export async function getWallet(userId: string): Promise<Wallet> {
-  // One moment for both reads, so the balance always matches the newest line.
+export async function getWallet(userId: string, askedPage: number): Promise<Wallet> {
+  // One moment for all reads, so the balance always matches the newest line.
   return db.transaction(
     async (tx) => {
       const [wallet] = await tx.select().from(wallets).where(eq(wallets.userId, userId));
+      const mine = eq(walletTransactions.userId, userId);
+      const place = pagesFor(await tx.$count(walletTransactions, mine), askedPage);
       const lines = await tx
         .select({ line: walletTransactions, seller: sql<string | null>`${personName(seller)}` })
         .from(walletTransactions)
         .leftJoin(seller, eq(seller.id, walletTransactions.sellerId))
-        .where(eq(walletTransactions.userId, userId))
+        .where(mine)
         .orderBy(desc(walletTransactions.line))
-        .limit(LINES_SHOWN);
+        .limit(LINES_PER_PAGE)
+        .offset((place.page - 1) * LINES_PER_PAGE);
       return {
         balancePaise: wallet?.balancePaise ?? 0,
         lines: lines.map(({ line, seller }) => ({
@@ -57,6 +64,7 @@ export async function getWallet(userId: string): Promise<Wallet> {
           note: line.note,
           createdAt: line.createdAt.toISOString(),
         })),
+        ...place,
       };
     },
     { isolationLevel: "repeatable read", accessMode: "read only" },
@@ -232,16 +240,19 @@ const refundLine = alias(walletTransactions, "refund_line");
 // Passes are listed with their event instead.
 const atStall = (sellerId: string) => and(eq(walletTransactions.sellerId, sellerId), isNull(walletTransactions.eventId));
 
-export async function listSales(sellerId: string): Promise<Sale[]> {
+export async function listSales(sellerId: string, askedPage: number): Promise<Sales> {
+  const theirs = and(atStall(sellerId), eq(walletTransactions.kind, "payment"));
+  const place = pagesFor(await db.$count(walletTransactions, theirs), askedPage);
   const rows = await db
     .select({ line: walletTransactions, buyer: personName(), refundId: refundLine.id })
     .from(walletTransactions)
     .innerJoin(users, eq(users.id, walletTransactions.userId))
     .leftJoin(refundLine, eq(refundLine.refundOf, walletTransactions.id))
-    .where(and(atStall(sellerId), eq(walletTransactions.kind, "payment")))
+    .where(theirs)
     .orderBy(desc(walletTransactions.line))
-    .limit(SALES_SHOWN);
-  return rows.map(({ line, buyer, refundId }) => ({
+    .limit(LINES_PER_PAGE)
+    .offset((place.page - 1) * LINES_PER_PAGE);
+  const sales = rows.map(({ line, buyer, refundId }) => ({
     id: line.id,
     buyer,
     amountPaise: -line.amountPaise,
@@ -249,6 +260,7 @@ export async function listSales(sellerId: string): Promise<Sale[]> {
     refunded: refundId !== null,
     createdAt: line.createdAt.toISOString(),
   }));
+  return { sales, ...place };
 }
 
 export async function getEarnings(sellerId: string): Promise<Earnings> {

@@ -60,9 +60,17 @@ const walletLineSchema = z.object({
 });
 export type WalletLine = z.infer<typeof walletLineSchema>;
 
+export const LINES_PER_PAGE = 50; // in a wallet's history and in a stall's payments
+const pageOf = {
+  page: z.number().int(), // 1 is the first page
+  pages: z.number().int(),
+  total: z.number().int(),
+};
+
 export const walletSchema = z.object({
   balancePaise: z.number().int(),
-  lines: z.array(walletLineSchema), // the newest first
+  lines: z.array(walletLineSchema), // one page, the newest first
+  ...pageOf,
 });
 export type Wallet = z.infer<typeof walletSchema>;
 
@@ -76,8 +84,11 @@ export const saleSchema = z.object({
 });
 export type Sale = z.infer<typeof saleSchema>;
 
-export const SALES_SHOWN = 100;
-export const salesSchema = z.array(saleSchema); // the newest ones, newest first
+export const salesSchema = z.object({
+  sales: z.array(saleSchema), // one page, the newest first
+  ...pageOf,
+});
+export type Sales = z.infer<typeof salesSchema>;
 
 // Everything a stall took in, and what it gave back of that. Event passes are not included.
 export const earningsSchema = z.object({

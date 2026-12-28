@@ -1,5 +1,5 @@
-import { isBitsEmail, type Profile } from "@fest/shared";
-import { eq, sql } from "drizzle-orm";
+import { displayNameSchema, isBitsEmail, LIMITS } from "@fest/shared";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { roles, users } from "../../db/schema";
 import { env } from "../../env";
@@ -39,6 +39,13 @@ async function findUser(person: GooglePerson) {
   return byEmail;
 }
 
+function nameFromGoogle({ name, email }: GooglePerson): string {
+  // "O'Neil K." becomes "O Neil K", because nobody asks admins to choose a name that fits the rules.
+  const letters = name.replace(/[^\p{L}\p{M}]+/gu, " ").trim();
+  const usable = displayNameSchema.safeParse(letters.slice(0, LIMITS.displayName));
+  return usable.success ? usable.data : email;
+}
+
 // Finds or creates the person's row. Returns their user id, or null if not allowed in.
 export async function signInUser(person: GooglePerson): Promise<string | null> {
   const existing = await findUser(person);
@@ -55,7 +62,8 @@ export async function signInUser(person: GooglePerson): Promise<string | null> {
   const details = {
     googleId: person.googleId,
     name: person.name,
-    displayName: existing?.displayName ?? person.name,
+    // Admins get their Google name. Everyone else is asked to choose one.
+    displayName: existing?.displayName ?? (roleName === "admin" ? nameFromGoogle(person) : null),
     roleId: role.id,
   };
 
@@ -73,6 +81,16 @@ export async function signInUser(person: GooglePerson): Promise<string | null> {
   return created?.id ?? signInUser(person);
 }
 
-export async function updateProfile(userId: string, profile: Profile): Promise<void> {
-  await db.update(users).set(profile).where(eq(users.id, userId));
+// Returns false if they already have a name, for example chosen a moment ago in another tab.
+export async function chooseFirstName(userId: string, displayName: string): Promise<boolean> {
+  const saved = await db
+    .update(users)
+    .set({ displayName })
+    .where(and(eq(users.id, userId), isNull(users.displayName)))
+    .returning({ id: users.id });
+  return saved.length > 0;
+}
+
+export async function saveProfile(userId: string, details: { displayName: string; phones: string[] }): Promise<void> {
+  await db.update(users).set(details).where(eq(users.id, userId));
 }

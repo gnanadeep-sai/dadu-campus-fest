@@ -1,5 +1,5 @@
 import type { CurrentUser, Permission } from "@fest/shared";
-import type { Request, RequestHandler } from "express";
+import type { Request, RequestHandler, Response } from "express";
 import { findSessionUser } from "../modules/auth/sessions";
 
 export const SESSION_COOKIE = "session";
@@ -26,24 +26,25 @@ export const loadUser: RequestHandler = async (req, _res, next) => {
   next();
 };
 
+// Says no to people who are not logged in, and to those who still have to choose their name.
+function refused(req: Request, res: Response): boolean {
+  if (!req.user) res.status(401).json({ error: "Please sign in first" });
+  else if (req.user.needsName) res.status(403).json({ error: "Choose your display name first" });
+  else return false;
+  return true;
+}
+
 // Put this in front of routes that need a logged-in person.
 export const requireLogin: RequestHandler = (req, res, next) => {
-  if (!req.user) {
-    res.status(401).json({ error: "Please sign in first" });
-    return;
-  }
-  next();
+  if (!refused(req, res)) next();
 };
 
 // Put this in front of routes that need a permission: requirePermission("canManageUsers").
 export const requirePermission =
   (permission: Permission): RequestHandler =>
   (req, res, next) => {
-    if (!req.user) {
-      res.status(401).json({ error: "Please sign in first" });
-      return;
-    }
-    if (!req.user.permissions[permission]) {
+    if (refused(req, res)) return;
+    if (!req.user?.permissions[permission]) {
       res.status(403).json({ error: "You do not have permission to do this" });
       return;
     }

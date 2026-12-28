@@ -1,8 +1,8 @@
 import { type Member, type MemberList as MemberPage, MEMBERS_PER_PAGE } from "@fest/shared";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { type ReactNode, useRef } from "react";
-import { ArrowIcon } from "../../components/icons";
-import { arrowButton, panelScroll } from "../../components/styles";
+import { Pager } from "../../components/Pager";
+import { panelScroll } from "../../components/styles";
 
 interface MemberListProps {
   list: UseQueryResult<MemberPage>;
@@ -22,8 +22,12 @@ export function MemberList({ list, toolbar, acting = false, emptyText, onPage, c
 
   const pager = (place: "top" | "bottom") => list.data && list.data.total > 0 && (
     <Pager
-      place={place}
-      list={list.data}
+      page={list.data.page}
+      pages={list.data.pages}
+      total={list.data.total}
+      perPage={MEMBERS_PER_PAGE}
+      // No room for this in the toolbar on a phone; the arrows below the list still show it
+      rangeClass={place === "top" ? "hidden sm:inline" : ""}
       onPage={(page) => {
         onPage(page);
         // Read a new page from its first person. On a phone the whole page scrolls, not the rows.
@@ -62,47 +66,5 @@ export function MemberList({ list, toolbar, acting = false, emptyText, onPage, c
         </div>
       )}
     </div>
-  );
-}
-
-interface PagerProps {
-  list: MemberPage;
-  place: "top" | "bottom";
-  onPage: (page: number) => void;
-}
-
-function Pager({ list, place, onPage }: PagerProps) {
-  const first = (list.page - 1) * MEMBERS_PER_PAGE + 1;
-  return (
-    <nav aria-label="Pages" className="flex items-center gap-1 whitespace-nowrap text-ink-soft">
-      {/* No room for this in the toolbar on a phone; the arrows below the list still show it */}
-      <span className={place === "top" ? "mr-1 hidden sm:inline" : "mr-1"}>
-        {first}–{first + list.members.length - 1} of {list.total}
-      </span>
-      {list.pages > 1 && (
-        <>
-          <button
-            type="button"
-            aria-label="Previous page"
-            title="Previous page"
-            disabled={list.page <= 1}
-            onClick={() => onPage(list.page - 1)}
-            className={arrowButton}
-          >
-            <ArrowIcon direction="left" />
-          </button>
-          <button
-            type="button"
-            aria-label="Next page"
-            title="Next page"
-            disabled={list.page >= list.pages}
-            onClick={() => onPage(list.page + 1)}
-            className={arrowButton}
-          >
-            <ArrowIcon direction="right" />
-          </button>
-        </>
-      )}
-    </nav>
   );
 }

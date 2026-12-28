@@ -77,6 +77,14 @@ export function useMemberAction() {
   });
 }
 
+export function useRename(userId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (displayName: string) => apiPatch(`/members/${userId}/name`, { displayName }, z.null()),
+    onSuccess: () => queryClient.invalidateQueries(), // every page may show the name
+  });
+}
+
 export function useAddMembers(roleId: string) {
   return useMutation({
     mutationFn: (emails: string[]) =>

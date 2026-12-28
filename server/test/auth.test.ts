@@ -100,8 +100,8 @@ describe("profile", () => {
     await request(app).patch("/api/auth/me").send({ displayName: "New" }).expect(401);
   });
 
-  it("saves the display name, without spaces around it", async () => {
-    const cookie = await loginAs("student");
+  it("saves an admin's display name, without spaces around it", async () => {
+    const cookie = await loginAs("admin", "admin@example.com");
     const reply = await save(cookie, { displayName: "  New Name " }).expect(200);
     expect(reply.body.displayName).toBe("New Name");
     const me = await request(app).get("/api/auth/me").set("Cookie", cookie);
@@ -119,9 +119,9 @@ describe("profile", () => {
     await loginAs("vendor", "other@example.com");
     const [other] = await db.select().from(users);
     const cookie = await loginAs("student", "me@example.com");
-    await save(cookie, { displayName: "Me", id: other?.id, role: "admin", email: "x@example.com" }).expect(200);
+    await save(cookie, { phones: [], id: other?.id, role: "admin", email: "x@example.com" }).expect(200);
     const me = await request(app).get("/api/auth/me").set("Cookie", cookie);
-    expect(me.body).toMatchObject({ displayName: "Me", role: "student", email: "me@example.com" });
+    expect(me.body).toMatchObject({ role: "student", email: "me@example.com" });
     expect(await db.select().from(users).where(eq(users.email, "other@example.com"))).toEqual([other]);
   });
 

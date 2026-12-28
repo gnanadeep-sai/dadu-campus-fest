@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation } from "react-router";
 import { TopBar } from "./components/TopBar";
 import { useCurrentUser } from "./lib/auth";
 import { BookingsPage } from "./pages/bookings/BookingsPage";
+import { ChooseNamePage } from "./pages/ChooseNamePage";
 import { DashboardPage } from "./pages/dashboard/DashboardPage";
 import { EventPage } from "./pages/events/EventPage";
 import { EventsPage } from "./pages/events/EventsPage";
@@ -24,7 +25,7 @@ export function App() {
   return (
     // The app fills the window exactly and only <main> scrolls, so the top bar stays put.
     <div className="flex h-dvh flex-col bg-page text-ink">
-      <TopBar user={me.data} />
+      <TopBar user={me.data?.needsName ? null : me.data} />
       {/* A new key for each section makes it start from the top instead of keeping the old scroll position */}
       <main key={section} className="relative min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
         {/* A page marked data-own-scroll fits the window and scrolls inside itself (not on phones) */}
@@ -35,6 +36,8 @@ export function App() {
             <p role="status">Loading…</p>
           ) : me.isError ? (
             <p role="alert">Could not reach the server. Please refresh the page.</p>
+          ) : me.data?.needsName ? (
+            <ChooseNamePage user={me.data} />
           ) : me.data ? (
             <Pages user={me.data} />
           ) : (

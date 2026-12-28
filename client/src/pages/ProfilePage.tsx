@@ -10,13 +10,14 @@ export function ProfilePage({ user }: { user: CurrentUser }) {
   const [displayName, setDisplayName] = useState(user.displayName);
   const [phones, setPhones] = useState(user.phones);
   const update = useUpdateProfile();
+  const canRename = user.permissions.canManageUsers;
   const hasPhones = user.permissions.canManageEvents;
   const typed = phones.map((phone) => phone.trim()).filter(Boolean);
   const unchanged = displayName.trim() === user.displayName && typed.join() === user.phones.join();
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault(); // stop the browser from reloading the page
-    update.mutate(hasPhones ? { displayName, phones } : { displayName }, {
+    update.mutate({ displayName: displayName.trim() === user.displayName ? undefined : displayName, phones: hasPhones ? phones : undefined }, {
       onSuccess: (saved) => {
         setDisplayName(saved.displayName);
         setPhones(saved.phones);
@@ -38,25 +39,35 @@ export function ProfilePage({ user }: { user: CurrentUser }) {
           </div>
         </div>
         <form onSubmit={handleSubmit} className="mt-4 border-t border-line pt-4">
-          <label htmlFor="display-name" className="font-medium">
-            Display name
-          </label>
-          <p id="display-name-help" className="text-sm text-ink-soft">
-            The name other people see.
-          </p>
-          <TextBox
-            id="display-name"
-            aria-describedby="display-name-help"
-            value={displayName}
-            onText={(text) => {
-              setDisplayName(text);
-              update.reset(); // the last result is about the old text
-            }}
-            limit={LIMITS.displayName}
-            required
-            autoComplete="nickname"
-            look="mt-2 w-full rounded-md border border-line-strong bg-surface px-3 py-2"
-          />
+          {canRename ? (
+            <>
+              <label htmlFor="display-name" className="font-medium">
+                Display name
+              </label>
+              <p id="display-name-help" className="text-sm text-ink-soft">
+                The name other people see.
+              </p>
+              <TextBox
+                id="display-name"
+                aria-describedby="display-name-help"
+                value={displayName}
+                onText={(text) => {
+                  setDisplayName(text);
+                  update.reset(); // the last result is about the old text
+                }}
+                limit={LIMITS.displayName}
+                required
+                autoComplete="nickname"
+                look="mt-2 w-full rounded-md border border-line-strong bg-surface px-3 py-2"
+              />
+            </>
+          ) : (
+            <>
+              <p className="font-medium">Display name</p>
+              <p className="mt-1 wrap-break-word">{user.displayName}</p>
+              <p className="mt-1 text-sm text-ink-soft">It cannot be changed. If it is wrong, ask an admin to correct it.</p>
+            </>
+          )}
           {hasPhones && (
             <div className="mt-4">
               <PhoneFields
@@ -71,25 +82,27 @@ export function ProfilePage({ user }: { user: CurrentUser }) {
               />
             </div>
           )}
-          <div className="mt-3 flex items-center gap-3">
-            <button
-              type="submit"
-              disabled={unchanged || update.isPending}
-              className="rounded-md bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
-            >
-              {update.isPending ? "Saving…" : "Save"}
-            </button>
-            {update.isSuccess && (
-              <p role="status" className="text-sm text-ink-soft">
-                Saved
-              </p>
-            )}
-            {update.isError && (
-              <p role="alert" className="text-sm text-danger-ink">
-                {update.error.message}
-              </p>
-            )}
-          </div>
+          {(canRename || hasPhones) && (
+            <div className="mt-3 flex items-center gap-3">
+              <button
+                type="submit"
+                disabled={unchanged || update.isPending}
+                className="rounded-md bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
+              >
+                {update.isPending ? "Saving…" : "Save"}
+              </button>
+              {update.isSuccess && (
+                <p role="status" className="text-sm text-ink-soft">
+                  Saved
+                </p>
+              )}
+              {update.isError && (
+                <p role="alert" className="text-sm text-danger-ink">
+                  {update.error.message}
+                </p>
+              )}
+            </div>
+          )}
         </form>
       </div>
     </section>

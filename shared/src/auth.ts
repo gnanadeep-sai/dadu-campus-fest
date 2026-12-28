@@ -28,6 +28,7 @@ export const currentUserSchema = z.object({
   id: z.uuid(),
   email: z.string(),
   displayName: z.string(),
+  needsName: z.boolean(), // they have to choose a display name before anything else
   pictureUrl: z.string().nullable(),
   phones: z.array(z.string()), // for clubs: shown on their events
   role: z.string(),
@@ -36,11 +37,19 @@ export const currentUserSchema = z.object({
 
 export type CurrentUser = z.infer<typeof currentUserSchema>;
 
-// What people may change about themselves.
+// Several people may have the same name. Letters of every language are fine; \p{M} is for the vowel
+// signs that languages such as Hindi and Telugu write around a letter.
+export const displayNameSchema = z
+  .string()
+  .max(1000) // before any work is done on it
+  .transform((name) => name.replace(/\s+/g, " ").trim())
+  .pipe(textUpTo(LIMITS.displayName, "The name").regex(/^[\p{L}\p{M} ]*\p{L}[\p{L}\p{M} ]*$/u, "Use only letters and spaces"));
+export const chooseNameSchema = z.object({ displayName: displayNameSchema });
+
+// What people may change about themselves. The name only if they manage users: everyone else
+// chooses it once.
 export const profileSchema = z.object({
-  displayName: textUpTo(LIMITS.displayName, "The name")
-    // Also refuses names made only of spaces or invisible characters.
-    .regex(/[\p{L}\p{N}]/u, "Use at least one letter or number"),
+  displayName: displayNameSchema.optional(),
   // Only for people who organise events. Left out, the numbers stay as they are.
   phones: phonesSchema(MAX_CLUB_PHONES).optional(),
 });

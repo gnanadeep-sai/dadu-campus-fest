@@ -1555,6 +1555,38 @@ oh yea even the earnings tab should include the payment history
 remind me to add an option to export csv or import csv wherever u might usually have em later
 ```
 
+**264.** 01:16
+```text
+> Newest 100 only: both lists stop at 100 payments and say so when they reach it.
+
+tf? atleast paginate it in the earnings page if we cant handle it
+```
+
+**265.** 01:18
+```text
+the print should have a white background. add a printer icon next to print
+```
+
+**266.** 01:22
+```text
+Yes, add them
+```
+
+**267.** 01:23
+```text
+aight next, whenever someone signs in for the first time, let them choose their display name and only then can they access the site. ignore it for admins. they cannot change the display names afterwards. we should try to tackle any mishaps due to these.
+```
+
+**268.** 01:27
+```text
+nooo it should not refuse two ppl with same username.
+```
+
+**269.** 01:33
+```text
+names cannot contain anything but spaces and letters
+```
+
 ## Side chat, 2026-12-25
 
 A side chat split off from the main session.

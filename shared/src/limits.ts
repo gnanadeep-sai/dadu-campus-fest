@@ -25,3 +25,6 @@ export const textUpTo = (most: number, what: string) => z.string().trim().max(mo
 
 // Text that may be left empty is stored as null.
 export const optionalText = (most: number, what: string) => textUpTo(most, what).transform((text) => text || null);
+
+// Which page of a list, from the address. Anything odd means the first page.
+export const pageNumber = z.coerce.number().int().min(1).max(100_000).catch(1);

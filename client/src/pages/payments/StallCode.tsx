@@ -1,4 +1,5 @@
 import { PAY_QR_PREFIX } from "@fest/shared";
+import { PrintIcon } from "../../components/icons";
 import { QrCode } from "../../components/QrCode";
 import { mainButton, panel, plainButton } from "../../components/styles";
 import { useOwnStall } from "../../lib/wallet";
@@ -18,7 +19,8 @@ export function StallCode() {
             <p className="mt-1 hidden text-sm print:block">In Campus Fest, open Wallet and press Pay.</p>
           </div>
           <p className="mt-1 text-sm text-ink-soft">Buyers scan the QR or type the code.</p>
-          <button type="button" onClick={() => window.print()} className={`${plainButton} mt-4 w-full text-sm`}>
+          <button type="button" onClick={() => window.print()} className={`${plainButton} mt-4 flex w-full items-center justify-center gap-2 text-sm`}>
+            <PrintIcon />
             Print
           </button>
         </>

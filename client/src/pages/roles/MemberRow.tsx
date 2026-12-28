@@ -1,8 +1,10 @@
 import { isBitsEmail, type Member, type Role } from "@fest/shared";
+import { useState } from "react";
 import { Avatar } from "../../components/Avatar";
 import { useConfirm } from "../../components/ConfirmDialog";
-import { ArrowIcon, DeleteIcon, LockIcon } from "../../components/icons";
+import { ArrowIcon, DeleteIcon, EditIcon, LockIcon } from "../../components/icons";
 import { deleteButton } from "../../components/styles";
+import { RenameDialog } from "./RenameDialog";
 import { RoleDot } from "./RoleDot";
 import { RolePicker } from "./RolePicker";
 
@@ -20,6 +22,7 @@ const roleBox = "flex h-9 w-32 items-center gap-1.5 rounded-md px-2 text-sm sm:w
 
 export function MemberRow({ member, busy, otherRoles, onChangeRole, onRemove, selection }: MemberRowProps) {
   const confirm = useConfirm();
+  const [renaming, setRenaming] = useState(false);
   const name = member.displayName ?? member.email;
   const effect = isBitsEmail(member.email)
     ? "They will become a student."
@@ -52,9 +55,27 @@ export function MemberRow({ member, busy, otherRoles, onChangeRole, onRemove, se
       )}
       <Avatar displayName={name} pictureUrl={member.pictureUrl} />
       <div className="min-w-0 flex-1 leading-snug">
-        <p className="truncate font-medium">{name}</p>
+        {/* Admins change their own name. Pressing anyone else's corrects it */}
+        {member.displayName && member.role.name !== "admin" ? (
+          <button
+            type="button"
+            aria-label={`Correct the name ${name}`}
+            title="Correct the name"
+            disabled={busy}
+            onClick={() => setRenaming(true)}
+            className="flex max-w-full items-center gap-1.5 text-left font-medium enabled:hover:underline"
+          >
+            <span className="truncate">{name}</span>
+            {/* No room for it on a phone */}
+            <span className="hidden shrink-0 text-ink-faint opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 sm:block">
+              <EditIcon />
+            </span>
+          </button>
+        ) : (
+          <p className="truncate font-medium">{name}</p>
+        )}
         <p className="truncate text-sm text-ink-soft">
-          {member.displayName ? member.email : "Has not signed in yet"}
+          {member.displayName ? member.email : "No display name yet"}
         </p>
       </div>
       <div className="shrink-0">
@@ -107,6 +128,7 @@ export function MemberRow({ member, busy, otherRoles, onChangeRole, onRemove, se
       ) : (
         <span className="hidden size-9 shrink-0 sm:block" />
       )}
+      {renaming && <RenameDialog member={member} onClose={() => setRenaming(false)} />}
     </li>
   );
 }

@@ -1,14 +1,13 @@
 import { formatRupees, type Sale } from "@fest/shared";
 import { useConfirm } from "../../components/ConfirmDialog";
 import { fittedPage, pageTitle, toolbarButton } from "../../components/styles";
-import { useRefund, useSales } from "../../lib/wallet";
+import { useRefund } from "../../lib/wallet";
 import { RefreshButton } from "./RefreshButton";
 import { SalesList } from "./SalesList";
 import { StallCode } from "./StallCode";
 
 // For stalls and clubs: the code that buyers scan, and what came in.
 export function PaymentsPage() {
-  const { dataUpdatedAt, errorUpdatedAt } = useSales();
   const refund = useRefund();
   const confirm = useConfirm();
 
@@ -32,7 +31,7 @@ export function PaymentsPage() {
         <StallCode />
         <SalesList
           title="Received"
-          corner={<RefreshButton updatedAt={Math.max(dataUpdatedAt, errorUpdatedAt)} />}
+          corner={(updatedAt) => <RefreshButton updatedAt={updatedAt} />}
           problem={refund.error?.message}
           action={(sale) => (
             <button type="button" disabled={refund.isPending} onClick={() => askRefund(sale)} className={toolbarButton}>

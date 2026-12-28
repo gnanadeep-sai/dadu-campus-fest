@@ -277,7 +277,7 @@ describe("paid passes", () => {
 
   it("do not mix with the sales at a stall, and cannot be bought from yourself", async () => {
     await take(student, paid, PRICE).expect(200);
-    expect((await get(club, "/wallet/sales").expect(200)).body).toEqual([]);
+    expect((await get(club, "/wallet/sales").expect(200)).body).toEqual({ sales: [], page: 1, pages: 1, total: 0 });
     expect((await get(club, "/wallet/earnings").expect(200)).body).toEqual({ totalPaise: 0, refundedPaise: 0, payments: 0, refunds: 0 });
     await fill(club, 500_00);
     await take(club, paid, PRICE).expect(409);
