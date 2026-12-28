@@ -1,10 +1,11 @@
-import { formatRupees, MAX_BALANCE_PAISE, paymentNumber, type Stall, stallCodeSchema } from "@fest/shared";
+import { formatRupees, LIMITS, MAX_BALANCE_PAISE, paymentNumber, type Stall, stallCodeSchema } from "@fest/shared";
 import { useRef, useState } from "react";
 import { Dialog } from "../../components/Dialog";
 import { HoldButton } from "../../components/HoldButton";
 import { PaidMessage } from "../../components/PaidMessage";
 import { QrCamera } from "../../components/QrCamera";
 import { field, mainButton, plainButton } from "../../components/styles";
+import { TextBox } from "../../components/TextBox";
 import { readRupees } from "../../lib/money";
 import { useFindStall, usePayStall } from "../../lib/wallet";
 
@@ -126,6 +127,7 @@ function AmountStep({ stall, balancePaise, pay, onCancel }: AmountStepProps) {
           inputMode="decimal"
           autoComplete="off"
           value={amount}
+          maxLength={9}
           disabled={pay.isPending}
           onChange={(event) => change(setAmount, event.target.value)}
           className={`${field} text-2xl font-bold tabular-nums`}
@@ -136,13 +138,12 @@ function AmountStep({ stall, balancePaise, pay, onCancel }: AmountStepProps) {
       </p>
       <label className="mt-4 block text-sm font-medium">
         What for (optional)
-        <input
+        <TextBox
           value={note}
-          maxLength={80}
+          limit={LIMITS.paymentNote}
           autoComplete="off"
           disabled={pay.isPending}
-          onChange={(event) => change(setNote, event.target.value)}
-          className={field}
+          onText={(text) => change(setNote, text)}
         />
       </label>
       {pay.isError && (

@@ -1,5 +1,5 @@
-import type { CurrentUser } from "@fest/shared";
-import { Route, Routes, useLocation } from "react-router";
+import { type CurrentUser, isStallOnly } from "@fest/shared";
+import { Navigate, Route, Routes, useLocation } from "react-router";
 import { TopBar } from "./components/TopBar";
 import { useCurrentUser } from "./lib/auth";
 import { BookingsPage } from "./pages/bookings/BookingsPage";
@@ -10,6 +10,7 @@ import { GatePage } from "./pages/gate/GatePage";
 import { InvitePage } from "./pages/InvitePage";
 import { LoginPage } from "./pages/LoginPage";
 import { MembersPage } from "./pages/members/MembersPage";
+import { EarningsPage } from "./pages/payments/EarningsPage";
 import { PaymentsPage } from "./pages/payments/PaymentsPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { RolesPage } from "./pages/roles/RolesPage";
@@ -50,13 +51,14 @@ export function App() {
 function Pages({ user }: { user: CurrentUser }) {
   return (
     <Routes>
-      <Route path="/" element={<VenuesPage user={user} />} />
+      <Route path="/" element={isStallOnly(user.permissions) ? <Navigate to="/payments" replace /> : <VenuesPage user={user} />} />
       {user.permissions.canViewDashboard && <Route path="/dashboard" element={<DashboardPage user={user} />} />}
       {(user.permissions.canRequestRooms || user.permissions.canApproveBookings) && (
         <Route path="/bookings/:tab?" element={<BookingsPage user={user} />} />
       )}
       {user.permissions.canUseWallet && <Route path="/wallet" element={<WalletPage />} />}
       {user.permissions.canRedeemCoupons && <Route path="/payments" element={<PaymentsPage />} />}
+      {user.permissions.canRedeemCoupons && <Route path="/earnings" element={<EarningsPage user={user} />} />}
       <Route path="/events/:tab?" element={<EventsPage user={user} />} />
       {user.permissions.canManageEvents && <Route path="/event/:eventId" element={<EventPage user={user} />} />}
       {/* For the club of the event and its helpers. The server knows who they are */}

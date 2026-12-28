@@ -1,4 +1,4 @@
-import type { Role } from "@fest/shared";
+import { LIMITS, type Role } from "@fest/shared";
 import { type ReactNode, useState } from "react";
 import { Popover } from "../../components/Popover";
 import { RoleDot } from "./RoleDot";
@@ -48,6 +48,7 @@ function RoleChoices({ roles, onChoose }: { roles: Role[]; onChoose: (role: Role
         aria-label="Search roles"
         placeholder="Search roles"
         value={search}
+        maxLength={LIMITS.search}
         onChange={(event) => setSearch(event.target.value)}
         autoFocus
         className="w-full rounded-md border border-line-strong px-2 py-1.5"

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LIMITS, textUpTo } from "./limits";
 
 // The API contract for a venue: checked at runtime by Zod, and the source of the
 // compile-time type below, so the two cannot drift apart.
@@ -12,7 +13,7 @@ export type Venue = z.infer<typeof venueSchema>;
 
 const MAX_CAPACITY = 100_000;
 export const newVenueSchema = z.object({
-  name: z.string().trim().min(1, "Give the room a name").max(60, "Keep the name under 60 characters"),
+  name: textUpTo(LIMITS.venueName, "The name").min(1, "Give the room a name"),
   capacity: z
     .number("Enter how many people fit")
     .int("Enter a whole number of people")

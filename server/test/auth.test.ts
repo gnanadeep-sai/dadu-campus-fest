@@ -1,3 +1,4 @@
+import { LIMITS } from "@fest/shared";
 import { eq } from "drizzle-orm";
 import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
@@ -109,7 +110,7 @@ describe("profile", () => {
 
   it("refuses empty, invisible and too long names", async () => {
     const cookie = await loginAs("student");
-    for (const displayName of ["", "   ", "\u200b", "x".repeat(51), 5]) {
+    for (const displayName of ["", "   ", "\u200b", "x".repeat(LIMITS.displayName + 1), 5]) {
       await save(cookie, { displayName }).expect(400);
     }
   });

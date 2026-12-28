@@ -1,4 +1,4 @@
-import { type BuyCoupon, formatRupees, MAX_BALANCE_PAISE, type Payment, type payStallSchema, type Sales, type Wallet } from "@fest/shared";
+import { type BuyCoupon, type Earnings, formatRupees, MAX_BALANCE_PAISE, type Payment, type payStallSchema, type Sale, SALES_SHOWN, type Wallet } from "@fest/shared";
 import { and, asc, count, desc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { z } from "zod";
@@ -229,35 +229,44 @@ export async function refund(sellerId: string, paymentId: string): Promise<Outco
 
 const refundLine = alias(walletTransactions, "refund_line");
 
-export async function listSales(sellerId: string): Promise<Sales> {
-  const theirs = and(eq(walletTransactions.sellerId, sellerId), isNull(walletTransactions.eventId)); // passes are listed with their event
-  const [totals] = await db
-    .select({
-      // Payments are negative for the buyer, so the seller took the opposite of the sum.
-      takenPaise: sql<number>`coalesce(-sum(${walletTransactions.amountPaise}), 0)`.mapWith(Number),
-      count: count(sql`case when ${walletTransactions.kind} = 'payment' then 1 end`),
-    })
-    .from(walletTransactions)
-    .where(theirs);
+// Passes are listed with their event instead.
+const atStall = (sellerId: string) => and(eq(walletTransactions.sellerId, sellerId), isNull(walletTransactions.eventId));
 
+export async function listSales(sellerId: string): Promise<Sale[]> {
   const rows = await db
     .select({ line: walletTransactions, buyer: personName(), refundId: refundLine.id })
     .from(walletTransactions)
     .innerJoin(users, eq(users.id, walletTransactions.userId))
     .leftJoin(refundLine, eq(refundLine.refundOf, walletTransactions.id))
-    .where(and(theirs, eq(walletTransactions.kind, "payment")))
+    .where(and(atStall(sellerId), eq(walletTransactions.kind, "payment")))
     .orderBy(desc(walletTransactions.line))
-    .limit(LINES_SHOWN);
+    .limit(SALES_SHOWN);
+  return rows.map(({ line, buyer, refundId }) => ({
+    id: line.id,
+    buyer,
+    amountPaise: -line.amountPaise,
+    note: line.note,
+    refunded: refundId !== null,
+    createdAt: line.createdAt.toISOString(),
+  }));
+}
+
+export async function getEarnings(sellerId: string): Promise<Earnings> {
+  const kinds = await db
+    .select({
+      kind: walletTransactions.kind,
+      lines: count(),
+      paise: sql<number>`abs(sum(${walletTransactions.amountPaise}))`.mapWith(Number), // payments are negative for the buyer
+    })
+    .from(walletTransactions)
+    .where(atStall(sellerId))
+    .groupBy(walletTransactions.kind);
+  const taken = kinds.find(({ kind }) => kind === "payment");
+  const givenBack = kinds.find(({ kind }) => kind === "refund");
   return {
-    takenPaise: totals?.takenPaise ?? 0,
-    count: totals?.count ?? 0,
-    sales: rows.map(({ line, buyer, refundId }) => ({
-      id: line.id,
-      buyer,
-      amountPaise: -line.amountPaise,
-      note: line.note,
-      refunded: refundId !== null,
-      createdAt: line.createdAt.toISOString(),
-    })),
+    totalPaise: taken?.paise ?? 0,
+    refundedPaise: givenBack?.paise ?? 0,
+    payments: taken?.lines ?? 0,
+    refunds: givenBack?.lines ?? 0,
   };
 }

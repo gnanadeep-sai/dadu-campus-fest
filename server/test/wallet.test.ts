@@ -57,6 +57,7 @@ describe("who may do what", () => {
     await get(vendor, "/stalls/1234").expect(403);
     await get(student, "/stall").expect(403);
     await get(student, "/sales").expect(403);
+    await get(student, "/earnings").expect(403);
     await post(student, `/sales/${key()}/refund`).expect(403);
   });
 });
@@ -142,11 +143,9 @@ describe("paying a stall", () => {
     const wallet = (await get(student)).body;
     expect(wallet.balancePaise).toBe(12000);
     expect(wallet.lines[0]).toMatchObject({ id: paid.id, kind: "payment", amountPaise: -8000, seller: "vendor@example.com" });
-    expect((await get(vendor, "/sales")).body).toMatchObject({
-      takenPaise: 8000,
-      count: 1,
-      sales: [{ id: paid.id, buyer: "student@example.com", amountPaise: 8000, note: "Dosa", refunded: false }],
-    });
+    expect((await get(vendor, "/sales")).body).toMatchObject([
+      { id: paid.id, buyer: "student@example.com", amountPaise: 8000, note: "Dosa", refunded: false },
+    ]);
   });
 
   it("accepts the text of the QR too", async () => {
@@ -158,7 +157,7 @@ describe("paying a stall", () => {
     await Promise.all(buyers.map((buyer) => buy(buyer, 5000).expect(200)));
     const replies = await Promise.all(buyers.map((buyer) => pay(buyer, code, 1000)));
     expect(replies.map(({ status }) => status)).toEqual(Array(10).fill(200));
-    expect((await get(vendor, "/sales")).body).toMatchObject({ takenPaise: 10000, count: 10 });
+    expect((await get(vendor, "/earnings")).body).toMatchObject({ totalPaise: 10000, payments: 10 });
     await expectHistoryToAddUp();
   });
 
@@ -212,8 +211,17 @@ describe("refunds", () => {
     const replies = await Promise.all(Array.from({ length: 6 }, () => post(vendor, `/sales/${saleId}/refund`)));
     expect(replies.map(({ status }) => status).sort()).toEqual([200, ...Array(5).fill(409)]);
     expect(await balance(student)).toBe(20000);
-    expect((await get(vendor, "/sales")).body).toMatchObject({ takenPaise: 0, sales: [{ refunded: true }] });
+    expect((await get(vendor, "/sales")).body).toMatchObject([{ refunded: true }]);
+    expect((await get(vendor, "/earnings")).body).toEqual({ totalPaise: 8000, refundedPaise: 8000, payments: 1, refunds: 1 });
     await expectHistoryToAddUp();
+  });
+
+  it("is taken off the earnings, which count only this stall", async () => {
+    expect((await get(await loginAs("vendor"), "/earnings").expect(200)).body).toEqual({ totalPaise: 0, refundedPaise: 0, payments: 0, refunds: 0 });
+    await pay(student, await codeOf(vendor), 5000).expect(200);
+    await pay(student, await codeOf(await loginAs("vendor")), 700).expect(200);
+    await post(vendor, `/sales/${saleId}/refund`).expect(200);
+    expect((await get(vendor, "/earnings")).body).toEqual({ totalPaise: 13000, refundedPaise: 8000, payments: 2, refunds: 1 });
   });
 
   it("is only for the stall that took the payment", async () => {

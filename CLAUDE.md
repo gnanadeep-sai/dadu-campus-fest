@@ -30,6 +30,7 @@ After changing `server/src/db/schema.ts`: `npm run db:generate`, read the SQL, t
 - Colours: use the names in `client/src/index.css` (`bg-surface`, `text-ink`, ...), never fixed ones such as `bg-white`, so dark mode keeps working.
 - Font: Plus Jakarta Sans, stored in the project. Each weight has one job, listed in `client/src/index.css`.
 - Pages with lists use `fittedPage`, `pageTitle`, `panel` and `panelScroll` from `client/src/components/styles.ts`, so they share one layout.
+- Text fields use `TextBox` with a limit from `LIMITS` (`shared/src/limits.ts`), and the same limit in the Zod schema.
 - Money is integer paise. Times are `timestamptz`, shown in IST.
 - Integrity rules live in PostgreSQL (constraints, conditional updates), not only in code.
 - Seed data is fictional: the rules forbid real personal data.
@@ -71,6 +72,7 @@ Learning matters as much as shipping. Keep replies calm and short, with one main
 - [x] Passes and check-in: QR passes, scanned once, only by the event's club and the helpers it adds (no role permission). One pass can let in 1 to 6 people together (the club chooses). Paid from the wallet; nobody can delete their own pass, only the club removes or refunds. No limit by room size (their decision, 2026-12-27). Still to try with a real camera
 - [ ] Maybe: send invitation links by email (they asked, 2026-12-27). Needs an email service account and a key in `.env`; copying the link stays the base
 - [x] Admin dashboard: live (every 5 seconds) pending approvals, rooms in use, sales, footfall. Rules in `docs/architecture.md`
+- [ ] Remind them (asked 2026-12-29): CSV export and import wherever people usually expect it. Exports: payments and earnings, members, passes and guests of an event, bookings, venues, wallet history. Imports: guests; members and venues already have one
 - [ ] UI/UX polish, after the creative features: consistent look, phone layout, clear loading/error/empty messages, accessibility, first-time user walkthrough
 - [ ] Security review, small load test, one-page security note, pitch
 - [ ] Deployment on Vercel + Render, at the very end (their decision, 2026-12-26). Settings are written and tested locally; steps in `docs/deployment.md`. Until then, test QR scanning with the laptop camera on localhost

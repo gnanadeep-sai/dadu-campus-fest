@@ -1,4 +1,4 @@
-import { isBitsEmail, MAX_PEOPLE, type Member, type Role } from "@fest/shared";
+import { isBitsEmail, LIMITS, MAX_PEOPLE, type Member, type Role } from "@fest/shared";
 import { useState } from "react";
 import { useConfirm } from "../../components/ConfirmDialog";
 import { fittedPage, pageTitle, panel, toolbarButton, toolbarSearch } from "../../components/styles";
@@ -88,7 +88,7 @@ export function MembersPage() {
                     placeholder="Search by name or email"
                     value={filter.search}
                     onChange={(event) => setFilter({ ...filter, search: event.target.value, page: 1 })}
-                    maxLength={100}
+                    maxLength={LIMITS.search}
                     className={toolbarSearch}
                   />
                   <RoleFilter

@@ -51,6 +51,7 @@ export function BuyCouponDialog({ onClose }: { onClose: () => void }) {
             <input
               inputMode="decimal"
               value={amount}
+              maxLength={9}
               disabled={buy.isPending}
               onChange={(event) => choose(event.target.value)}
               className={field}

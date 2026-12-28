@@ -1,4 +1,4 @@
-import type { Draft, SearchLine } from "@fest/shared";
+import { type Draft, LIMITS, type SearchLine } from "@fest/shared";
 import { eq } from "drizzle-orm";
 import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
@@ -124,7 +124,7 @@ describe("asking for a flexible time", () => {
     const slot = { earliestStart: at("00:00"), latestEnd: at("02:00"), choices: [{ venueId: hall, startsAt: at("00:00") }], anyRoom: false };
     const id = await ask(slot);
     expect((await draftFor()).placed).toMatchObject([{ id, venue: { name: "Hall" }, startsAt: at("00:00"), endsAt: at("02:00") }]);
-    await post(club, "/requests", details({ requirements: "x".repeat(501) })).expect(400);
+    await post(club, "/requests", details({ requirements: "x".repeat(LIMITS.requirements + 1) })).expect(400);
     await post(club, "/requests", details({ headcount: 1.5 })).expect(400);
     await post(club, "/requests", details({ eventId: "my event" })).expect(400);
     await post(club, "/requests", details({ eventId: crypto.randomUUID() })).expect(404);

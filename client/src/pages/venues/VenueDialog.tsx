@@ -1,7 +1,8 @@
-import type { NewVenue, Venue } from "@fest/shared";
+import { LIMITS, type NewVenue, type Venue } from "@fest/shared";
 import { type FormEvent, useState } from "react";
 import { Dialog } from "../../components/Dialog";
 import { field, mainButton, plainButton } from "../../components/styles";
+import { TextBox } from "../../components/TextBox";
 import { useAddVenue, useChangeVenue } from "../../lib/venues";
 
 export function AddVenueDialog({ onClose, onUpload }: { onClose: () => void; onUpload: () => void }) {
@@ -91,7 +92,7 @@ function VenueForm({ venue, action, isPending, error, onSubmit, cancel }: VenueF
     <form onSubmit={handleSubmit} className="mt-3 space-y-4 text-sm">
       <label className="block font-medium">
         Name
-        <input required maxLength={60} placeholder="Seminar Hall" value={name} onChange={(event) => setName(event.target.value)} className={`${field} font-normal`} />
+        <TextBox required limit={LIMITS.venueName} placeholder="Seminar Hall" value={name} onText={setName} />
       </label>
       <label className="block font-medium">
         How many people fit?

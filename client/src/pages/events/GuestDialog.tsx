@@ -1,7 +1,8 @@
-import type { EventPage, Guest, GuestKind } from "@fest/shared";
+import { type EventPage, type Guest, type GuestKind, LIMITS } from "@fest/shared";
 import { type FormEvent, useState } from "react";
 import { Dialog } from "../../components/Dialog";
 import { field, mainButton, plainButton } from "../../components/styles";
+import { TextBox } from "../../components/TextBox";
 import { useAddGuest, useChangeGuest } from "../../lib/events";
 import { formatDay, formatTime, HOUR, startsBetween } from "../../lib/time";
 
@@ -65,11 +66,11 @@ export function GuestDialog({ event, guest, onInvited, onClose }: GuestDialogPro
           </div>
           <label className="block font-medium">
             Name
-            <input required minLength={2} maxLength={100} value={name} onChange={(changed) => setName(changed.target.value)} className={`${field} font-normal`} />
+            <TextBox required minLength={2} limit={LIMITS.guestName} value={name} onText={setName} />
           </label>
           <label className="block font-medium">
             Email
-            <input required type="email" maxLength={200} value={email} onChange={(changed) => setEmail(changed.target.value)} className={`${field} font-normal`} />
+            <TextBox required type="email" limit={LIMITS.email} value={email} onText={setEmail} />
           </label>
           <label className="block font-medium">
             Arrives at <span className="font-normal text-ink-soft">(optional)</span>
@@ -84,13 +85,12 @@ export function GuestDialog({ event, guest, onInvited, onClose }: GuestDialogPro
           </label>
           <label className="block font-medium">
             Arrangements <span className="font-normal text-ink-soft">(optional, they see this too)</span>
-            <textarea
-              rows={3}
-              maxLength={500}
+            <TextBox
+              lines={3}
+              limit={LIMITS.arrangements}
               placeholder="Pick-up at Gate 1, two microphones, vegetarian dinner"
               value={logistics}
-              onChange={(changed) => setLogistics(changed.target.value)}
-              className={`${field} font-normal`}
+              onText={setLogistics}
             />
           </label>
           {saving.isError && (

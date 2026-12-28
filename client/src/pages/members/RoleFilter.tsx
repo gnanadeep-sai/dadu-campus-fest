@@ -1,4 +1,4 @@
-import type { Role } from "@fest/shared";
+import { LIMITS, type Role } from "@fest/shared";
 import { useState } from "react";
 import { FilterIcon } from "../../components/icons";
 import { Popover } from "../../components/Popover";
@@ -85,6 +85,7 @@ function FilterMenu({ roles, chosen, onCancel, onApply }: FilterMenuProps) {
         aria-label="Search roles"
         placeholder="Search"
         value={search}
+        maxLength={LIMITS.search}
         onChange={(event) => setSearch(event.target.value)}
         autoFocus
         className="w-full rounded-md border border-line-strong px-2 py-1.5"

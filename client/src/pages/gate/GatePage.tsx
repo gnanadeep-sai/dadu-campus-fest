@@ -75,6 +75,7 @@ export function GatePage() {
               <input
                 id="pass-code"
                 value={typed}
+                maxLength={40}
                 onChange={(event) => setTyped(event.target.value)}
                 autoComplete="off"
                 spellCheck={false}

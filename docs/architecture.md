@@ -65,6 +65,7 @@ Admins may create more roles. PostgreSQL refuses the last two rows for every rol
 | Permissions as columns on `roles` | The set is small and fixed by our code; no extra table or join. Adding one needs a migration |
 | One Express app, no microservices | One developer; simple to deploy and debug |
 | Shared Zod schemas | Runtime validation and types come from one definition |
+| Text limits in one list (`shared/src/limits.ts`) | The server refuses longer text and the page stops typing at the same number |
 | Exclusion constraint for bookings | PostgreSQL rejects overlaps even when approvals arrive together |
 | Server-side sessions, not JWTs | Logout and suspension take effect immediately |
 | The buyer scans the stall, not the other way round | Only the buyer can move their money, and the stall's code needs no protection |
@@ -127,6 +128,8 @@ The money is pretend. A coupon is any amount from ₹1 to ₹5,000, and a wallet
 - The camera needs https or localhost. The code can also be typed.
 - People with a wallet or payments cannot be deleted, like people with bookings.
 - Clubs use the same Payments page at their events.
+- Earnings are added up from the history: total, refunds and what is left, in rupees and in number of payments. Event passes are counted on each event's page instead.
+- Someone who may only take payments sees just Payments and Earnings (`isStallOnly` in `shared/src/auth.ts`). This is about a simple menu, not protection.
 
 ## Events and guests
 

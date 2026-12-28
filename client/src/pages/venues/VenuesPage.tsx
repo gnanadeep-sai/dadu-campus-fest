@@ -1,4 +1,4 @@
-import type { CalendarBooking, CurrentUser, Venue } from "@fest/shared";
+import { type CalendarBooking, type CurrentUser, LIMITS, type Venue } from "@fest/shared";
 import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { useConfirm } from "../../components/ConfirmDialog";
@@ -136,6 +136,7 @@ export function VenuesPage({ user }: { user: CurrentUser }) {
               aria-label="Search venues"
               placeholder="Search venues"
               value={search}
+              maxLength={LIMITS.search}
               onChange={(event) => setSearch(event.target.value)}
               className={toolbarSearch}
             />

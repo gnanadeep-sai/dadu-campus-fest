@@ -1,6 +1,8 @@
+import { LIMITS } from "@fest/shared";
 import { useState } from "react";
 import { Dialog } from "../../components/Dialog";
-import { field, plainButton } from "../../components/styles";
+import { plainButton } from "../../components/styles";
+import { TextBox } from "../../components/TextBox";
 
 interface RejectDialogProps {
   purpose: string;
@@ -24,15 +26,7 @@ export function RejectDialog({ purpose, requester, onClose, onReject }: RejectDi
         >
           <label className="block text-sm font-medium">
             Reason <span className="font-normal text-ink-soft">({requester} will see this)</span>
-            <textarea
-              rows={3}
-              required
-              minLength={3}
-              maxLength={300}
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-              className={`${field} font-normal`}
-            />
+            <TextBox lines={3} required minLength={3} limit={LIMITS.rejectionReason} value={reason} onText={setReason} />
           </label>
           <div className="mt-4 flex justify-end gap-2">
             <button type="button" onClick={cancel} className={plainButton}>

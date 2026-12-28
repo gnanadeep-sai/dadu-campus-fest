@@ -43,6 +43,14 @@ export function LockIcon() {
   );
 }
 
+export function RefreshIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" strokeLinecap="round" strokeLinejoin="round" className={largeIcon}>
+      <path d="M20 12a8 8 0 1 1-2.3-5.7L20 8.6M20 4v4.6h-4.6" />
+    </svg>
+  );
+}
+
 export function SunIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" strokeLinecap="round" className={largeIcon}>

@@ -1,4 +1,4 @@
-import type { AddMemberResult, Role } from "@fest/shared";
+import { type AddMemberResult, LIMITS, type Role } from "@fest/shared";
 import { type FormEvent, useState } from "react";
 import { toolbarButton, toolbarSearch } from "../../components/styles";
 import { useAddMembers, useMemberAction, useMembers, useRoles } from "../../lib/roles";
@@ -50,7 +50,7 @@ export function MembersTab({ role }: { role: Role }) {
               placeholder="Search by name or email"
               value={filter.search}
               onChange={(event) => setFilter({ search: event.target.value, page: 1 })}
-              maxLength={100}
+              maxLength={LIMITS.search}
               className={`${toolbarSearch} flex-1`}
             />
             {canAdd && (

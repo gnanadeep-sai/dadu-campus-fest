@@ -1,17 +1,10 @@
 import { z } from "zod";
 import { bookingTime } from "./bookings";
+import { LIMITS, optionalText, textUpTo } from "./limits";
 import { MAX_EVENT_PHONES, phonesSchema } from "./phones";
 import { formatRupees } from "./wallet";
 
 export const MAX_GUESTS = 500;
-
-// Text that may be left empty is stored as null.
-const optionalText = (max: number, what: string) =>
-  z
-    .string()
-    .trim()
-    .max(max, `Keep ${what} under ${max} characters`)
-    .transform((text) => text || null);
 
 // public: everyone sees it and can get a pass. private: only the people the club adds.
 const visibilitySchema = z.enum(["public", "private"]);
@@ -20,8 +13,8 @@ export const MAX_PRICE_PAISE = 5_000_00;
 export const MAX_PEOPLE_PER_PASS = 6;
 
 export const eventDetailsSchema = z.object({
-  name: z.string().trim().min(3, "The name needs at least 3 characters").max(100, "Keep the name under 100 characters"),
-  description: optionalText(1000, "the description"),
+  name: textUpTo(LIMITS.eventName, "The name").min(3, "The name needs at least 3 characters"),
+  description: optionalText(LIMITS.eventDescription, "The description"),
   visibility: visibilitySchema,
   // 0 is free. Changing it later does not touch passes that were already bought.
   pricePaise: z
@@ -45,15 +38,12 @@ const guestStatusSchema = z.enum(["invited", "accepted", "declined"]);
 
 export const guestDetailsSchema = z.object({
   kind: guestKindSchema,
-  name: z.string().trim().min(2, "Enter their name").max(100, "Keep the name under 100 characters"),
-  email: z
-    .string()
-    .trim()
+  name: textUpTo(LIMITS.guestName, "The name").min(2, "Enter their name"),
+  email: textUpTo(LIMITS.email, "The email")
     .toLowerCase()
-    .max(200)
     .pipe(z.email("Enter a valid email")),
   arrivesAt: bookingTime.nullable(),
-  logistics: optionalText(500, "the arrangements"),
+  logistics: optionalText(LIMITS.arrangements, "The arrangements"),
 });
 export type GuestDetails = z.input<typeof guestDetailsSchema>;
 
@@ -143,7 +133,7 @@ export type EventHelper = z.infer<typeof eventHelperSchema>;
 // For adding people to a private event, and people who help scan.
 const MAX_EMAILS = 200;
 export const emailsSchema = z.object({
-  emails: z.array(z.string().trim().toLowerCase().max(200)).min(1, "Enter at least one email").max(MAX_EMAILS, `Add at most ${MAX_EMAILS} people at a time`),
+  emails: z.array(textUpTo(LIMITS.email, "Each email").toLowerCase()).min(1, "Enter at least one email").max(MAX_EMAILS, `Add at most ${MAX_EMAILS} people at a time`),
 });
 
 export const eventPageSchema = ownEventSchema.extend({
@@ -159,7 +149,7 @@ export const inviteCodeSchema = z.object({ code: z.string() });
 export const openInvitationSchema = z.object({ code: z.string().max(100) });
 export const answerInvitationSchema = openInvitationSchema.extend({
   answer: z.enum(["accepted", "declined"]),
-  message: optionalText(300, "your message"),
+  message: optionalText(LIMITS.guestMessage, "Your message"),
 });
 export type AnswerInvitation = z.input<typeof answerInvitationSchema>;
 

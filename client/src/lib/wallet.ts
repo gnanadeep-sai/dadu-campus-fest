@@ -1,5 +1,6 @@
 import {
   type BuyCoupon,
+  earningsSchema,
   type PayStall,
   paymentSchema,
   salesSchema,
@@ -40,6 +41,14 @@ export function useSales() {
   return useQuery({
     queryKey: [...WALLET, "sales"],
     queryFn: () => apiGet("/wallet/sales", salesSchema),
+    refetchInterval: TWO_SECONDS,
+  });
+}
+
+export function useEarnings() {
+  return useQuery({
+    queryKey: [...WALLET, "earnings"],
+    queryFn: () => apiGet("/wallet/earnings", earningsSchema),
     refetchInterval: TWO_SECONDS,
   });
 }

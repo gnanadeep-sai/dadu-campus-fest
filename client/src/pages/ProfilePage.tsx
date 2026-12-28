@@ -1,8 +1,9 @@
-import { type CurrentUser, DISPLAY_NAME_MAX, MAX_CLUB_PHONES } from "@fest/shared";
+import { type CurrentUser, LIMITS, MAX_CLUB_PHONES } from "@fest/shared";
 import { type FormEvent, useState } from "react";
 import { Avatar } from "../components/Avatar";
 import { PhoneFields } from "../components/PhoneFields";
 import { pageTitle, panel } from "../components/styles";
+import { TextBox } from "../components/TextBox";
 import { useUpdateProfile } from "../lib/auth";
 
 export function ProfilePage({ user }: { user: CurrentUser }) {
@@ -43,18 +44,18 @@ export function ProfilePage({ user }: { user: CurrentUser }) {
           <p id="display-name-help" className="text-sm text-ink-soft">
             The name other people see.
           </p>
-          <input
+          <TextBox
             id="display-name"
             aria-describedby="display-name-help"
             value={displayName}
-            onChange={(event) => {
-              setDisplayName(event.target.value);
+            onText={(text) => {
+              setDisplayName(text);
               update.reset(); // the last result is about the old text
             }}
-            maxLength={DISPLAY_NAME_MAX}
+            limit={LIMITS.displayName}
             required
             autoComplete="nickname"
-            className="mt-2 w-full rounded-md border border-line-strong bg-surface px-3 py-2"
+            look="mt-2 w-full rounded-md border border-line-strong bg-surface px-3 py-2"
           />
           {hasPhones && (
             <div className="mt-4">

@@ -1,4 +1,4 @@
-import type { CurrentUser } from "@fest/shared";
+import { type CurrentUser, isStallOnly } from "@fest/shared";
 import { type PointerEvent, type ReactNode, useRef, useState } from "react";
 import { Link, NavLink } from "react-router";
 import { useLogout } from "../lib/auth";
@@ -34,10 +34,11 @@ export function TopBar({ user }: { user: CurrentUser | null | undefined }) {
 }
 
 function linksFor(user: CurrentUser) {
+  const seesFest = !isStallOnly(user.permissions);
   return [
     { to: "/dashboard", label: "Dashboard", show: user.permissions.canViewDashboard },
-    { to: "/", label: "Venues", show: true },
-    { to: "/events", label: "Events", show: true },
+    { to: "/", label: "Venues", show: seesFest },
+    { to: "/events", label: "Events", show: seesFest },
     {
       to: "/bookings",
       label: "Bookings",
@@ -45,6 +46,7 @@ function linksFor(user: CurrentUser) {
     },
     { to: "/wallet", label: "Wallet", show: user.permissions.canUseWallet },
     { to: "/payments", label: "Payments", show: user.permissions.canRedeemCoupons },
+    { to: "/earnings", label: "Earnings", show: user.permissions.canRedeemCoupons },
     { to: "/roles", label: "Roles", show: user.permissions.canManageUsers },
     { to: "/members", label: "Members", show: user.permissions.canManageUsers },
   ].filter(({ show }) => show);

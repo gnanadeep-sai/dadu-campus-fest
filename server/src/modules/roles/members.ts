@@ -1,4 +1,4 @@
-import { type AddMemberResult, isBitsEmail, MEMBERS_PER_PAGE, type Role } from "@fest/shared";
+import { type AddMemberResult, isBitsEmail, LIMITS, MEMBERS_PER_PAGE, type Role } from "@fest/shared";
 import { and, count, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../../db";
@@ -63,7 +63,7 @@ export async function listMembers({ madeUpOnly, roleIds, search, page }: MemberF
 }
 
 function whyRefused({ email, role }: Person, madeUpOnly: boolean): string | undefined {
-  if (!z.email().safeParse(email).success) return "Not a valid email";
+  if (!z.email().max(LIMITS.email).safeParse(email).success) return "Not a valid email";
   if (madeUpOnly && !isMadeUp(email)) return DEMO_LIMIT;
   if (isProtectedDemo(email)) return DEMO_KEEPS_ROLE;
   if (role.name === "admin" || env.ADMIN_EMAILS.includes(email)) return ADMINS_IN_SETTINGS;

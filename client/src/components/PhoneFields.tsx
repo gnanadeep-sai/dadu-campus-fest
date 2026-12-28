@@ -1,3 +1,4 @@
+import { LIMITS } from "@fest/shared";
 import { field } from "./styles";
 
 interface PhoneFieldsProps {
@@ -23,7 +24,7 @@ export function PhoneFields({ label, hint, most, phones, onChange }: PhoneFields
           type="tel"
           aria-label={`${label} ${i + 1}`}
           autoComplete="tel"
-          maxLength={20}
+          maxLength={LIMITS.phone}
           placeholder={i === 0 ? "+91 98765 43210" : "Another number"}
           value={phone}
           onChange={(event) => onChange(boxes.map((old, j) => (j === i ? event.target.value : old)))}

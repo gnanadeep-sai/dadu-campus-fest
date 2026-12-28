@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { stallCodeSchema } from "./codes";
+import { LIMITS, textUpTo } from "./limits";
 
 // All money is a whole number of paise: 100 paise = ₹1. The money is pretend.
 export const MAX_COUPON_PAISE = 5_000_00;
@@ -29,7 +30,7 @@ export type Stall = z.infer<typeof stallSchema>;
 export const payStallSchema = z.object({
   code: stallCodeSchema,
   amountPaise: amountPaise.max(MAX_BALANCE_PAISE, `A payment can be at most ${formatRupees(MAX_BALANCE_PAISE)}`),
-  note: z.string().trim().max(80, "Keep the description under 80 characters"),
+  note: textUpTo(LIMITS.paymentNote, "The description"),
   requestKey: z.uuid(),
 });
 export type PayStall = z.input<typeof payStallSchema>;
@@ -75,9 +76,14 @@ export const saleSchema = z.object({
 });
 export type Sale = z.infer<typeof saleSchema>;
 
-export const salesSchema = z.object({
-  takenPaise: z.number().int(), // refunds are already taken off
-  count: z.number().int(),
-  sales: z.array(saleSchema), // the newest first
+export const SALES_SHOWN = 100;
+export const salesSchema = z.array(saleSchema); // the newest ones, newest first
+
+// Everything a stall took in, and what it gave back of that. Event passes are not included.
+export const earningsSchema = z.object({
+  totalPaise: z.number().int(),
+  refundedPaise: z.number().int(),
+  payments: z.number().int(),
+  refunds: z.number().int(),
 });
-export type Sales = z.infer<typeof salesSchema>;
+export type Earnings = z.infer<typeof earningsSchema>;

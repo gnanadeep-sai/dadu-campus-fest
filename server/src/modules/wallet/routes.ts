@@ -3,7 +3,7 @@ import { type Request, type Response, Router } from "express";
 import { z } from "zod";
 import { requirePermission, userOf } from "../../middleware/auth";
 import { findStall, ownStall } from "./stalls";
-import { buyCoupon, getWallet, listSales, type Outcome, payStall, refund } from "./wallet";
+import { buyCoupon, getEarnings, getWallet, listSales, type Outcome, payStall, refund } from "./wallet";
 
 // app.ts already checks that the person is logged in before anything here runs.
 export const walletRouter = Router();
@@ -49,6 +49,10 @@ walletRouter.get("/stall", canSell, async (req, res) => {
 
 walletRouter.get("/sales", canSell, async (req, res) => {
   res.json(await listSales(userOf(req).id));
+});
+
+walletRouter.get("/earnings", canSell, async (req, res) => {
+  res.json(await getEarnings(userOf(req).id));
 });
 
 walletRouter.post("/sales/:id/refund", canSell, async (req: Request<{ id: string }>, res) => {

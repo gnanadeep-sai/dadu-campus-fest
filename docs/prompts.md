@@ -1520,6 +1520,41 @@ instead, for food stalls why dont we go with upi like setup? the vendor has only
 stall has a qr along with a 4 digit code which is permanent for every vendor and user can either scan or enter the code
 ```
 
+**257.** 00:54
+```text
+what about race conditions? what if multiple people are trying to pay at once?
+```
+
+**258.** 00:56
+```text
+what if both devices pay at once
+```
+
+**259.** 00:57
+```text
+add a character limit to the name and description of the event. actually do this at every relevant field in the website
+```
+
+**260.** 01:06
+```text
+let the vendor only have tabs payments and earnings. payments shd show what it is showing rn but remove the total earnings or payments. add a refresh button to refresh for payments even though they show up every 2s, make it look like it is refreshing until the actual update happens anyway. placebo hehe. earnings page should include net earning: total earnings: refunds: net payments: total payments: refunds:
+```
+
+**261.** 01:08
+```text
+the payments will be narrow anyway so, put that big qr on the left with code below it and payments on the right
+```
+
+**262.** 01:12
+```text
+oh yea even the earnings tab should include the payment history
+```
+
+**263.** 01:12
+```text
+remind me to add an option to export csv or import csv wherever u might usually have em later
+```
+
 ## Side chat, 2026-12-25
 
 A side chat split off from the main session.

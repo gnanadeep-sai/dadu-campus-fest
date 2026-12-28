@@ -259,12 +259,12 @@ function People({ event, onRemove, isBusy }: { event: Event; onRemove?: (person:
   return (
     <ul className="divide-y divide-line">
       {event.people.map((person) => (
-        <li key={person.id} className="flex items-center justify-between gap-4 px-4 py-2 text-sm">
+        <li key={person.id} className="gap-4 px-4 py-2 text-sm sm:flex sm:items-center sm:justify-between">
           <div className="min-w-0">
             <p className="font-medium wrap-break-word">{person.name}</p>
             {person.name !== person.email && <p className="text-ink-soft wrap-anywhere">{person.email}</p>}
           </div>
-          <div className="flex min-h-10 shrink-0 items-center gap-3 text-ink-soft tabular-nums">
+          <div className="flex min-h-10 shrink-0 items-center gap-3 text-ink-soft tabular-nums max-sm:justify-between">
             <span>
               {[person.people > 1 && `${person.people} people`, person.paidPaise > 0 && (event.cancelled ? "Refunded" : `Paid ${formatRupees(person.paidPaise)}`)].filter(Boolean).join(" · ")}
             </span>

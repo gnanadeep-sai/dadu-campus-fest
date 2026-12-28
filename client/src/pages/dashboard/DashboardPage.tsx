@@ -124,7 +124,7 @@ function Tile({ label, value, note }: { label: string; value: string; note: stri
   return (
     <div className="flex flex-col rounded-xl border border-line-strong bg-surface p-4">
       <dt className="text-sm font-medium text-ink-soft">{label}</dt>
-      <dd className="mt-1 text-2xl font-bold">{value}</dd>
+      <dd className="mt-1 text-xl font-bold sm:text-2xl">{value}</dd>
       <dd className="mt-1 text-xs text-ink-soft">{note}</dd>
     </div>
   );

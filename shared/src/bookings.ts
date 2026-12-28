@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LIMITS, textUpTo } from "./limits";
 
 const HOUR = 60 * 60 * 1000;
 export const MAX_BOOKING_HOURS = 24;
@@ -16,7 +17,7 @@ export const bookingTime = z.iso.datetime({ offset: true, error: "Choose a date 
 export const bookingAbout = {
   eventId: z.uuid("Choose the event this room is for"), // a room is always for one of your own events
   headcount: z.number("Enter how many people will come").int("Enter a whole number of people").min(1, "At least one person has to come").max(100_000),
-  requirements: z.string().trim().max(500, "Keep the requirements under 500 characters"),
+  requirements: textUpTo(LIMITS.requirements, "What you need"),
 };
 
 // A normal request: one room, one time.
@@ -30,11 +31,7 @@ export const newBookingSchema = z
 export type NewBooking = z.infer<typeof newBookingSchema>;
 
 export const rejectBookingSchema = z.object({
-  reason: z
-    .string()
-    .trim()
-    .min(3, "Give a reason, so they know what to change")
-    .max(300, "Keep the reason under 300 characters"),
+  reason: textUpTo(LIMITS.rejectionReason, "The reason").min(3, "Give a reason, so they know what to change"),
 });
 
 // A booking as its requester and the approvers see it.
@@ -61,11 +58,7 @@ export const newBlockSchema = z
     venueIds: z.array(z.uuid()).min(1, "Choose at least one room").max(500),
     startsAt: bookingTime,
     endsAt: bookingTime,
-    reason: z
-      .string()
-      .trim()
-      .min(3, "Give a reason, in at least 3 characters")
-      .max(100, "Keep the reason under 100 characters"),
+    reason: textUpTo(LIMITS.blockReason, "The reason").min(3, "Give a reason, in at least 3 characters"),
     // The approved bookings the admin has seen and agreed to cancel.
     cancelIds: z.array(z.uuid()).max(2000),
   })

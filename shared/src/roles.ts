@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { permissionsSchema } from "./auth";
+import { LIMITS, textUpTo } from "./limits";
 
 export const permissionSchema = permissionsSchema.keyof();
 export type Permission = z.infer<typeof permissionSchema>;
@@ -14,11 +15,8 @@ export const roleSchema = z.object({
 export type Role = z.infer<typeof roleSchema>;
 
 export const newRoleSchema = z.object({
-  name: z
-    .string()
-    .trim()
+  name: textUpTo(LIMITS.roleName, "The name")
     .min(2, "The name needs at least 2 characters")
-    .max(30, "The name can have at most 30 characters")
     .regex(/^[\p{L}\p{N} _-]+$/u, "Use only letters, numbers, spaces, - and _"),
 });
 

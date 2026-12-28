@@ -54,6 +54,7 @@
   color-scheme: light dark;
   background-color: var(--color-page);
   word-spacing: 0.08em; /* this font has narrow spaces */
+  overflow-wrap: break-word; /* a very long word goes on the next line instead of off the page */
 }
 /* Browsers reset the word spacing inside these. */
 button,
@@ -69,7 +70,7 @@ textarea {
   color-scheme: dark;
 }
 
-/* While a stall's poster is open, only the poster is printed: large, and black on white. */
+/* On a stall's Payments page only the poster is printed: large, and black on white. */
 @media print {
   html:has(.poster) {
     height: 100%;
@@ -80,15 +81,6 @@ textarea {
   html:has(.poster) * {
     visibility: hidden;
   }
-  html:has(.poster) dialog {
-    position: static;
-    max-height: none;
-    overflow: visible;
-    box-shadow: none;
-  }
-  html:has(.poster) dialog::backdrop {
-    display: none;
-  }
   .poster,
   .poster * {
     visibility: visible !important;
@@ -96,7 +88,7 @@ textarea {
   .poster {
     position: fixed;
     inset: 0;
-    margin: 0;
+    margin: 0 auto;
     zoom: 1.6;
   }
 }

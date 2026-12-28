@@ -1,9 +1,10 @@
-import type { Invitation } from "@fest/shared";
+import { type Invitation, LIMITS } from "@fest/shared";
 import { type ReactNode, useState } from "react";
 import { useLocation } from "react-router";
 import { PassCode } from "../components/PassCode";
 import { Phones } from "../components/Phones";
-import { field, mainButton, plainButton } from "../components/styles";
+import { mainButton, plainButton } from "../components/styles";
+import { TextBox } from "../components/TextBox";
 import { useAnswerInvitation, useInvitation } from "../lib/events";
 import { formatDay, formatRange, formatTime } from "../lib/time";
 
@@ -61,14 +62,7 @@ function Card({ code, invitation: { event, guest, state, pass } }: { code: strin
           <>
             <label className="block text-sm font-medium">
               Message to the organisers <span className="font-normal text-ink-soft">(optional)</span>
-              <textarea
-                rows={2}
-                maxLength={300}
-                placeholder="Food preferences, equipment, questions"
-                value={message}
-                onChange={(changed) => setMessage(changed.target.value)}
-                className={`${field} font-normal`}
-              />
+              <TextBox lines={2} limit={LIMITS.guestMessage} placeholder="Food preferences, equipment, questions" value={message} onText={setMessage} />
             </label>
             <div className="mt-4 flex flex-wrap gap-2">
               <button type="button" disabled={reply.isPending} onClick={() => send("accepted")} className={mainButton}>

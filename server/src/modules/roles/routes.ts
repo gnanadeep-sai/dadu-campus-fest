@@ -1,12 +1,4 @@
-import {
-  addMembersSchema,
-  changePermissionSchema,
-  changeRolesSchema,
-  importMembersSchema,
-  isLocked,
-  newRoleSchema,
-  selectedPeopleSchema,
-} from "@fest/shared";
+import { addMembersSchema, changePermissionSchema, changeRolesSchema, importMembersSchema, isLocked, LIMITS, newRoleSchema, selectedPeopleSchema } from "@fest/shared";
 import { eq } from "drizzle-orm";
 import { type Request, type Response, Router } from "express";
 import { z } from "zod";
@@ -29,7 +21,7 @@ const ROLE_GONE = "This role no longer exists";
 
 // Anything odd in the address falls back to a sensible value instead of an error.
 const listQuerySchema = z.object({
-  search: z.string().trim().max(100).catch(""),
+  search: z.string().trim().max(LIMITS.search).catch(""),
   page: z.coerce.number().int().min(1).max(100_000).catch(1),
   // Several role ids separated by commas
   roles: z

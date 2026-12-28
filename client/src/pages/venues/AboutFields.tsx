@@ -1,4 +1,6 @@
+import { LIMITS } from "@fest/shared";
 import { field } from "../../components/styles";
+import { TextBox } from "../../components/TextBox";
 
 export interface About {
   eventId: string;
@@ -48,13 +50,13 @@ export function AboutFields({ events, value, onChange, mostPeople }: AboutFields
       </label>
       <label className="block font-medium">
         Anything you need? <span className="font-normal text-ink-soft">(optional)</span>
-        <textarea
-          rows={2}
-          maxLength={500}
+        <TextBox
+          lines={2}
+          limit={LIMITS.requirements}
           placeholder="Projector, two microphones"
           value={value.requirements}
-          onChange={save("requirements")}
-          className={`${field} font-normal md:h-16`}
+          onText={(requirements) => onChange({ ...value, requirements })}
+          look={`${field} font-normal md:h-16`}
         />
       </label>
     </>

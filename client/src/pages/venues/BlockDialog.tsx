@@ -1,8 +1,9 @@
-import type { BlockResult, BookingWindow, Venue } from "@fest/shared";
+import { type BlockResult, type BookingWindow, LIMITS, type Venue } from "@fest/shared";
 import { useState } from "react";
 import { Dialog } from "../../components/Dialog";
 import { fromMoment, MomentFields, toMoment } from "../../components/MomentFields";
 import { field, mainButton, plainButton } from "../../components/styles";
+import { TextBox } from "../../components/TextBox";
 import { useBlockRooms } from "../../lib/bookings";
 import { dayOf, formatRange, HOUR } from "../../lib/time";
 
@@ -69,6 +70,7 @@ export function BlockDialog({ venues, startsAt, times, onClose }: BlockDialogPro
               aria-label="Search rooms"
               placeholder="Search rooms"
               value={search}
+              maxLength={LIMITS.search}
               onChange={(event) => setSearch(event.target.value)}
               // Enter would send the whole form, which is not what someone searching expects.
               onKeyDown={(event) => event.key === "Enter" && event.preventDefault()}
@@ -104,15 +106,7 @@ export function BlockDialog({ venues, startsAt, times, onClose }: BlockDialogPro
           <MomentFields name="End" value={ends} onChange={setEnds} {...limits} />
           <label className="block font-medium">
             Reason <span className="font-normal text-ink-soft">(everyone can see this)</span>
-            <input
-              required
-              minLength={3}
-              maxLength={100}
-              placeholder="Maintenance"
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-              className={`${field} font-normal`}
-            />
+            <TextBox required minLength={3} limit={LIMITS.blockReason} placeholder="Maintenance" value={reason} onText={setReason} />
           </label>
           {block.isError && (
             <p role="alert" className="text-danger-ink">

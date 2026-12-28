@@ -383,5 +383,21 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **Tested by the AI:** 268 tests, including one wallet paying from six phones at once; paying by typing and with a simulated camera, and printing the poster, in a browser.
 - **Developer review:** pending.
 
+### Stall pages (2026-12-29)
+- **Prompts:** 260 to 262
+- **Developer decided:** a vendor has only the tabs Payments and Earnings; totals live on Earnings, with the payment history; the QR is large on the left with the payments on the right; a refresh button that turns until the next automatic update.
+- **AI produced:** the Earnings page and its numbers, the new layout and the button.
+- **AI choices to review:** the two tabs depend on permissions (taking payments and nothing else), not on the role's name; clubs get Earnings too, without event passes.
+- **Tested by the AI:** 283 tests; both pages at phone and computer size, the button, and printing.
+- **Developer review:** pending.
+
+### Text limits (2026-12-29)
+- **Prompt:** 259
+- **Developer asked for:** a character limit on event names, descriptions and every other relevant field.
+- **AI produced:** one list of limits used by the server and the pages, a text box with a counter, and wrapping of very long words.
+- **AI choices to review:** the numbers in `shared/src/limits.ts`; older limits became tighter, such as 100 to 60 for event names.
+- **Tested by the AI:** 282 tests, one per field at and over its limit; every page with the longest texts at phone and computer size.
+- **Developer review:** pending.
+
 ## Chat links
 To be added by the developer.

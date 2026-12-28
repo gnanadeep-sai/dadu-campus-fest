@@ -1,9 +1,10 @@
-import type { Role } from "@fest/shared";
+import { LIMITS, type Role } from "@fest/shared";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate, useParams } from "react-router";
 import { useConfirm } from "../../components/ConfirmDialog";
 import { DeleteIcon, LockIcon } from "../../components/icons";
 import { deleteButton, fittedPage, pageTitle, panel, panelScroll } from "../../components/styles";
+import { TextBox } from "../../components/TextBox";
 import { useCreateRole, useDeleteRole, useRoles } from "../../lib/roles";
 import { ImportButton } from "./ImportDialog";
 import { MembersTab } from "./MembersTab";
@@ -121,19 +122,19 @@ function NewRoleForm({ onDone }: { onDone: () => void }) {
         New role
       </label>
       <div className="mt-1 flex gap-2">
-        <input
+        <TextBox
           id="role-name"
           value={name}
-          onChange={(event) => setName(event.target.value)}
-          maxLength={30}
+          onText={setName}
+          limit={LIMITS.roleName}
           required
           autoFocus
-          className="w-full min-w-0 rounded-md border border-line-strong bg-surface px-3 py-1.5"
+          look="w-full min-w-0 rounded-md border border-line-strong bg-surface px-3 py-1.5"
         />
         <button
           type="submit"
           disabled={createRole.isPending}
-          className="rounded-md bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
+          className="self-start rounded-md bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
         >
           Add
         </button>

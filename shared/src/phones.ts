@@ -1,11 +1,10 @@
 import { z } from "zod";
+import { LIMITS, textUpTo } from "./limits";
 
 export const MAX_CLUB_PHONES = 2; // shown on every event of the club
 export const MAX_EVENT_PHONES = 3; // more numbers for one event
 
-const phone = z
-  .string()
-  .trim()
+const phone = textUpTo(LIMITS.phone, "A phone number")
   .regex(/^\+?[\d -]+$/, "Enter a phone number, such as +91 98765 43210")
   .refine((typed) => /^\d{8,15}$/.test(typed.replace(/\D/g, "")), "A phone number has 8 to 15 digits");
 
