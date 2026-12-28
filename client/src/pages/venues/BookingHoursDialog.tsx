@@ -12,8 +12,8 @@ export function BookingHoursDialog({ times, onClose }: { times: BookingWindow; o
   const save = useSaveWindow();
 
   return (
-    <Dialog title="Booking hours of the fest" onClose={onClose}>
-      {(close) =>
+    <Dialog title="Booking hours of the fest" nothingToLose={save.isSuccess} onClose={onClose}>
+      {(close, cancel) =>
         save.data && save.data.bookingsOutside > 0 ? (
           <div className="mt-3 text-sm">
             <p role="status">
@@ -46,7 +46,7 @@ export function BookingHoursDialog({ times, onClose }: { times: BookingWindow; o
               </p>
             )}
             <div className="flex justify-end gap-2 text-base">
-              <button type="button" onClick={close} className={plainButton}>
+              <button type="button" onClick={cancel} className={plainButton}>
                 Cancel
               </button>
               <button type="submit" disabled={save.isPending} className={mainButton}>

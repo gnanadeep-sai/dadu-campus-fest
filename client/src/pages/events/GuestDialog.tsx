@@ -48,7 +48,7 @@ export function GuestDialog({ event, guest, onInvited, onClose }: GuestDialogPro
 
   return (
     <Dialog title={guest ? `Change ${guest.name}` : "Invite someone"} onClose={onClose}>
-      {(close) => (
+      {(close, cancel) => (
         <form onSubmit={(submitted) => submit(submitted, close)} className="mt-4 space-y-4 text-sm">
           <div role="radiogroup" aria-label="Who are they?" className="grid grid-cols-2 gap-2">
             {kinds.map(({ value, label }) => (
@@ -99,7 +99,7 @@ export function GuestDialog({ event, guest, onInvited, onClose }: GuestDialogPro
             </p>
           )}
           <div className="flex justify-end gap-2 text-base">
-            <button type="button" onClick={close} className={plainButton}>
+            <button type="button" onClick={cancel} className={plainButton}>
               Cancel
             </button>
             <button type="submit" disabled={saving.isPending} className={mainButton}>

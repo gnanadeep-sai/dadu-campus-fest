@@ -18,11 +18,11 @@ interface RequestFormProps {
   wanted: { venueId: string; startsAt: string } | null;
   startsAt: Date;
   times: BookingWindow;
-  close: () => void;
+  cancel: () => void;
   onSent: () => void;
 }
 
-export function RequestForm({ events, eventId, venues, wanted, startsAt, times, close, onSent }: RequestFormProps) {
+export function RequestForm({ events, eventId, venues, wanted, startsAt, times, cancel, onSent }: RequestFormProps) {
   const [about, setAbout] = useState<About>({ eventId: eventId ?? events[0]?.id ?? "", headcount: "", requirements: "" });
   const opensAt = new Date(times.opensAt);
   const closesAt = new Date(times.closesAt);
@@ -188,7 +188,7 @@ export function RequestForm({ events, eventId, venues, wanted, startsAt, times, 
         </p>
       )}
       <div className="mt-4 flex justify-end gap-2 text-base">
-        <button type="button" onClick={close} className={plainButton}>
+        <button type="button" onClick={cancel} className={plainButton}>
           Cancel
         </button>
         <button type="submit" disabled={request.isPending} className={mainButton}>

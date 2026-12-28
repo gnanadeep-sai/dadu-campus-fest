@@ -19,7 +19,7 @@ export function BookingSettingsDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <Dialog title="Booking settings" onClose={onClose}>
-      {(close) =>
+      {(close, cancel) =>
         now ? (
           <form
             onSubmit={(event) => {
@@ -82,7 +82,7 @@ export function BookingSettingsDialog({ onClose }: { onClose: () => void }) {
               </p>
             )}
             <div className="flex justify-end gap-2 text-base">
-              <button type="button" onClick={close} className={plainButton}>
+              <button type="button" onClick={cancel} className={plainButton}>
                 Cancel
               </button>
               <button type="submit" disabled={save.isPending} className={mainButton}>

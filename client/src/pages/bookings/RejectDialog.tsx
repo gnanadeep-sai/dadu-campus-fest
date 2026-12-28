@@ -13,7 +13,7 @@ export function RejectDialog({ purpose, requester, onClose, onReject }: RejectDi
   const [reason, setReason] = useState("");
   return (
     <Dialog title={`Reject "${purpose}"?`} onClose={onClose}>
-      {(close) => (
+      {(close, cancel) => (
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -35,7 +35,7 @@ export function RejectDialog({ purpose, requester, onClose, onReject }: RejectDi
             />
           </label>
           <div className="mt-4 flex justify-end gap-2">
-            <button type="button" onClick={close} className={plainButton}>
+            <button type="button" onClick={cancel} className={plainButton}>
               Cancel
             </button>
             <button

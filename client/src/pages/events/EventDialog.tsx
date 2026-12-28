@@ -41,15 +41,15 @@ export function EventDialog({ user, event, onClose }: { user: CurrentUser; event
 
   return (
     <Dialog title={event ? "Change the event" : "Add an event"} onClose={onClose}>
-      {(close) => (
+      {(close, cancel) => (
         <form onSubmit={(submitted) => submit(submitted, close)} className="mt-4 space-y-4 text-sm">
           <label className="block font-medium">
             Name
             <input required minLength={3} maxLength={100} value={name} onChange={(changed) => setName(changed.target.value)} className={`${field} font-normal`} />
           </label>
           <label className="block font-medium">
-            Description <span className="font-normal text-ink-soft">(optional)</span>
-            <textarea rows={2} maxLength={1000} value={description} onChange={(changed) => setDescription(changed.target.value)} className={`${field} font-normal`} />
+            Description <span className="font-normal text-ink-soft">(optional, shown when someone opens the event)</span>
+            <textarea rows={5} maxLength={1000} placeholder="What happens, who it is for, and what to bring" value={description} onChange={(changed) => setDescription(changed.target.value)} className={`${field} font-normal`} />
           </label>
           <div role="radiogroup" aria-label="Who can come?" className="grid grid-cols-2 gap-2">
             {kinds.map(({ value, label, text }) => (
@@ -114,7 +114,7 @@ export function EventDialog({ user, event, onClose }: { user: CurrentUser; event
             </p>
           )}
           <div className="flex justify-end gap-2 text-base">
-            <button type="button" onClick={close} className={plainButton}>
+            <button type="button" onClick={cancel} className={plainButton}>
               Cancel
             </button>
             <button type="submit" disabled={saving.isPending} className={mainButton}>

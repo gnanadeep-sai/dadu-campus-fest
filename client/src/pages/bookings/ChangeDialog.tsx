@@ -60,7 +60,7 @@ export function ChangeDialog({ place, request, venues, others, onSave, onLeaveOu
 
   return (
     <Dialog title={`${place ? "Change" : "Place"} "${request.purpose}"`} onClose={onClose}>
-      {(close) => (
+      {(close, cancel) => (
         <form onSubmit={(event) => handleSubmit(event, close)} className="mt-2 space-y-4 text-sm">
           <ClubWishes
             request={request}
@@ -130,7 +130,7 @@ export function ChangeDialog({ place, request, venues, others, onSave, onLeaveOu
                 Leave out
               </button>
             )}
-            <button type="button" onClick={close} className={plainButton}>
+            <button type="button" onClick={cancel} className={plainButton}>
               Cancel
             </button>
             <button type="submit" disabled={!start || clash !== undefined} className={mainButton}>

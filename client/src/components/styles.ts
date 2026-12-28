@@ -27,4 +27,7 @@ export const mainButton =
   "shrink-0 rounded-md bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-hover disabled:opacity-50";
 export const plainButton =
   "shrink-0 rounded-md border border-line-strong px-4 py-2 font-semibold hover:bg-subtle disabled:opacity-50";
+// The name in a list row. Its invisible edge covers the whole row, so pressing anywhere opens it.
+// The row needs "relative", and other buttons in it need "relative" too, to stay on top.
+export const rowOpener = "text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-brand-ink";
 export const field = "mt-1 w-full min-w-0 rounded-md border border-line-strong bg-surface px-3 py-2";

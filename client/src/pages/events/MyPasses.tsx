@@ -1,15 +1,16 @@
 import { formatRupees } from "@fest/shared";
 import { useState } from "react";
-import { Phones } from "../../components/Phones";
-import { mainButton, toolbarButton } from "../../components/styles";
+import { mainButton, rowOpener, toolbarButton } from "../../components/styles";
 import { usePasses } from "../../lib/passes";
 import { formatPlace } from "../../lib/time";
 import { Badge } from "../bookings/Badge";
+import { DetailsDialog } from "./DetailsDialog";
 import { PassDialog } from "./PassDialog";
 
 export function MyPasses() {
   const { data, isError, refetch } = usePasses();
   const [shown, setShown] = useState<string | null>(null);
+  const [opened, setOpened] = useState<string | null>(null);
 
   if (!data) {
     return isError ? (
@@ -32,25 +33,20 @@ export function MyPasses() {
         {data.map((pass) => {
           const over = pass.event.endsAt !== null && Date.parse(pass.event.endsAt) <= Date.now();
           return (
-            <li key={pass.id} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
+            <li key={pass.id} className="relative flex items-center justify-between gap-4 px-4 py-3 text-sm hover:bg-subtle">
               <div className="min-w-0">
-                <h2 className="text-base font-semibold wrap-break-word">{pass.event.name}</h2>
-                <p className="text-ink-soft">{pass.cancelled ? pass.event.organiser : formatPlace(pass.event)}
-                  {pass.people > 1 && ` · ${pass.people} people`}</p>
+                <h2 className="text-base font-semibold wrap-break-word">
+                  <button type="button" aria-haspopup="dialog" onClick={() => setOpened(pass.id)} className={rowOpener}>
+                    {pass.event.name}
+                  </button>
+                </h2>
+                <p className="text-ink-soft">
+                  {pass.cancelled ? pass.event.organiser : formatPlace(pass.event)}
+                  {pass.people > 1 && ` · ${pass.people} people`}
+                </p>
                 {pass.paidPaise > 0 && (
                   <p className="text-ink-soft">
-                    {pass.cancelled ? (
-                      `${formatRupees(pass.paidPaise)} is back in your wallet`
-                    ) : (
-                      <>
-                        Paid {formatRupees(pass.paidPaise)}
-                        {!pass.checkedInAt && !over && (
-                          <>
-                            . For a refund, ask {pass.event.organiser}: <Phones phones={pass.event.phones} />
-                          </>
-                        )}
-                      </>
-                    )}
+                    {pass.cancelled ? `${formatRupees(pass.paidPaise)} is back in your wallet` : `Paid ${formatRupees(pass.paidPaise)}`}
                   </p>
                 )}
               </div>
@@ -61,7 +57,7 @@ export function MyPasses() {
               ) : over ? (
                 <Badge look="quiet" label="Over" />
               ) : (
-                <button type="button" onClick={() => setShown(pass.event.id)} className={`${toolbarButton} shrink-0`}>
+                <button type="button" onClick={() => setShown(pass.event.id)} className={`${toolbarButton} relative`}>
                   Show pass
                 </button>
               )}
@@ -69,6 +65,7 @@ export function MyPasses() {
           );
         })}
       </ul>
+      {opened && <DetailsDialog list={data} first={opened} onClose={() => setOpened(null)} />}
       {shown && <PassDialog eventId={shown} onClose={() => setShown(null)} />}
     </>
   );

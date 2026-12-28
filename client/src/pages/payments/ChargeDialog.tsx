@@ -37,7 +37,7 @@ export function ChargeDialog({ amountPaise, note, onPaid, onClose }: ChargeDialo
   }
 
   return (
-    <Dialog title={charge.isSuccess ? "Paid" : `Take ${formatRupees(amountPaise)}`} onClose={onClose}>
+    <Dialog title={charge.isSuccess ? "Paid" : `Take ${formatRupees(amountPaise)}`} nothingToLose onClose={onClose}>
       {(close) =>
         charge.isSuccess ? (
           <>

@@ -45,7 +45,7 @@ export function ByHandDialog({ request, venues, onClose }: ByHandDialogProps) {
 
   return (
     <Dialog title={`Set "${purpose}" by hand`} onClose={onClose}>
-      {(close) => (
+      {(close, cancel) => (
         <form onSubmit={(event) => handleSubmit(event, close)} className="mt-2 space-y-4 text-sm">
           <ClubWishes
             request={request}
@@ -96,7 +96,7 @@ export function ByHandDialog({ request, venues, onClose }: ByHandDialogProps) {
             </p>
           )}
           <div className="flex justify-end gap-2 text-base">
-            <button type="button" onClick={close} className={plainButton}>
+            <button type="button" onClick={cancel} className={plainButton}>
               Cancel
             </button>
             <button type="submit" disabled={save.isPending} className={mainButton}>

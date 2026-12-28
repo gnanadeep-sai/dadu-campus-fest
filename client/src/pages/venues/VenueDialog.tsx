@@ -8,14 +8,14 @@ export function AddVenueDialog({ onClose, onUpload }: { onClose: () => void; onU
   const add = useAddVenue();
   return (
     <Dialog title="Add a venue" onClose={onClose}>
-      {(close) => (
+      {(close, cancel) => (
         <>
           <VenueForm
             action="Add venue"
             isPending={add.isPending}
             error={add.error?.message}
             onSubmit={(venue) => add.mutate(venue, { onSuccess: close })}
-            close={close}
+            cancel={cancel}
           />
           <p className="mt-4 border-t border-line pt-4 text-sm text-ink-soft">
             Adding many?{" "}
@@ -40,8 +40,8 @@ export function EditVenueDialog({ venue, onClose }: { venue: Venue; onClose: () 
   const change = useChangeVenue(venue.id);
   const tooLarge = change.data?.bookingsTooLarge ?? 0;
   return (
-    <Dialog title={`Edit ${venue.name}`} onClose={onClose}>
-      {(close) =>
+    <Dialog title={`Edit ${venue.name}`} nothingToLose={tooLarge > 0} onClose={onClose}>
+      {(close, cancel) =>
         tooLarge > 0 ? (
           <div className="mt-3 text-sm">
             <p role="status">
@@ -61,7 +61,7 @@ export function EditVenueDialog({ venue, onClose }: { venue: Venue; onClose: () 
             isPending={change.isPending}
             error={change.error?.message}
             onSubmit={(wanted) => change.mutate(wanted, { onSuccess: ({ bookingsTooLarge }) => bookingsTooLarge === 0 && close() })}
-            close={close}
+            cancel={cancel}
           />
         )
       }
@@ -75,10 +75,10 @@ interface VenueFormProps {
   isPending: boolean;
   error?: string;
   onSubmit: (venue: NewVenue) => void;
-  close: () => void;
+  cancel: () => void;
 }
 
-function VenueForm({ venue, action, isPending, error, onSubmit, close }: VenueFormProps) {
+function VenueForm({ venue, action, isPending, error, onSubmit, cancel }: VenueFormProps) {
   const [name, setName] = useState(venue?.name ?? "");
   const [capacity, setCapacity] = useState(venue ? String(venue.capacity) : "");
 
@@ -112,7 +112,7 @@ function VenueForm({ venue, action, isPending, error, onSubmit, close }: VenueFo
         </p>
       )}
       <div className="flex justify-end gap-2 text-base">
-        <button type="button" onClick={close} className={plainButton}>
+        <button type="button" onClick={cancel} className={plainButton}>
           Cancel
         </button>
         <button type="submit" disabled={isPending} className={mainButton}>

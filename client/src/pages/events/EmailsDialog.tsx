@@ -31,7 +31,7 @@ export function EmailsDialog({ eventId, list, onClose }: { eventId: string; list
 
   return (
     <Dialog title={title} onClose={onClose}>
-      {(close) => (
+      {(close, cancel) => (
         <form onSubmit={(event) => submit(event, close)} className="mt-2 space-y-4 text-sm">
           <p className="text-ink-soft">{about}</p>
           <label className="block font-medium">
@@ -56,7 +56,7 @@ export function EmailsDialog({ eventId, list, onClose }: { eventId: string; list
             </div>
           )}
           <div className="flex justify-end gap-2 text-base">
-            <button type="button" onClick={close} className={plainButton}>
+            <button type="button" onClick={cancel} className={plainButton}>
               {failed.length > 0 ? "Close" : "Cancel"}
             </button>
             <button type="submit" disabled={add.isPending || emails.length === 0} className={mainButton}>

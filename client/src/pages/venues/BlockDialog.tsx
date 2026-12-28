@@ -44,7 +44,7 @@ export function BlockDialog({ venues, startsAt, times, onClose }: BlockDialogPro
 
   return (
     <Dialog title="Block rooms" onClose={onClose}>
-      {(close) => inTheWay.length > 0 ? (
+      {(close, cancel) => inTheWay.length > 0 ? (
         <CancelStep
           inTheWay={inTheWay}
           reason={reason}
@@ -120,7 +120,7 @@ export function BlockDialog({ venues, startsAt, times, onClose }: BlockDialogPro
             </p>
           )}
           <div className="flex justify-end gap-2 text-base">
-            <button type="button" onClick={close} className={plainButton}>
+            <button type="button" onClick={cancel} className={plainButton}>
               Cancel
             </button>
             <button type="submit" disabled={chosen.length === 0 || block.isPending} className={mainButton}>

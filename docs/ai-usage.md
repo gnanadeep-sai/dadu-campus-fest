@@ -367,5 +367,13 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **Tested by the AI:** 266 tests, types, build, a fresh seed run twice, and the changed pages in the browser.
 - **Developer review:** pending.
 
+### Event popup (2026-12-28)
+- **Prompts:** 244 to 252
+- **Developer decided:** pressing an event opens a popup with its description and all details; no refund line under a pass; a way to go to the next event, with the whole card swiping between the arrows on a spring (the first version, a short fading slide, was rejected); popups close with a click outside, and ask first when typed work or a chosen file would be lost.
+- **AI produced:** the popup, used by the schedule and "My passes", and a shorter schedule list.
+- **AI choices to review:** descriptions and contact numbers moved from the list into the popup; arrows beside the popup and the arrow keys; no question when buying coupons or typing a payment code.
+- **Tested by the AI:** 266 tests; opening, buying from the popup and writing a description in the browser.
+- **Developer review:** pending.
+
 ## Chat links
 To be added by the developer.

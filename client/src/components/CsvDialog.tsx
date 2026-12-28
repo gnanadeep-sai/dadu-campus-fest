@@ -1,4 +1,6 @@
 import { type DragEvent, useEffect, useRef, useState } from "react";
+import { useConfirm } from "./ConfirmDialog";
+import { useOutsideClick } from "./useOutsideClick";
 
 interface CsvResult {
   line: number;
@@ -25,6 +27,20 @@ export function CsvDialog({ title, hint, example, totals, upload, onClose }: Csv
 
   // The browser's own popup: it dims the page, keeps the keyboard inside and closes on Escape.
   useEffect(() => dialog.current?.showModal(), []);
+  const confirm = useConfirm();
+  const isWaiting = file !== null && !upload.data;
+  async function cancel() {
+    if (upload.isPending) return;
+    const question = {
+      title: "Cancel the upload?",
+      details: [`${file?.name} has not been uploaded yet.`],
+      action: "Cancel upload",
+      dismiss: "Keep the file",
+      danger: true,
+    };
+    if (!isWaiting || (await confirm(question))) dialog.current?.close();
+  }
+  const outsideClick = useOutsideClick(cancel);
 
   function choose(files: FileList | null) {
     const [first, ...others] = files ?? [];
@@ -48,8 +64,17 @@ export function CsvDialog({ title, hint, example, totals, upload, onClose }: Csv
       ref={dialog}
       aria-labelledby="csv-title"
       onClose={onClose}
+      {...outsideClick}
+      // Stopped at the key, as in Dialog. onCancel is for the "back" gesture on a phone.
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || !isWaiting) return;
+        event.preventDefault();
+        cancel();
+      }}
       onCancel={(event) => {
-        if (upload.isPending) event.preventDefault();
+        if (event.target !== event.currentTarget || !isWaiting) return; // the file box has a "cancel" of its own
+        event.preventDefault();
+        cancel();
       }}
       // These are on the whole popup, so a file dropped a little outside the box still counts.
       onDragOver={(event) => {
@@ -72,7 +97,7 @@ export function CsvDialog({ title, hint, example, totals, upload, onClose }: Csv
           type="button"
           aria-label="Close"
           disabled={upload.isPending}
-          onClick={() => dialog.current?.close()}
+          onClick={cancel}
           className="flex size-9 items-center justify-center rounded-full text-xl text-ink-faint hover:bg-subtle disabled:opacity-50"
         >
           ×

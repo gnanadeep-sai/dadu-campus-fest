@@ -14,12 +14,12 @@ interface NormalFormProps {
   wanted: { venueId: string } | null;
   startsAt: Date;
   times: BookingWindow;
-  close: () => void;
+  cancel: () => void;
   onSent: () => void;
 }
 
 // One exact room and time.
-export function NormalForm({ events, eventId, venues, bookings, wanted, startsAt, times, close, onSent }: NormalFormProps) {
+export function NormalForm({ events, eventId, venues, bookings, wanted, startsAt, times, cancel, onSent }: NormalFormProps) {
   const closesAt = new Date(times.closesAt);
   const [about, setAbout] = useState<About>({ eventId: eventId ?? events[0]?.id ?? "", headcount: "", requirements: "" });
   const [venueId, setVenueId] = useState(wanted?.venueId ?? venues[0]?.id ?? "");
@@ -88,7 +88,7 @@ export function NormalForm({ events, eventId, venues, bookings, wanted, startsAt
         </p>
       )}
       <div className="mt-4 flex justify-end gap-2 text-base">
-        <button type="button" onClick={close} className={plainButton}>
+        <button type="button" onClick={cancel} className={plainButton}>
           Cancel
         </button>
         <button type="submit" disabled={request.isPending || tooSmall || taken.length > 0} className={mainButton}>

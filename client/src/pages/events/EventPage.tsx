@@ -133,6 +133,15 @@ export function EventPage({ user }: { user: CurrentUser }) {
             {event.takenPaise > 0 && ` · ${formatRupees(event.takenPaise)} taken`}
           </p>
           <p>{event.phones.length > 0 ? <>Contact: <Phones phones={event.phones} /></> : "No contact number"}</p>
+          {event.description ? (
+            <p className="mt-1 line-clamp-3 whitespace-pre-line text-ink wrap-break-word">{event.description}</p>
+          ) : (
+            canChange && (
+              <button type="button" onClick={() => setOpen("event")} className="font-medium text-brand-ink hover:underline">
+                Add a description
+              </button>
+            )
+          )}
         </div>
         {event.cancelled ? (
           <Badge look="bad" label="Cancelled" />

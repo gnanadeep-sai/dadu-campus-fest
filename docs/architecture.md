@@ -139,6 +139,7 @@ event ──> room requested ──> approved ──> passes scanned at the gate
 - Giving up only the room keeps the event and its passes; it goes back to "to be announced". Coordinators and admins see every event that has passes but no room, with the club's contact numbers.
 - **Cancelling an event** does everything in one transaction: requests withdrawn, room freed, everyone who paid refunded. It is not possible once the event has started.
 - **Contact numbers:** a club has up to two on its profile, shown on all its events, and up to three extra ones per event. A public event needs at least one.
+- Pressing an event in the schedule or in "My passes" opens its description and details in a popup. The list itself shows only what is needed to choose. Arrows beside the popup, or the arrow keys, go through the list in its order.
 - An event belongs to whoever made it. Other clubs get "does not exist" for its page.
 - A guest sees only their own details and can change their answer until the event starts.
 - `guests_answer_recorded` keeps the answer and its time together; each email can be on a guest list once.

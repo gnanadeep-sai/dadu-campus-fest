@@ -73,6 +73,8 @@ export const scheduledEventSchema = z.object({
   endsAt: z.string().nullable(),
 });
 
+export type ScheduledEvent = z.infer<typeof scheduledEventSchema>;
+
 export const scheduleSchema = z.array(
   scheduledEventSchema.extend({
     // The person looking at it.

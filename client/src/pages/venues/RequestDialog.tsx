@@ -23,9 +23,9 @@ export function RequestDialog({ onClose, onSent, bookings, ...form }: RequestDia
   const events = own.data?.filter(({ cancelled, room }) => !cancelled && room.state !== "booked" && room.state !== "waiting");
   return (
     <Dialog title="Request a room" wide onClose={onClose}>
-      {(close) => {
+      {(close, cancel) => {
         const actions = {
-          close,
+          cancel,
           onSent: () => {
             onSent();
             close();

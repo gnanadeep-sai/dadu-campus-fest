@@ -27,7 +27,7 @@ export function BuyCouponDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Dialog title="Buy coupons" onClose={onClose}>
+    <Dialog title="Buy coupons" nothingToLose onClose={onClose}>
       {(close) => (
         <form onSubmit={(event) => submit(event, close)} className="mt-4">
           <div className="grid grid-cols-3 gap-2">

@@ -1451,6 +1451,55 @@ Important: Do not limit yourself to superficial cleanup. I want you to investiga
 Work systematically, make changes directly, and do not stop after producing an audit report. Complete the cleanup.
 ```
 
+**244.** 23:27
+```text
+remove the line For a refund, ask Film Club: +91 00000 10100, +91 00000 20100
+there is no reason for that. let each event have a pop up open when clicked upon kind of like an event page where they can give descriptions for their event and in there u can see all the details.
+```
+
+**245.** 23:33
+```text
+let people navigate all the event pages by having a next button. also make such that popups can close when clicked in empty area.
+```
+
+**246.** 23:34
+```text
+ion like those navigation buttons. figure out a better way
+```
+
+**247.** 23:37
+```text
+add a swipe animation and visual feedback on the button on click
+```
+
+**248.** 23:37 (Replying to the AI's lines about forms and the upload popup staying open)
+```text
+yea for this, add a pop up when they click outside or cancel or close asking them if they want to discard wtv or cancel upload or wtv is suitable
+```
+
+**249.** 23:48
+```text
+ehhh ion like the animation.
+```
+(Then chose "Whole card swipes" from the AI's four options.)
+
+**250.** 23:50
+```text
+the arrow goes transparent on hover which shouldnt happen. the arrow button feels soft on click, make it a bit clickier
+```
+
+## 2026-12-29
+
+**251.** 00:08
+```text
+the buttons shdnt shrink that much on click. let the card swipes be in between the arrows in desktop and wtv is equivalent of this on mobile
+```
+
+**252.** 00:10
+```text
+the right swipe feels weird? there is no proper physics. on the ends make the buttons disabled rather than removing em so ppl dont accidentally click it and close the entire thing
+```
+
 ## Side chat, 2026-12-25
 
 A side chat split off from the main session.

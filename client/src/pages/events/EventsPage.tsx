@@ -2,13 +2,13 @@ import { type CurrentUser, formatRupees, type OwnEvent, type ScheduleItem } from
 import { useState } from "react";
 import { Link, Navigate, NavLink, useParams } from "react-router";
 import { useConfirm } from "../../components/ConfirmDialog";
-import { Phones } from "../../components/Phones";
-import { fittedPage, mainButton, pageTitle, panel, panelScroll, toolbarButton } from "../../components/styles";
+import { fittedPage, mainButton, pageTitle, panel, panelScroll, rowOpener, toolbarButton } from "../../components/styles";
 import { useOwnEvents, useSchedule } from "../../lib/events";
 import { useGates, useGetPass } from "../../lib/passes";
 import { formatDay, formatPlace, formatTime } from "../../lib/time";
 import { Badge } from "../bookings/Badge";
 import { GateList } from "../gate/GateList";
+import { DetailsDialog } from "./DetailsDialog";
 import { EventDialog } from "./EventDialog";
 import { MyPasses } from "./MyPasses";
 import { PassDialog } from "./PassDialog";
@@ -94,6 +94,7 @@ function Schedule({ canGetPasses }: { canGetPasses: boolean }) {
   const getPass = useGetPass();
   const confirm = useConfirm();
   const [shown, setShown] = useState<string | null>(null);
+  const [opened, setOpened] = useState<string | null>(null);
   if (!data) return <Status isError={isError} retry={refetch} />;
   if (data.length === 0) return <p className="p-4 text-ink-soft">No events have been announced yet.</p>;
 
@@ -111,6 +112,9 @@ function Schedule({ canGetPasses }: { canGetPasses: boolean }) {
     getPass.mutate({ eventId: id, pricePaise, people: peoplePerPass }, { onSuccess: () => setShown(id) });
   }
 
+  const passAction = ({ hasPass, pricePaise }: ScheduleItem) => (hasPass ? "Show pass" : pricePaise > 0 ? "Buy a pass" : "Get a pass");
+  const openPass = (event: ScheduleItem) => (event.hasPass ? setShown(event.id) : get(event));
+
   // The list arrives in order of time, so each day is one group. Events without a room are last.
   const days = new Map<string, ScheduleItem[]>();
   for (const event of data) {
@@ -122,25 +126,23 @@ function Schedule({ canGetPasses }: { canGetPasses: boolean }) {
       <h2 className="sticky top-0 z-10 border-b border-line bg-surface px-4 py-2 text-sm font-semibold">{day}</h2>
       <ul className="divide-y divide-line border-b border-line">
         {events.map((event) => (
-          <li key={event.id} className="gap-4 px-4 py-3 text-sm sm:flex">
+          <li key={event.id} className="relative gap-4 px-4 py-3 text-sm hover:bg-subtle sm:flex">
             <p className="w-40 shrink-0 text-ink-soft tabular-nums max-sm:empty:hidden">
               {event.startsAt && event.endsAt ? `${formatTime(event.startsAt)} – ${formatTime(event.endsAt)}` : "TBA"}
             </p>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-2">
-                <h3 className="text-base font-semibold wrap-break-word">{event.name}</h3>
+                <h3 className="min-w-0 text-base font-semibold wrap-break-word">
+                  <button type="button" aria-haspopup="dialog" onClick={() => setOpened(event.id)} className={rowOpener}>
+                    {event.name}
+                  </button>
+                </h3>
                 {event.visibility === "private" && <Badge look="quiet" label="Private" />}
               </div>
               <p className="text-ink-soft wrap-break-word">
                 {event.venue ?? "Room to be announced"} · {event.organiser}
                 {event.startsAt && Date.parse(event.startsAt) <= Date.now() && <span className="font-medium text-brand-ink"> · On now</span>}
               </p>
-              {event.phones.length > 0 && (
-                <p className="text-ink-soft">
-                  Contact: <Phones phones={event.phones} />
-                </p>
-              )}
-              {event.description && <p className="mt-1 whitespace-pre-line wrap-break-word">{event.description}</p>}
               {getPass.isError && getPass.variables.eventId === event.id && (
                 <p role="alert" className="mt-1 text-danger-ink">
                   {getPass.error.message}
@@ -153,19 +155,19 @@ function Schedule({ canGetPasses }: { canGetPasses: boolean }) {
                 {event.peoplePerPass > 1 && <span className="block text-xs font-normal text-ink-soft">for {event.peoplePerPass} people</span>}
               </span>
               {event.isOwn ? (
-                <Link to={`/event/${event.id}`} className={`${toolbarButton} flex items-center`}>
+                <Link to={`/event/${event.id}`} className={`${toolbarButton} relative flex items-center`}>
                   Your event
                 </Link>
               ) : (
                 (event.hasPass || canGetPasses) && (
                   <button
                     type="button"
-                    aria-label={`${event.hasPass ? "Show pass" : event.pricePaise > 0 ? "Buy a pass" : "Get a pass"} for ${event.name}`}
+                    aria-label={`${passAction(event)} for ${event.name}`}
                     disabled={getPass.isPending}
-                    onClick={() => (event.hasPass ? setShown(event.id) : get(event))}
-                    className={`${toolbarButton} ${event.hasPass ? "text-brand-ink" : ""}`}
+                    onClick={() => openPass(event)}
+                    className={`${toolbarButton} relative ${event.hasPass ? "text-brand-ink" : ""}`}
                   >
-                    {event.hasPass ? "Show pass" : event.pricePaise > 0 ? "Buy a pass" : "Get a pass"}
+                    {passAction(event)}
                   </button>
                 )
               )}
@@ -178,6 +180,34 @@ function Schedule({ canGetPasses }: { canGetPasses: boolean }) {
   return (
     <>
       {list}
+      {opened && (
+        <DetailsDialog
+          list={data.map((event) => ({ id: event.id, event }))}
+          first={opened}
+          onClose={() => setOpened(null)}
+          action={(event, close) =>
+            event.isOwn ? (
+              <Link to={`/event/${event.id}`} className={mainButton}>
+                Manage event
+              </Link>
+            ) : (
+              (event.hasPass || canGetPasses) && (
+                <button
+                  type="button"
+                  disabled={getPass.isPending}
+                  onClick={() => {
+                    close();
+                    openPass(event);
+                  }}
+                  className={mainButton}
+                >
+                  {passAction(event)}
+                </button>
+              )
+            )
+          }
+        />
+      )}
       {shown && <PassDialog eventId={shown} saysWhere onClose={() => setShown(null)} />}
     </>
   );
