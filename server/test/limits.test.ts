@@ -7,9 +7,12 @@ import { afterAll, describe, expect, it } from "vitest";
 import type { z } from "zod";
 import { app } from "../src/app";
 import { pool } from "../src/db";
-import { loginAs } from "./helpers";
+import { clearEvents, loginAs } from "./helpers";
 
-afterAll(() => pool.end());
+afterAll(async () => {
+  await clearEvents(); // other test files delete people, which an event would prevent
+  await pool.end();
+});
 
 const id = crypto.randomUUID();
 const start = "2026-12-31T10:00:00Z";

@@ -5,6 +5,7 @@ import { useLogout } from "../lib/auth";
 import { gateHome } from "../lib/main-gate";
 import { type ThemeChoice, useTheme } from "../lib/theme";
 import { Avatar } from "./Avatar";
+import { Bell } from "./Bell";
 import { ArrowIcon, MenuIcon, MoonIcon, SunIcon } from "./icons";
 import { Popover } from "./Popover";
 import { popup } from "./styles";
@@ -25,7 +26,8 @@ export function TopBar({ user }: { user: CurrentUser | null | undefined }) {
         </Link>
         {user && <Navigation links={links} oneRow={oneRow} />}
         {user && (
-          <div className="ml-auto flex h-14 shrink-0 items-center">
+          <div className="ml-auto flex h-14 shrink-0 items-center gap-2">
+            <Bell key={user.id} />
             <AccountMenu user={user} />
           </div>
         )}

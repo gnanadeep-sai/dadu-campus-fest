@@ -14,3 +14,4 @@ export * from "./passes";
 export * from "./dashboard";
 export * from "./main-gate";
 export * from "./activity";
+export * from "./updates";

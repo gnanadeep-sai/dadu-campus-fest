@@ -136,7 +136,7 @@ export async function withdrawRequest(id: string, userId: string): Promise<Outco
   const own = and(eq(flexibleRequests.id, id), eq(flexibleRequests.requestedBy, userId));
   const done = await db.transaction(async (tx) => {
     const [row] = await tx.update(flexibleRequests).set({ status: "withdrawn" }).where(and(own, eq(flexibleRequests.status, "waiting"))).returning();
-    if (row) await record(tx, { action: "rooms.cancel", eventId: row.eventId, details: "Took the request back" });
+    if (row) await record(tx, { action: "rooms.withdraw", eventId: row.eventId });
     return row;
   });
   if (done) return { ok: true, id };

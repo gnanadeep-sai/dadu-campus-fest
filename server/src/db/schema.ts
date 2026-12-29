@@ -81,6 +81,8 @@ export const users = pgTable(
     pictureUrl: text("picture_url"),
     // For clubs: up to two numbers, shown on every event of theirs.
     phones: text().array().notNull().default(sql`'{}'`),
+    // The newest line of the activity log they had seen in their updates, for the number on the bell.
+    updatesSeen: bigint("updates_seen", { mode: "number" }).notNull().default(0),
 
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

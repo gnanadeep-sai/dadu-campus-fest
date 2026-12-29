@@ -15,6 +15,7 @@ import { guestPassRouter, guestsRouter } from "./modules/guests/routes";
 import { mainGateRouter } from "./modules/main-gate/routes";
 import { passesRouter } from "./modules/passes/routes";
 import { membersRouter, rolesRouter } from "./modules/roles/routes";
+import { updatesRouter } from "./modules/updates/routes";
 import { venuesRouter } from "./modules/venues/routes";
 import { walletRouter } from "./modules/wallet/routes";
 
@@ -51,6 +52,7 @@ app.use("/api/events", requireLogin, eventsRouter);
 app.use("/api/passes", requireLogin, passesRouter);
 app.use("/api/guests", requireLogin, guestsRouter);
 app.use("/api/main-gate", requireLogin, mainGateRouter);
+app.use("/api/updates", requireLogin, updatesRouter);
 app.use("/api/guest-pass", guestPassRouter); // no login: guests have no account
 
 // Order matters: these run only if nothing above handled the request.

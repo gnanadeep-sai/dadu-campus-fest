@@ -43,6 +43,14 @@ export function LockIcon() {
   );
 }
 
+export function BellIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" strokeLinecap="round" strokeLinejoin="round" className="size-5 fill-none stroke-current stroke-2">
+      <path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15L6 16Zm4 5h4" />
+    </svg>
+  );
+}
+
 export function RefreshIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" strokeLinecap="round" strokeLinejoin="round" className={largeIcon}>

@@ -232,6 +232,13 @@
       "when": 1798565062044,
       "tag": "0032_activity",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798566017475,
+      "tag": "0033_updates_seen",
+      "breakpoints": true
     }
   ]
 }

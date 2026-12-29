@@ -220,6 +220,15 @@ club asks for a guest ──> admin approves ──> QR by email ──> scanned
 - The seed fills the log from the older bookings, payments, passes and scans. Changes that no other table remembers (sign-ins, edits, roles) start on the day the log was added.
 - A new action needs a name in `shared/src/activity.ts`, a `record` call, and a line in `refusals.ts` for its address.
 
+## Updates (the bell)
+
+- Everyone has a bell at the top with news about them: a pass given or taken back, a refund, a room approved, rejected or lost, a guest decided, a new role, name or gate times. People with a pass for an event, and its helpers, also hear when it is cancelled, renamed, gets a room or loses it.
+- Nothing extra is stored: the list is read from the activity log. So cancelling an event with 2000 passes writes one line and not 2000.
+- Only what happened after someone got their pass counts, and never what they did themselves. Reasons written for the club are not shown to pass holders.
+- Each person has one number, `users.updates_seen`: the newest line they have seen. Everything above it is new. It only goes up.
+- The page asks every 15 seconds and shows the latest 50.
+- "Cancel a room" and "Take back a room request" are separate actions in the log, because only the first is news for pass holders.
+
 ## Managing members
 - Each email gets its own result, so valid ones are added even when others have mistakes.
 - A person has one role, so adding someone who already has another role moves them.

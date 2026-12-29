@@ -33,8 +33,9 @@ export function App() {
     // Both keep room for a scrollbar on the two sides, so the page is centred exactly behind popups.
     <div className="flex h-dvh flex-col bg-page text-ink">
       <TopBar user={me.data?.needsName ? null : me.data} />
-      {/* A new key for each section makes it start from the top instead of keeping the old scroll position */}
-      <main key={section} className="relative min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable_both-edges]">
+      {/* A new key for each section makes it start from the top instead of keeping the old scroll position.
+          "isolate" keeps everything in the page, such as sticky table headings, below the menus of the top bar */}
+      <main key={section} className="relative isolate min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable_both-edges]">
         {/* A page marked data-own-scroll fits the window and scrolls inside itself (not on phones) */}
         <div className="mx-auto max-w-4xl px-4 py-8 md:has-data-own-scroll:h-full">
           {section === "guest" ? (

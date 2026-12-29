@@ -79,7 +79,8 @@ Learning matters as much as shipping. Keep replies calm and short, with one main
 - [x] Admin dashboard: live (every 5 seconds) pending approvals, rooms in use, sales, footfall. Rules in `docs/architecture.md`
 - [ ] Remind them (asked 2026-12-29): CSV export and import wherever people usually expect it. Exports: payments and earnings, members, passes and guests of an event, bookings, venues, wallet history. Imports: guests; members and venues already have one
 - [x] Activity log (their idea, 2026-12-29): every action and refused attempt, with filters, at `/log` for people who manage users. A new action must call `record` and be added to `refusals.ts`. Rules in `docs/architecture.md`
-- [ ] Next, one at a time with a commit after each (their decision, 2026-12-29): updates list with a bell, announcements, stall list in the wallet, public event page with its own link
+- [x] Updates with a bell for everyone: read from the activity log, chosen in `modules/updates/updates.ts`
+- [ ] Next, one at a time with a commit after each (their decision, 2026-12-29): announcements, stall list in the wallet, public event page with its own link
 - [ ] Remind them (asked 2026-12-29): go back and check the permissions of every role once
 - [ ] UI/UX polish, after the creative features: consistent look, phone layout, clear loading/error/empty messages, accessibility, first-time user walkthrough
 - [ ] Security review, small load test, one-page security note, pitch

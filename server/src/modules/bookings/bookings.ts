@@ -307,7 +307,8 @@ export async function cancelBooking(id: string, userId: string): Promise<Outcome
       .set({ status: "cancelled" })
       .where(and(own, inArray(bookings.status, ["pending", "approved"]), gt(bookings.startsAt, new Date())))
       .returning();
-    if (row) await record(tx, { action: "rooms.cancel", eventId: row.eventId, venueId: row.venueId, details: timeRange(row.startsAt, row.endsAt) });
+    // Only an approved one has a decision. Giving up a waiting request is no news for people with a pass.
+    if (row) await record(tx, { action: row.decidedAt ? "rooms.cancel" : "rooms.withdraw", eventId: row.eventId, venueId: row.venueId, details: timeRange(row.startsAt, row.endsAt) });
     return row;
   });
   if (cancelled) return { ok: true, id };

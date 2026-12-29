@@ -444,5 +444,13 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **Tested by the AI:** all tests, including a line that is undone with its action and eight people at once; the page and filters in the browser on desktop and at phone size.
 - **Developer review:** pending.
 
+### 2026-12-29: Updates with a bell
+- **Prompt:** 295. Chosen by the developer from the list of the audit.
+- **AI produced:** migration `0033`, the updates read from the activity log, the bell, and tests.
+- **AI choices to review:** which actions are news and for whom, the wording, a check every 15 seconds, the latest 50 only.
+- **Fixed on the way:** sticky table headings covered the menus of the top bar; one test file left an event behind, which made others fail depending on their order.
+- **Tested by the AI:** all tests; the bell in the browser on desktop and at phone size.
+- **Developer review:** pending.
+
 ## Chat links
 To be added by the developer.

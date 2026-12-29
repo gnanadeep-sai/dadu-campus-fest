@@ -44,7 +44,7 @@ const tried: Record<string, Action | null | ((req: Request) => Action)> = {
   "PATCH /api/bookings/window": "settings.hours",
   "PATCH /api/bookings/settings": "settings.requests",
   "POST /api/allotment/requests": "rooms.request",
-  "POST /api/allotment/requests/:id/withdraw": "rooms.cancel",
+  "POST /api/allotment/requests/:id/withdraw": "rooms.withdraw",
   "POST /api/allotment/requests/:id/reject": "rooms.reject",
   "POST /api/allotment/requests/:id/by-hand": "rooms.preset",
   "POST /api/allotment/confirm": "rooms.approve",
