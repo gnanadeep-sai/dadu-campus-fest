@@ -1,11 +1,12 @@
-import { type BlockResult, type BookingWindow, LIMITS, type Venue } from "@fest/shared";
+import { type BookingWindow, LIMITS, type Venue } from "@fest/shared";
 import { useState } from "react";
 import { Dialog } from "../../components/Dialog";
 import { fromMoment, MomentFields, toMoment } from "../../components/MomentFields";
 import { field, mainButton, plainButton } from "../../components/styles";
 import { TextBox } from "../../components/TextBox";
 import { useBlockRooms } from "../../lib/bookings";
-import { dayOf, formatRange, HOUR } from "../../lib/time";
+import { dayOf, HOUR } from "../../lib/time";
+import { CancelStep } from "./CancelStep";
 
 interface BlockDialogProps {
   venues: Venue[];
@@ -48,7 +49,8 @@ export function BlockDialog({ venues, startsAt, times, onClose }: BlockDialogPro
       {(close, cancel) => inTheWay.length > 0 ? (
         <CancelStep
           inTheWay={inTheWay}
-          reason={reason}
+          action="block"
+          reason={reason.trim()}
           onBack={block.reset}
           onAgree={() => send(inTheWay.map(({ id }) => id), close)}
         />
@@ -124,45 +126,5 @@ export function BlockDialog({ venues, startsAt, times, onClose }: BlockDialogPro
         </form>
       )}
     </Dialog>
-  );
-}
-
-interface CancelStepProps {
-  inTheWay: BlockResult["inTheWay"];
-  reason: string;
-  onBack: () => void;
-  onAgree: () => void;
-}
-
-// The second step, only when rooms are already booked: exactly what will be cancelled.
-function CancelStep({ inTheWay, reason, onBack, onAgree }: CancelStepProps) {
-  const total = inTheWay.length === 1 ? "1 booking" : `${inTheWay.length} bookings`;
-  return (
-    <div className="mt-3 text-sm">
-      <p role="status">
-        {inTheWay.length === 1 ? "This approved booking is" : `These ${total} are approved and`} in the way. If you continue,{" "}
-        {inTheWay.length === 1 ? "it is" : "they are"} cancelled and the people who booked see your reason: “{reason.trim()}”.
-      </p>
-      <ul className="mt-3 max-h-64 divide-y divide-line overflow-y-auto rounded-md border border-line-strong">
-        {inTheWay.map((booking) => (
-          <li key={booking.id} className="px-3 py-2 wrap-break-word">
-            <p>
-              <span className="font-medium">{booking.venue}</span> · {booking.purpose}
-            </p>
-            <p className="text-ink-soft">
-              {booking.requestedBy} · {formatRange(booking.startsAt, booking.endsAt)}
-            </p>
-          </li>
-        ))}
-      </ul>
-      <div className="mt-4 flex justify-end gap-2 text-base">
-        <button type="button" autoFocus onClick={onBack} className={plainButton}>
-          Go back
-        </button>
-        <button type="button" onClick={onAgree} className="rounded-md bg-danger px-4 py-2 font-semibold text-white hover:bg-danger-hover">
-          Cancel {total} and block
-        </button>
-      </div>
-    </div>
   );
 }

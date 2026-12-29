@@ -1,9 +1,9 @@
-import { importVenuesSchema, newVenueSchema } from "@fest/shared";
+import { deleteVenueSchema, importVenuesSchema, newVenueSchema } from "@fest/shared";
 import { type Request, Router } from "express";
 import { z } from "zod";
-import { requirePermission } from "../../middleware/auth";
+import { requirePermission, userOf } from "../../middleware/auth";
 import { badRequest, refused } from "../../outcome";
-import { addVenue, changeVenue, importVenues, listVenues } from "./venues";
+import { addVenue, changeVenue, deleteVenue, importVenues, listVenues } from "./venues";
 
 export const venuesRouter = Router();
 
@@ -32,6 +32,14 @@ venuesRouter.patch("/:id", isAdmin, async (req: Request<{ id: string }>, res) =>
   if (!body.success) return badRequest(res, body.error);
   const outcome = await changeVenue(req.params.id, body.data);
   if (outcome.ok) res.json({ bookingsTooLarge: outcome.bookingsTooLarge });
+  else refused(res, outcome);
+});
+
+venuesRouter.post("/:id/delete", isAdmin, async (req: Request<{ id: string }>, res) => {
+  const body = deleteVenueSchema.safeParse(req.body);
+  if (!body.success) return badRequest(res, body.error);
+  const outcome = await deleteVenue(req.params.id, userOf(req as Request).id, body.data.cancelIds);
+  if (outcome.ok) res.json({ deleted: outcome.deleted, inTheWay: outcome.inTheWay });
   else refused(res, outcome);
 });
 

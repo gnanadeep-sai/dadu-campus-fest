@@ -76,7 +76,10 @@ async function addPeople(byRole: Record<string, string[]>) {
 // Safe to run repeatedly. Existing venues are left unchanged, people are only added when there are
 // none of ours, and bookings only when few are left.
 const FEW_BOOKINGS = 50;
-const addedVenues = await db.insert(venues).values(demoVenues).onConflictDoNothing().returning({ id: venues.id });
+// Deleted ones count too, so that they do not come back.
+const known = new Set((await db.select({ name: venues.name }).from(venues)).map(({ name }) => name.toLowerCase()));
+const missing = demoVenues.filter(({ name }) => !known.has(name.toLowerCase()));
+const addedVenues = missing.length > 0 ? await db.insert(venues).values(missing).onConflictDoNothing().returning({ id: venues.id }) : [];
 
 const [anyone] = await db.select({ id: users.id }).from(users).where(inArray(users.email, people.map(emailOf))).limit(1);
 let addedPeople = anyone ? 0 : await addPeople(demoPeople);
@@ -101,7 +104,7 @@ if ((ours?.bookings ?? 0) < FEW_BOOKINGS) {
   if (!deciderId || !settings) throw new Error("The seed needs a coordinator and the fest settings");
 
   const rows = sampleBookings({
-    venues: await db.select().from(venues).orderBy(venues.name),
+    venues: await db.select().from(venues).where(isNull(venues.deletedAt)).orderBy(venues.name),
     clubs: new Map(clubs.map((name) => [name, idOf(name) ?? ""])),
     deciderId,
     opens: settings.bookingsOpenAt,
@@ -137,7 +140,7 @@ for (const [i, name] of clubs.entries()) {
     .where(and(eq(users.email, emailOf(name)), eq(users.phones, [])));
 }
 const samples = sampleRequests({
-  venues: await db.select().from(venues),
+  venues: await db.select().from(venues).where(isNull(venues.deletedAt)),
   clubs: new Map(clubs.flatMap((name) => found.filter(({ email }) => email === emailOf(name)).map(({ id }) => [name, id]))),
   opens: settings.bookingsOpenAt,
   closes: settings.bookingsCloseAt,

@@ -53,6 +53,7 @@ const tried: Record<string, Action | null | ((req: Request) => Action)> = {
   "POST /api/allotment/search": null, // only looks for a plan
   "POST /api/venues/": "venues.add",
   "PATCH /api/venues/:id": "venues.change",
+  "POST /api/venues/:id/delete": "venues.delete",
   "POST /api/venues/import": "venues.add",
   "POST /api/roles/": "roles.add",
   "PATCH /api/roles/:id": "roles.permission",

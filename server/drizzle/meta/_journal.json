@@ -260,6 +260,13 @@
       "when": 1798571179663,
       "tag": "0036_removed_people",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798578859665,
+      "tag": "0037_deleted_venues",
+      "breakpoints": true
     }
   ]
 }

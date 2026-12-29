@@ -57,6 +57,7 @@ export const activityGroups = {
     "rooms.unblock": "Unblock a room",
     "venues.add": "Add a room",
     "venues.change": "Edit a room",
+    "venues.delete": "Delete a room",
   },
   "People and roles": {
     "people.add": "Add a person",

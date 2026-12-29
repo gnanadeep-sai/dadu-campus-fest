@@ -1,13 +1,16 @@
-import { MAX_VENUES, newVenueSchema, type NewVenue, TOO_MANY_VENUES, type VenueResult } from "@fest/shared";
-import { and, asc, eq, gt, max } from "drizzle-orm";
+import { type DeleteVenueResult, MAX_VENUES, newVenueSchema, type NewVenue, TOO_MANY_VENUES, type VenueResult } from "@fest/shared";
+import { and, asc, eq, gt, inArray, isNull, max } from "drizzle-orm";
 import { readCsv } from "../../csv";
 import { db } from "../../db";
 import { dbErrorCode, UNIQUE_VIOLATION } from "../../db/errors";
-import { bookings, venues } from "../../db/schema";
+import { personName } from "../../db/person-name";
+import { bookings, flexibleRequests, users, venues } from "../../db/schema";
 import { type Outcome, type Refusal, refuse } from "../../outcome";
+import { timeRange } from "../../short-time";
 import { changesBetween, record } from "../activity/record";
 
-export const listVenues = () => db.select().from(venues).orderBy(asc(venues.name));
+const about = { id: venues.id, name: venues.name, capacity: venues.capacity };
+export const listVenues = () => db.select(about).from(venues).where(isNull(venues.deletedAt)).orderBy(asc(venues.name));
 
 const readable = ({ name, capacity }: NewVenue) => ({ Name: name, Capacity: String(capacity) });
 
@@ -26,7 +29,7 @@ export async function addVenue(wanted: NewVenue): Promise<Outcome> {
 export async function changeVenue(id: string, wanted: NewVenue): Promise<{ ok: true; bookingsTooLarge: number } | Refusal> {
   try {
     const found = await db.transaction(async (tx) => {
-      const [before] = await tx.select().from(venues).where(eq(venues.id, id)).for("update");
+      const [before] = await tx.select().from(venues).where(and(eq(venues.id, id), isNull(venues.deletedAt))).for("update");
       if (!before) return false;
       await tx.update(venues).set(wanted).where(eq(venues.id, id));
       const changes = changesBetween(readable(before), readable(wanted));
@@ -43,6 +46,66 @@ export async function changeVenue(id: string, wanted: NewVenue): Promise<{ ok: t
     and(eq(bookings.venueId, id), eq(bookings.status, "approved"), gt(bookings.endsAt, new Date()), gt(bookings.headcount, wanted.capacity)),
   );
   return { ok: true, bookingsTooLarge };
+}
+
+const DELETED = "The room was deleted";
+
+// Bookings and requests that are not over are cancelled only if the admin has already seen and agreed
+// to each one; otherwise they are sent back and nothing changes. Past ones stay as they are.
+export async function deleteVenue(id: string, adminId: string, cancelIds: string[]): Promise<Outcome<DeleteVenueResult>> {
+  return db.transaction(async (tx) => {
+    // Everything that books or gives out this room locks the row too, so nothing new can slip in.
+    const [room] = await tx.select().from(venues).where(and(eq(venues.id, id), isNull(venues.deletedAt))).for("update");
+    if (!room) return refuse(404, "This room no longer exists");
+
+    const ahead = and(eq(bookings.venueId, id), gt(bookings.endsAt, new Date()));
+    const taken = await tx
+      .select({ booking: bookings, requestedBy: personName() })
+      .from(bookings)
+      .innerJoin(users, eq(users.id, bookings.requestedBy))
+      .where(and(ahead, inArray(bookings.status, ["pending", "approved"])))
+      .orderBy(bookings.startsAt, bookings.id)
+      .for("update", { of: bookings }); // their clubs may be cancelling them right now
+    const agreed = new Set(cancelIds);
+    if (taken.some(({ booking }) => !agreed.has(booking.id))) {
+      const inTheWay = taken.map(({ booking, requestedBy }) => ({
+        id: booking.id,
+        venue: room.name,
+        purpose: booking.purpose,
+        requestedBy,
+        startsAt: booking.startsAt.toISOString(),
+        endsAt: booking.endsAt.toISOString(),
+      }));
+      return { ok: true, deleted: false, inTheWay };
+    }
+
+    // A waiting request is rejected, so that its club sees the reason. Nobody can reject their own.
+    const isRejected = ({ status, requestedBy }: typeof bookings.$inferSelect) => status === "pending" && requestedBy !== adminId;
+    const rejected = taken.filter(({ booking }) => isRejected(booking)).map(({ booking }) => booking.id);
+    const cancelled = taken.filter(({ booking }) => !isRejected(booking)).map(({ booking }) => booking.id);
+    await tx
+      .update(bookings)
+      .set({ status: "rejected", rejectionReason: DELETED, decidedBy: adminId, decidedAt: new Date() })
+      .where(inArray(bookings.id, rejected));
+    await tx.update(bookings).set({ status: "cancelled", cancellationReason: DELETED }).where(inArray(bookings.id, cancelled));
+    await record(
+      tx,
+      taken.map(({ booking }) => ({
+        action: isRejected(booking) ? "rooms.reject" : booking.status === "pending" ? "rooms.withdraw" : "rooms.cancel",
+        personId: booking.requestedBy,
+        eventId: booking.eventId,
+        venueId: id,
+        details: `${timeRange(booking.startsAt, booking.endsAt)} · ${DELETED}`,
+      })),
+    );
+
+    await tx.delete(bookings).where(and(ahead, eq(bookings.status, "blocked")));
+    // Flexible requests stay. The allotment no longer offers this room to them.
+    await tx.update(flexibleRequests).set({ fixedVenueId: null }).where(and(eq(flexibleRequests.fixedVenueId, id), eq(flexibleRequests.status, "waiting")));
+    await tx.update(venues).set({ deletedAt: new Date() }).where(eq(venues.id, id));
+    await record(tx, { action: "venues.delete", venueId: id, details: `${room.capacity} people` });
+    return { ok: true, deleted: true, inTheWay: [] };
+  });
 }
 
 // Reads lines of "name,capacity". A venue that exists gets the capacity in the file. Each line
@@ -62,7 +125,7 @@ export async function importVenues(csv: string): Promise<{ results: VenueResult[
   return db.transaction(async (tx) => {
     // Always in the same order, so that two uploads cannot each wait for the other.
     const existing = new Map(
-      (await tx.select().from(venues).orderBy(venues.id).for("no key update")).map((venue) => [venue.name.toLowerCase(), venue]),
+      (await tx.select().from(venues).where(isNull(venues.deletedAt)).orderBy(venues.id).for("no key update")).map((venue) => [venue.name.toLowerCase(), venue]),
     );
     const largest = new Map(
       (

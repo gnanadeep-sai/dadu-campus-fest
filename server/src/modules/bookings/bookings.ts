@@ -1,5 +1,5 @@
 import type { BlockResult, Booking, BookingRules, BookingWindow, CalendarBooking, ChangeBookingSettings, CurrentUser, NewBlock, NewBooking } from "@fest/shared";
-import { and, asc, count, desc, eq, gt, inArray, lt, lte, ne, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, inArray, isNull, lt, lte, ne, or, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db, type Transaction } from "../../db";
 import { dbErrorCode, OVERLAP } from "../../db/errors";
@@ -155,7 +155,7 @@ export async function addBooking(userId: string, wanted: NewBooking): Promise<Ou
     if (closed) return closed;
     const open = await eventToBook(tx, userId, wanted.eventId);
     if (!open.ok) return open;
-    const [room] = await tx.select().from(venues).where(eq(venues.id, wanted.venueId));
+    const [room] = await tx.select().from(venues).where(and(eq(venues.id, wanted.venueId), isNull(venues.deletedAt))).for("key share"); // waits for someone deleting it
     if (!room) return refuse(404, "This room no longer exists");
     if (wanted.headcount > room.capacity) return refuse(400, `${room.name} holds only ${room.capacity} people`);
     // Only saves everyone a pointless request. What prevents a double booking is bookings_no_overlap.
@@ -331,7 +331,7 @@ export async function blockRooms(adminId: string, wanted: NewBlock): Promise<({ 
   return db.transaction(async (tx) => {
     // Approvals wait for these rows too, so nothing can be approved while we check and save.
     // Always in the same order, so that two admins cannot each wait for the other.
-    const rooms = await tx.select().from(venues).where(inArray(venues.id, venueIds)).orderBy(venues.id).for("no key update");
+    const rooms = await tx.select().from(venues).where(and(inArray(venues.id, venueIds), isNull(venues.deletedAt))).orderBy(venues.id).for("no key update");
     if (rooms.length < venueIds.length) return refuse(404, "One of these rooms no longer exists");
 
     const inThisTime = and(

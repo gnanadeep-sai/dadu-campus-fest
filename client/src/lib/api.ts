@@ -17,7 +17,7 @@ export const isWorthRetrying = (failures: number, error: Error) => failures < 3 
 
 const errorSchema = z.object({ error: z.string() });
 
-// that has also been checked at runtime.
+// Checks the reply against the schema, so what callers get really has that type.
 async function readReply<T>(res: Response, schema: z.ZodType<T>): Promise<T> {
   if (!res.ok) {
     // Use the server's own message when it sent one.

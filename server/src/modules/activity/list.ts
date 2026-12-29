@@ -2,6 +2,7 @@ import { type ActivityFilter, type ActivityLine, activityActions, activityLabels
 import { and, asc, desc, eq, gte, ilike, inArray, lt, lte, or, type SQL, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { personName } from "../../db/person-name";
+import { venueName } from "../../db/venue-name";
 import { activity, bookings, events, users, venues } from "../../db/schema";
 import { shortTime } from "../../short-time";
 
@@ -86,7 +87,7 @@ export async function find(kind: FindKind, search: string, madeUpOnly: boolean):
       .limit(MOST_FOUND);
   }
   if (kind === "venue") {
-    const found = await db.select({ id: venues.id, name: venues.name }).from(venues).where(ilike(venues.name, pattern)).orderBy(asc(venues.name)).limit(MOST_FOUND);
+    const found = await db.select({ id: venues.id, name: venueName }).from(venues).where(ilike(venues.name, pattern)).orderBy(asc(venues.name)).limit(MOST_FOUND);
     return found.map((venue) => ({ ...venue, about: null }));
   }
   // Many events have the same name, so their club and time tell them apart.

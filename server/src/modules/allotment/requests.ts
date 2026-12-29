@@ -1,7 +1,8 @@
 import type { FlexibleRequest, NewFlexibleRequest, WaitingRequest } from "@fest/shared";
-import { and, asc, desc, eq, gt, inArray, ne, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, ne, type SQL } from "drizzle-orm";
 import { db } from "../../db";
 import { personName } from "../../db/person-name";
+import { venueName } from "../../db/venue-name";
 import { flexibleChoices, flexibleRequests, users, venues } from "../../db/schema";
 import { type Outcome, refuse } from "../../outcome";
 import { timeRange } from "../../short-time";
@@ -24,7 +25,7 @@ async function findRequests(where: SQL | undefined, order: SQL): Promise<Waiting
 
   const ids = rows.map(({ request }) => request.id);
   const choices = await db
-    .select({ requestId: flexibleChoices.requestId, startsAt: flexibleChoices.startsAt, venueId: venues.id, venue: venues.name })
+    .select({ requestId: flexibleChoices.requestId, startsAt: flexibleChoices.startsAt, venueId: venues.id, venue: venueName })
     .from(flexibleChoices)
     .innerJoin(venues, eq(venues.id, flexibleChoices.venueId))
     .where(inArray(flexibleChoices.requestId, ids))
@@ -95,7 +96,7 @@ export async function addRequest(userId: string, wanted: NewFlexibleRequest): Pr
   if (earliestStart < opens || latestEnd > closes) return refuse(400, "Rooms can only be booked during the fest");
   if (latestEnd.getTime() - Date.now() < wanted.minMinutes * 60_000) return refuse(400, "There is not enough time left before the latest end");
 
-  const rooms = await db.select().from(venues);
+  const rooms = await db.select().from(venues).where(isNull(venues.deletedAt));
   for (const { venueId } of wanted.choices) {
     const room = rooms.find(({ id }) => id === venueId);
     if (!room) return refuse(404, "One of these rooms no longer exists");

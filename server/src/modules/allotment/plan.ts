@@ -1,5 +1,5 @@
 import { type ByHand, type ConfirmPlan, type Draft, SEARCH_SECONDS, type SearchPlan, STEP_MINUTES } from "@fest/shared";
-import { and, eq, gt, inArray, isNotNull, lt, or } from "drizzle-orm";
+import { and, eq, gt, inArray, isNotNull, isNull, lt, or } from "drizzle-orm";
 import { db } from "../../db";
 import { dbErrorCode, OVERLAP } from "../../db/errors";
 import { personName } from "../../db/person-name";
@@ -29,7 +29,7 @@ async function readProblem(coordinatorId: string, { opens, closes }: Awaited<Ret
   const soonest = Math.max(roundUp(now), roundUp(opens)); // nothing can start in the past
 
   // One after the other, because inside a transaction they share one connection.
-  const rooms = await read.select().from(venues).orderBy(venues.name);
+  const rooms = await read.select().from(venues).where(isNull(venues.deletedAt)).orderBy(venues.name);
   const taken = await read
     .select()
     .from(bookings)
@@ -85,7 +85,7 @@ export async function setByHand(id: string, coordinatorId: string, { priority, v
     return await db.transaction(async (tx) => {
       // Two coordinators who set the same room wait for each other, so both clashes are seen.
       if (venueId) {
-        const [room] = await tx.select().from(venues).where(eq(venues.id, venueId)).for("no key update");
+        const [room] = await tx.select().from(venues).where(and(eq(venues.id, venueId), isNull(venues.deletedAt))).for("no key update");
         if (!room) return refuse(404, "This room no longer exists");
       }
       // The other requests with a priority too, because their numbers may change.
@@ -218,7 +218,7 @@ export async function confirmPlan(coordinatorId: string, { placed }: ConfirmPlan
     return await db.transaction(async (tx) => {
       // The same locks, in the same order, as approving and blocking use.
       const venueIds = [...new Set(placed.map(({ venueId }) => venueId))];
-      const rooms = await tx.select().from(venues).where(inArray(venues.id, venueIds)).orderBy(venues.id).for("no key update");
+      const rooms = await tx.select().from(venues).where(and(inArray(venues.id, venueIds), isNull(venues.deletedAt))).orderBy(venues.id).for("no key update");
 
       const requests = await tx
         .select()

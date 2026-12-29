@@ -1,11 +1,12 @@
 import type { VenueResult } from "@fest/shared";
+import { eq } from "drizzle-orm";
 import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { app } from "../src/app";
 import { readCsv } from "../src/csv";
 import { db, pool } from "../src/db";
-import { bookings, users, venues } from "../src/db/schema";
-import { addExactRequest, clearEvents, loginAs } from "./helpers";
+import { bookings, festSettings, users, venues } from "../src/db/schema";
+import { addEventFor, addExactRequest, clearEvents, idOf, loginAs } from "./helpers";
 
 const call = (method: "get" | "post" | "patch", path: string, body: object = {}, cookie = admin) =>
   request(app)[method](`/api/venues${path}`).set("Cookie", cookie).send(body);
@@ -46,6 +47,7 @@ it("lets only admins change venues", async () => {
     await call("post", "", { name: "New", capacity: 5 }, cookie).expect(403);
     await call("patch", `/${hall}`, { name: "New", capacity: 5 }, cookie).expect(403);
     await call("post", "/import", { csv: "New,5" }, cookie).expect(403);
+    await call("post", `/${hall}/delete`, { cancelIds: [] }, cookie).expect(403);
     await call("get", "", {}, cookie).expect(200);
   }
   expect(await all()).toEqual({ Hall: 100 });
@@ -78,6 +80,61 @@ describe("one venue", () => {
     await bookHall(90, -5); // over
     expect((await call("patch", `/${hall}`, { name: "Hall", capacity: 50 }).expect(200)).body).toEqual({ bookingsTooLarge: 1 });
     expect(await db.$count(bookings)).toBe(3);
+  });
+});
+
+describe("deleting a room", () => {
+  const remove = (cancelIds: string[] = [], id = hall) => call("post", `/${id}/delete`, { cancelIds });
+  const listed = async () => (await call("get", "").expect(200)).body.map(({ name }: { name: string }) => name);
+  const ask = async (details: object, cookie?: string) =>
+    addExactRequest(cookie ?? (await loginAs("club")), { venueId: hall, purpose: "Play", headcount: 10, startsAt: inHours(20), endsAt: inHours(21), ...details });
+  const saved = async (id: string) => (await db.select().from(bookings).where(eq(bookings.id, id)))[0];
+
+  it("takes it off the list, and frees its name", async () => {
+    expect((await remove().expect(200)).body).toEqual({ deleted: true, inTheWay: [] });
+    expect(await listed()).toEqual([]);
+    await remove().expect(404);
+    await call("patch", `/${hall}`, { name: "Hall", capacity: 5 }).expect(404);
+    await call("post", "", { name: "hall", capacity: 5 }).expect(201);
+    expect(await upload("Hall,6")).toEqual([[1, "changed"]]);
+    expect(await listed()).toEqual(["hall"]);
+  });
+
+  it("changes nothing until every booking ahead was agreed to", async () => {
+    await bookHall(80, 5);
+    const waiting = await ask({});
+    const first = (await remove().expect(200)).body;
+    expect(first.deleted).toBe(false);
+    expect(first.inTheWay.map(({ purpose }: { purpose: string }) => purpose)).toEqual(["Quiz", "Play"]);
+    expect((await remove([waiting]).expect(200)).body.deleted).toBe(false);
+    expect(await listed()).toEqual(["Hall"]);
+    expect((await saved(waiting))?.status).toBe("pending");
+  });
+
+  it("cancels bookings, rejects requests and leaves past ones alone", async () => {
+    await bookHall(80, 5);
+    await bookHall(80, -5);
+    const waiting = await ask({});
+    const own = await ask({}, admin);
+    const { inTheWay } = (await remove().expect(200)).body;
+    expect((await remove(inTheWay.map(({ id }: { id: string }) => id)).expect(200)).body.deleted).toBe(true);
+    expect(await saved(waiting)).toMatchObject({ status: "rejected", rejectionReason: "The room was deleted" });
+    expect(await saved(own)).toMatchObject({ status: "cancelled", cancellationReason: "The room was deleted" });
+    const quizzes = await db.select().from(bookings).where(eq(bookings.purpose, "Quiz")).orderBy(bookings.startsAt);
+    expect(quizzes.map(({ status }) => status)).toEqual(["approved", "cancelled"]);
+  });
+
+  it("takes no new requests, also when both happen at the same moment", async () => {
+    const club = await loginAs("club");
+    await db.update(festSettings).set({ flexibleBookings: false, bookingsOpenAt: inHours(-24), bookingsCloseAt: inHours(48) });
+    const eventId = await addEventFor(await idOf(club));
+    const request_ = () =>
+      request(app).post("/api/bookings").set("Cookie", club).send({ eventId, venueId: hall, headcount: 5, requirements: "", startsAt: inHours(5), endsAt: inHours(6) });
+    const [asked, deleted] = await Promise.all([request_(), remove()]);
+    // Whoever came first wins: either the request is shown to the admin, or it is refused.
+    expect([[201, false], [404, true]]).toContainEqual([asked.status, deleted.body.deleted]);
+    if (!deleted.body.deleted) await remove(deleted.body.inTheWay.map(({ id }: { id: string }) => id)).expect(200);
+    await request_().expect(404);
   });
 });
 

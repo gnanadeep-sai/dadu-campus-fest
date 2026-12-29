@@ -1,9 +1,11 @@
 import { LIMITS, type NewVenue, type Venue } from "@fest/shared";
 import { type FormEvent, useState } from "react";
+import { useConfirm } from "../../components/ConfirmDialog";
 import { Dialog } from "../../components/Dialog";
 import { field, mainButton, plainButton } from "../../components/styles";
 import { TextBox } from "../../components/TextBox";
-import { useAddVenue, useChangeVenue } from "../../lib/venues";
+import { useAddVenue, useChangeVenue, useDeleteVenue } from "../../lib/venues";
+import { CancelStep } from "./CancelStep";
 
 export function AddVenueDialog({ onClose, onUpload }: { onClose: () => void; onUpload: () => void }) {
   const add = useAddVenue();
@@ -39,11 +41,33 @@ export function AddVenueDialog({ onClose, onUpload }: { onClose: () => void; onU
 
 export function EditVenueDialog({ venue, onClose }: { venue: Venue; onClose: () => void }) {
   const change = useChangeVenue(venue.id);
+  const remove = useDeleteVenue(venue.id);
+  const confirm = useConfirm();
   const tooLarge = change.data?.bookingsTooLarge ?? 0;
+  const inTheWay = remove.data?.deleted === false ? remove.data.inTheWay : [];
+  const isDeleting = inTheWay.length > 0;
+
+  function send(cancelIds: string[], close: () => void) {
+    remove.mutate(cancelIds, { onSuccess: ({ deleted }) => deleted && close() });
+  }
+
+  async function askToDelete(close: () => void) {
+    if (await confirm({ title: `Delete ${venue.name}?`, action: "Delete", danger: true })) send([], close);
+  }
+
   return (
-    <Dialog title={`Edit ${venue.name}`} nothingToLose={tooLarge > 0} onClose={onClose}>
+    <Dialog title={`${isDeleting ? "Delete" : "Edit"} ${venue.name}`} nothingToLose={tooLarge > 0 || isDeleting} onClose={onClose}>
       {(close, cancel) =>
-        tooLarge > 0 ? (
+        isDeleting ? (
+          <CancelStep
+            inTheWay={inTheWay}
+            action="delete the room"
+            reason="The room was deleted"
+            isPending={remove.isPending}
+            onBack={remove.reset}
+            onAgree={() => send(inTheWay.map(({ id }) => id), close)}
+          />
+        ) : tooLarge > 0 ? (
           <div className="mt-3 text-sm">
             <p role="status">
               Saved. {tooLarge === 1 ? "1 booking has" : `${tooLarge} bookings have`} more people than now fit here. They were kept, so
@@ -59,8 +83,9 @@ export function EditVenueDialog({ venue, onClose }: { venue: Venue; onClose: () 
           <VenueForm
             venue={venue}
             action="Save"
-            isPending={change.isPending}
-            error={change.error?.message}
+            isPending={change.isPending || remove.isPending}
+            error={change.error?.message ?? remove.error?.message}
+            onDelete={() => askToDelete(close)}
             onSubmit={(wanted) => change.mutate(wanted, { onSuccess: ({ bookingsTooLarge }) => bookingsTooLarge === 0 && close() })}
             cancel={cancel}
           />
@@ -76,10 +101,11 @@ interface VenueFormProps {
   isPending: boolean;
   error?: string;
   onSubmit: (venue: NewVenue) => void;
+  onDelete?: () => void;
   cancel: () => void;
 }
 
-function VenueForm({ venue, action, isPending, error, onSubmit, cancel }: VenueFormProps) {
+function VenueForm({ venue, action, isPending, error, onSubmit, onDelete, cancel }: VenueFormProps) {
   const [name, setName] = useState(venue?.name ?? "");
   const [capacity, setCapacity] = useState(venue ? String(venue.capacity) : "");
 
@@ -113,6 +139,11 @@ function VenueForm({ venue, action, isPending, error, onSubmit, cancel }: VenueF
         </p>
       )}
       <div className="flex justify-end gap-2 text-base">
+        {onDelete && (
+          <button type="button" disabled={isPending} onClick={onDelete} className="mr-auto rounded-md px-3 py-2 font-semibold text-danger-ink hover:bg-danger-tint disabled:opacity-50">
+            Delete
+          </button>
+        )}
         <button type="button" onClick={cancel} className={plainButton}>
           Cancel
         </button>

@@ -1,4 +1,4 @@
-import { MAX_VENUES_CSV, type NewVenue, savedVenueSchema, TOO_MANY_VENUES, venueResultSchema, venueSchema } from "@fest/shared";
+import { deleteVenueResultSchema, MAX_VENUES_CSV, type NewVenue, savedVenueSchema, TOO_MANY_VENUES, venueResultSchema, venueSchema } from "@fest/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { apiGet, apiPatch, apiPost } from "./api";
@@ -23,6 +23,13 @@ export function useAddVenue() {
 export function useChangeVenue(id: string) {
   return useMutation({
     mutationFn: (venue: NewVenue) => apiPatch(`/venues/${id}`, venue, savedVenueSchema),
+    onSettled: useRefreshVenues(),
+  });
+}
+
+export function useDeleteVenue(id: string) {
+  return useMutation({
+    mutationFn: (cancelIds: string[]) => apiPost(`/venues/${id}/delete`, { cancelIds }, deleteVenueResultSchema),
     onSettled: useRefreshVenues(),
   });
 }

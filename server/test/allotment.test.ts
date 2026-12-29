@@ -392,3 +392,15 @@ it("keeps the name of people who asked for a room", async () => {
   expect(reply.body).toMatchObject([{ status: "failed", message: expect.stringContaining("The club has to cancel") }]);
   expect(await db.select().from(users).where(eq(users.email, "club@example.com"))).toHaveLength(1);
 });
+
+it("no longer gives out a room that was deleted", async () => {
+  const id = await ask({ choices: [{ venueId: hall, startsAt: null }], anyRoom: false });
+  const before = await draftFor();
+  expect(before.placed.length).toBe(1);
+  const admin = await loginAs("admin", "admin@example.com");
+  await request(app).post(`/api/venues/${hall}/delete`).set("Cookie", admin).send({ cancelIds: [] }).expect(200);
+  expect((await draftFor()).unplaced.map((one) => one.id)).toEqual([id]);
+  await post(coordinator, "/confirm", planOf(before)).expect(409);
+  const [waiting] = (await get(coordinator, "/requests/waiting").expect(200)).body;
+  expect(waiting.choices[0].venue).toBe("Hall (deleted)");
+});

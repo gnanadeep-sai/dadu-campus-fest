@@ -496,5 +496,12 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **Tested by the AI:** all tests; the changed pages in the browser as the demo admin, some at phone size.
 - **Developer review:** pending.
 
+### 2026-12-30: Deleting a room
+- **Prompt:** "add ability to delete a room".
+- **AI produced:** migration `0037`, the rules, the Delete button in the edit popup with the list of what gets cancelled, and tests.
+- **AI choices to review:** a room with bookings can be deleted after the admin agrees to cancel them; past bookings keep its name; a room added later with the same name is a new one.
+- **Tested by the AI:** all tests; in the browser, deleting an empty room, and the list for a booked one without going through with it.
+- **Developer review:** pending.
+
 ## Chat links
 To be added by the developer.

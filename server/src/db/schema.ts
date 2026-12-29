@@ -24,9 +24,11 @@ export const venues = pgTable(
     id: uuid().primaryKey().defaultRandom(),
     name: text().notNull(),
     capacity: integer().notNull(),
+    // Set instead of deleting the row, because past bookings still point to it. Its name is free again.
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
   (t) => [
-    uniqueIndex("venues_name_lower_unique").on(sql`lower(${t.name})`),
+    uniqueIndex("venues_name_lower_unique").on(sql`lower(${t.name})`).where(sql`${t.deletedAt} is null`),
     check("venues_capacity_positive", sql`${t.capacity} > 0`),
   ],
 );

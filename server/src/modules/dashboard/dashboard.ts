@@ -50,7 +50,7 @@ export function getDashboard(): Promise<Dashboard> {
 
       const notOver = and(eq(bookings.status, "approved"), gt(bookings.endsAt, at));
       const approved = await tx.$count(bookings, notOver);
-      const rooms = await tx.$count(venues);
+      const rooms = await tx.$count(venues, isNull(venues.deletedAt));
       const [inUse] = await tx
         .select({ rooms: countDistinct(bookings.venueId) })
         .from(bookings)

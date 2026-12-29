@@ -2373,6 +2373,28 @@ Be thorough and honest. Wait for my approval before making any changes.
 do the 5 sections and architecture.md
 ```
 
+**320.** 02:41
+```text
+> The Refresh button on Sales really refreshes now; before, it only pretended to.
+
+i wanted it to pretend :sob:
+```
+
+**321.** 02:42
+```text
+add ability to delete a room
+```
+
+**322.** 02:44
+```text
+do admins or coordinators have ability to modify or delete approved bookings?
+```
+
+**323.** 02:47
+```text
+if someone buys a pass of a tba event, are they notified when the room is booked
+```
+
 ## Side chat, 2026-12-25
 
 A side chat split off from the main session.

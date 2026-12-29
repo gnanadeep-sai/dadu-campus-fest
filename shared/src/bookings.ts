@@ -63,20 +63,24 @@ export const newBlockSchema = z
 export type NewBlock = z.infer<typeof newBlockSchema>;
 
 // Not blocked means that approved bookings are in the way, and the admin has to agree first.
-export const blockResultSchema = z.object({
-  blocked: z.boolean(),
-  inTheWay: z.array(
-    z.object({
-      id: z.uuid(),
-      venue: z.string(),
-      purpose: z.string(),
-      requestedBy: z.string(),
-      startsAt: z.string(),
-      endsAt: z.string(),
-    }),
-  ),
-});
+const inTheWay = z.array(
+  z.object({
+    id: z.uuid(),
+    venue: z.string(),
+    purpose: z.string(),
+    requestedBy: z.string(),
+    startsAt: z.string(),
+    endsAt: z.string(),
+  }),
+);
+export type InTheWay = z.infer<typeof inTheWay>;
+export const blockResultSchema = z.object({ blocked: z.boolean(), inTheWay });
 export type BlockResult = z.infer<typeof blockResultSchema>;
+
+// Deleting a room works the same way, also for requests that are still waiting.
+export const deleteVenueSchema = z.object({ cancelIds: z.array(z.uuid()).max(2000) });
+export const deleteVenueResultSchema = z.object({ deleted: z.boolean(), inTheWay });
+export type DeleteVenueResult = z.infer<typeof deleteVenueResultSchema>;
 
 const MAX_FEST_DAYS = 14;
 
