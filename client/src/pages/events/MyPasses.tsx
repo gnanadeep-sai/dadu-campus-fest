@@ -1,5 +1,6 @@
 import { formatRupees } from "@fest/shared";
 import { useState } from "react";
+import { Link } from "react-router";
 import { mainButton, rowOpener, toolbarButton } from "../../components/styles";
 import { byEvent, usePasses } from "../../lib/passes";
 import { formatPlace } from "../../lib/time";
@@ -26,7 +27,16 @@ export function MyPasses() {
       </p>
     );
   }
-  if (data.length === 0) return <p className="p-4 text-ink-soft">No passes yet. Pick an event in the schedule to get one.</p>;
+  if (data.length === 0) {
+    return (
+      <div className="p-4">
+        <p className="mb-3 text-ink-soft">No passes yet. Pick an event to get one.</p>
+        <Link to="/events" className={`${mainButton} inline-block`}>
+          See the schedule
+        </Link>
+      </div>
+    );
+  }
   const events = byEvent(data);
   return (
     <>

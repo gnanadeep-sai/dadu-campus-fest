@@ -90,9 +90,9 @@ pending ──approve──> approved ──cancel──> cancelled
 - Several people may request the same time; approving one marks the others as clashing.
 - Approving is one conditional update (still pending, not your own, not started), so each request is decided once. Decisions about the same venue wait for each other, which avoids deadlocks.
 - The requester can cancel before the start. An admin can cancel only by blocking the room. Cancelling frees the time.
-- **Booking hours.** `fest_settings` has one row with the start and end of the fest. An admin changes them on the Venues page (at most 14 days), and the server refuses requests outside them. Bookings that end up outside are kept, and the admin is told how many.
+- **Booking hours.** `fest_settings` has one row with the start and end of the fest. An admin changes them under "Booking settings" on the calendar (at most 14 days), and the server refuses requests outside them. Bookings that end up outside are kept, and the admin is told how many.
 - **Blocked rooms.** An admin can close one or more rooms for a time, with a reason everyone can see. A block is a row in `bookings` with the status `blocked`, so `bookings_no_overlap` also keeps blocked times and approved bookings apart. If approved bookings are in the way, the server lists them and changes nothing. The admin can then agree to cancel exactly those, and their requesters see the reason. If another booking was approved in the meantime, the admin is asked again. A new block that overlaps old ones in the same room is merged with them into one, keeping every reason. Unblocking deletes the row.
-- The Venues page is one timeline of the whole fest: venues go down, time goes sideways, in Indian time. Clicking a free time opens the request form for it. Everyone sees approved bookings. People who can request or approve also see that a time has been requested, but not by whom or why.
+- The calendar (`/venues`) is one timeline of the whole fest: venues go down, time goes sideways, in Indian time. Clicking a free time opens the request form for it. Everyone sees approved bookings. People who can request or approve also see that a time has been requested, but not by whom or why.
 - It is built for about 50 rooms: one line each, with a search box. Pressing a room lists its bookings.
 - Lists show at most 200 bookings, and open pages refresh every 30 seconds.
 
@@ -131,10 +131,10 @@ The money is pretend. A coupon is any amount from ₹1 to ₹5,000, and a wallet
 - The buyer types the price, so a wrong price is possible. The stall sees the amount before handing anything over, and can refund it.
 - The camera needs https or localhost. The code can also be typed.
 - People with a wallet or payments cannot be deleted, like people with bookings.
-- Clubs use the same Payments page at their events.
+- Clubs use the same Sales page at their events.
 - Earnings are added up from the history: total, refunds and what is left, in rupees and in number of payments. Event passes are counted on each event's page instead.
 - Wallet history and stall payments come 50 on a page, and every line can be reached, so an old payment can still be refunded.
-- Someone who may only take payments sees just Payments and Earnings (`isStallOnly` in `shared/src/auth.ts`). This is about a simple menu, not protection.
+- Someone who may only take payments sees just the Sales page (`isStallOnly` in `shared/src/auth.ts`). This is about a simple menu, not protection.
 
 ## Events and guests
 
@@ -188,7 +188,7 @@ club asks for a guest ──> admin approves ──> QR by email ──> scanned
 - **A club can stop passes** and start them again (`passes_open`). Passes already given out keep working.
 - **A paid pass** takes the price from the wallet in the same transaction that saves the pass, so there is never one without the other. The app sends the price and the number of people the person saw, and anything different is refused.
 - Nobody can delete their own pass. Only the club can take one away.
-- **Refunds are up to the club**, from its list of passes, and only while the pass is unused. The payment cannot be refunded from the Payments page, because the pass would stay.
+- **Refunds are up to the club**, from its list of passes, and only while the pass is unused. The payment cannot be refunded from the Sales page, because the pass would stay.
 - **Who may scan:** the club of the event and the helpers it added by email, for that event only. No role can scan everywhere, not even admin.
 - **Used once:** check-in is one `UPDATE ... WHERE checked_in_at IS NULL`. If two gates scan the same pass together, PostgreSQL makes the second one wait, and then nothing matches.
 - The QR holds a random 12-character code (30^12 possible) and no personal details. It is stored as it is, not hashed, because its holder must be able to open it again. Someone who shows a copied pass is stopped if the owner was already let in.
@@ -196,9 +196,16 @@ club asks for a guest ──> admin approves ──> QR by email ──> scanned
 - Payment, pass and guest QRs start with different words, so none is taken for another.
 - People who hold passes or have let others in cannot be deleted, like people with bookings.
 
+## Menu and pages
+- **One list decides the menu.** `client/src/lib/sections.ts` groups pages by job (Events, Rooms, Gate, Money, People) and leaves out what a person may not use. The top bar, the bar at the bottom on phones and the tabs below a page title all read it, so they cannot disagree. It is only for display: the server refuses people.
+- **Two kinds of tabs.** Tabs under the title are the pages of a section. Tabs inside a panel are lists in one box. Both use `components/Tabs.tsx`.
+- **Phones** have the menu at the bottom, with "More" when there are over five sections. It is hidden while scanning.
+- **Width.** A page marked `data-wide` (dashboard, rooms, log) gets more width, because it compares many things at once. Others stay narrow, which is easier to read.
+- `/events?event=<id>` opens the details of an event, so an event opens the same way from every page.
+
 ## Home page
 
-- Every kind of user has their own page at `/`, chosen by permissions and not by role names, so it also fits roles an admin creates. With "View dashboard" it is the dashboard, for people with a single job it is that page (Payments for stalls, Main gate for security), and for everyone else a summary of what they can use: gate pass, wallet, passes, events, and for coordinators the waiting requests.
+- Every kind of user has their own page at `/`, chosen by permissions and not by role names, so it also fits roles an admin creates. With "View dashboard" it is the dashboard, for people with a single job it is that page (Sales for stalls, Main gate for security), and for everyone else a summary of what they can use: gate pass, wallet, passes, events, and for coordinators the waiting requests.
 - An address that does not exist, or that the person may not open, shows one and the same message and goes to `/` after 4 seconds. It does not say which of the two it was.
 
 ## Dashboard
@@ -229,6 +236,16 @@ club asks for a guest ──> admin approves ──> QR by email ──> scanned
 - Each person has one number, `users.updates_seen`: the newest line they have seen. Everything above it is new. It only goes up.
 - The page asks every 15 seconds and shows the latest 50.
 - "Cancel a room" and "Take back a room request" are separate actions in the log, because only the first is news for pass holders.
+
+## The public page of an event
+
+- Every public event has a page at `/e/<id>` that opens without signing in. It is what the Share button gives out.
+- It asks `GET /api/public-events/:id`, the only event address without a login. It gives the same facts as the schedule, how many passes are left, and whether the event is cancelled.
+- The phone numbers are sent only to people who are signed in, because anyone on the internet can open the page.
+- A private event answers "not found", exactly like one that does not exist, so a link gives nothing away.
+- Cancelled and past events keep their page, so an old link says what happened.
+- "Sign in to get a pass" shows the login on the same page, so people end up at the event again. Getting the pass uses the same popup and rules as the schedule.
+- A link shared in a chat shows no preview of the event there, because the page is built in the browser.
 
 ## Announcements
 

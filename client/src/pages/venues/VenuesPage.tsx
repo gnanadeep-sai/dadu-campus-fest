@@ -1,25 +1,26 @@
 import { type CalendarBooking, type CurrentUser, LIMITS, type Venue } from "@fest/shared";
 import { useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { useConfirm } from "../../components/ConfirmDialog";
+import { MoreMenu } from "../../components/MoreMenu";
 import { fittedPage, mainButton, pageTitle, panel, plainButton, toolbarSearch } from "../../components/styles";
+import { SectionTabs } from "../../components/Tabs";
 import { useBookingWindow, useCalendar, useUnblockRoom } from "../../lib/bookings";
 import { formatRange, notPast } from "../../lib/time";
 import { useVenues } from "../../lib/venues";
 import { ImportVenuesDialog } from "./ImportVenuesDialog";
 import { AddVenueDialog, EditVenueDialog } from "./VenueDialog";
 import { BlockDialog } from "./BlockDialog";
-import { BookingHoursDialog } from "./BookingHoursDialog";
 import { BookingSettingsDialog } from "./BookingSettingsDialog";
 import { RequestDialog } from "./RequestDialog";
 import { blockedLook, DayButtons, LegendItem, Timeline } from "./Timeline";
 
 // Every venue over the whole fest: when it is booked, and when it is free.
 export function VenuesPage({ user }: { user: CurrentUser }) {
-  const [search, setSearch] = useState("");
+  const [params] = useSearchParams();
+  const [search, setSearch] = useState(params.get("find") ?? ""); // links from the dashboard open one venue
   const [requesting, setRequesting] = useState<{ venueId: string | null; startsAt: Date } | null>(null);
   const [sent, setSent] = useState(false);
-  const [editingHours, setEditingHours] = useState(false);
   const [editingSettings, setEditingSettings] = useState(false);
   const [blocking, setBlocking] = useState(false);
   const [adding, setAdding] = useState<"one" | "file" | null>(null);
@@ -52,53 +53,34 @@ export function VenuesPage({ user }: { user: CurrentUser }) {
     if (await confirm(question)) unblock.mutate(block.id);
   }
 
+  // For admins. Next to each other on a computer, behind one button where there is less room.
+  const others = canManageUsers
+    ? [
+        { label: "Booking settings", onPress: () => setEditingSettings(true), disabled: !times },
+        { label: "Block rooms", onPress: () => setBlocking(true), disabled: isOver || !firstVenue || !times },
+        { label: "Add venues", onPress: () => setAdding("one"), disabled: false },
+      ]
+    : [];
+
   return (
-    <section data-own-scroll className={fittedPage}>
+    <section data-own-scroll data-wide className={fittedPage}>
       <div className={`${pageTitle} max-sm:flex-wrap`}>
-        <div className="min-w-0 max-sm:basis-full">
-          <h1 className="text-xl font-bold">Venues</h1>
+        <div className="min-w-0">
+          <h1 className="text-xl font-bold">{canRequestRooms || user.permissions.canApproveBookings ? "Rooms" : "Venues"}</h1>
           {times && (
             <p className="text-sm text-ink-soft">
               {formatRange(times.opensAt, times.closesAt)}
-              {canManageUsers && (
-                <button
-                  type="button"
-                  aria-label="Change the booking hours"
-                  onClick={() => setEditingHours(true)}
-                  className="ml-2 font-medium text-brand-ink hover:underline"
-                >
-                  Change
-                </button>
-              )}
-            </p>
-          )}
-          {times && (canManageUsers || !times.accepting) && (
-            <p className="text-sm text-ink-soft">
-              {!times.accepting ? "Room requests are stopped right now" : times.flexible ? "Flexible room requests" : "Normal room requests"}
-              {canManageUsers && (
-                <button
-                  type="button"
-                  aria-label="Change the booking settings"
-                  onClick={() => setEditingSettings(true)}
-                  className="ml-2 font-medium text-brand-ink hover:underline"
-                >
-                  Change
-                </button>
-              )}
+              {!times.accepting && " · Room requests are stopped right now"}
             </p>
           )}
         </div>
-        <div className="flex flex-wrap gap-2 max-sm:text-sm sm:shrink-0 sm:justify-end max-sm:[&>button]:px-2.5">
-          {canManageUsers && (
-            <button type="button" onClick={() => setAdding("one")} className={plainButton}>
-              Add venues
+        <div className="flex shrink-0 gap-2">
+          {others.map(({ label, onPress, disabled }) => (
+            <button key={label} type="button" disabled={disabled} onClick={onPress} className={`${plainButton} max-lg:hidden`}>
+              {label}
             </button>
-          )}
-          {canManageUsers && firstVenue && times && (
-            <button type="button" disabled={isOver} onClick={() => setBlocking(true)} className={plainButton}>
-              Block rooms
-            </button>
-          )}
+          ))}
+          <MoreMenu items={others} className="lg:hidden" />
           {canRequestRooms && firstVenue && times && (
             <button
               type="button"
@@ -112,11 +94,12 @@ export function VenuesPage({ user }: { user: CurrentUser }) {
           )}
         </div>
       </div>
+      <SectionTabs user={user} of="venues" />
       {sent && (
         <p role="status" className="mb-3 text-sm">
           Request sent. Follow it in{" "}
           <Link to="/bookings/mine" className="font-medium text-brand-ink underline">
-            your bookings
+            your requests
           </Link>
           .
         </p>
@@ -185,6 +168,7 @@ export function VenuesPage({ user }: { user: CurrentUser }) {
 
       {requesting && venues.data && times && (
         <RequestDialog
+          user={user}
           venues={venues.data}
           bookings={bookings.data ?? []}
           wanted={requesting.venueId ? { venueId: requesting.venueId, startsAt: requesting.startsAt.toISOString() } : null}
@@ -205,8 +189,7 @@ export function VenuesPage({ user }: { user: CurrentUser }) {
       {adding === "one" && <AddVenueDialog onClose={() => setAdding(null)} onUpload={() => setAdding("file")} />}
       {adding === "file" && <ImportVenuesDialog onClose={() => setAdding(null)} />}
       {editing && <EditVenueDialog venue={editing} onClose={() => setEditing(null)} />}
-      {editingSettings && <BookingSettingsDialog onClose={() => setEditingSettings(false)} />}
-      {editingHours && times && <BookingHoursDialog times={times} onClose={() => setEditingHours(false)} />}
+      {editingSettings && times && <BookingSettingsDialog times={times} onClose={() => setEditingSettings(false)} />}
     </section>
   );
 }

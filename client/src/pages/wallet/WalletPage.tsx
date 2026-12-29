@@ -1,7 +1,8 @@
-import { formatRupees, LINES_PER_PAGE, type WalletLine } from "@fest/shared";
+import { type CurrentUser, formatRupees, LINES_PER_PAGE, type WalletLine } from "@fest/shared";
 import { useState } from "react";
 import { Pager } from "../../components/Pager";
 import { fittedPage, mainButton, pageTitle, panel, panelScroll } from "../../components/styles";
+import { SectionTabs, tabLook, tabRow } from "../../components/Tabs";
 import { usePages } from "../../components/usePages";
 import { formatDay, formatTime } from "../../lib/time";
 import { useWallet } from "../../lib/wallet";
@@ -9,14 +10,14 @@ import { Balance } from "./Balance";
 import { StallList } from "./StallList";
 
 const tabs = [
+  { id: "stalls", label: "Stalls" }, // first, because paying is what people come for
   { id: "history", label: "History" },
-  { id: "stalls", label: "Stalls" },
 ] as const;
 
-export function WalletPage() {
+export function WalletPage({ user }: { user: CurrentUser }) {
   const { page, openPage, top, rows } = usePages();
   const wallet = useWallet(page);
-  const [tab, setTab] = useState<(typeof tabs)[number]["id"]>("history");
+  const [tab, setTab] = useState<(typeof tabs)[number]["id"]>("stalls");
 
   if (wallet.isPending) return <p role="status">Loading…</p>;
   if (!wallet.data) {
@@ -35,16 +36,17 @@ export function WalletPage() {
       <div className={pageTitle}>
         <h1 className="text-xl font-bold">Wallet</h1>
       </div>
+      <SectionTabs user={user} of="wallet" />
       <Balance balancePaise={balancePaise} />
       <div ref={top} className={`${panel} scroll-mt-4 md:flex md:flex-1`}>
-        <div className="flex shrink-0 gap-6 border-b border-line px-4 text-sm font-medium">
+        <div className={`${tabRow} border-line px-4`}>
           {tabs.map(({ id, label }) => (
             <button
               key={id}
               type="button"
               aria-pressed={tab === id}
               onClick={() => setTab(id)}
-              className={`flex h-11 items-center border-b-2 -outline-offset-2 ${tab === id ? "border-brand-ink text-brand-ink" : "border-transparent text-ink-soft hover:text-ink"}`}
+              className={tabLook(tab === id)}
             >
               {label}
             </button>

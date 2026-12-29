@@ -17,8 +17,9 @@ const WALLET = ["wallet"];
 const TWO_SECONDS = 2000;
 const HALF_A_MINUTE = 30_000;
 
-export function useWallet(page: number) {
+export function useWallet(page: number, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: [...WALLET, "mine", page],
     queryFn: () => apiGet(`/wallet?page=${page}`, walletSchema),
     placeholderData: keepPreviousData, // keep showing the old page while the next one loads

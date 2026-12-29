@@ -1,6 +1,7 @@
 import { formatRupees } from "@fest/shared";
+import { Link } from "react-router";
 import { Phones } from "../../components/Phones";
-import { mainButton, panelScroll } from "../../components/styles";
+import { mainButton, panelScroll, rowOpener } from "../../components/styles";
 import { useWithoutRoom } from "../../lib/events";
 import { roomTexts } from "../events/roomTexts";
 
@@ -28,11 +29,15 @@ export function NoRoomList() {
       <p className="border-b border-line p-4 text-sm text-ink-soft">People already have passes for these events. Call the club if a room is not coming.</p>
       <ul className="divide-y divide-line">
         {data.map((event) => (
-          <li key={event.id} className="flex items-start justify-between gap-4 px-4 py-3 text-sm">
+          <li key={event.id} className="relative flex items-start justify-between gap-4 px-4 py-3 text-sm hover:bg-subtle">
             <div className="min-w-0">
-              <h2 className="text-base font-semibold wrap-break-word">{event.name}</h2>
+              <h2 className="text-base font-semibold wrap-break-word">
+                <Link to={`/events?event=${event.id}`} className={rowOpener}>
+                  {event.name}
+                </Link>
+              </h2>
               <p className="text-ink-soft wrap-break-word">
-                {event.organiser} · {event.phones.length > 0 ? <Phones phones={event.phones} /> : "no contact number"}
+                {event.organiser} · {event.phones.length > 0 ? <span className="relative"><Phones phones={event.phones} /></span> : "no contact number"}
               </p>
               <p className="text-ink-soft wrap-break-word">
                 {roomTexts[event.room.state]}

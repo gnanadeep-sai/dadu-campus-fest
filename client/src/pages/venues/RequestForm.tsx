@@ -69,7 +69,7 @@ export function RequestForm({ events, eventId, venues, wanted, startsAt, times, 
     >
       <div className="grid gap-x-8 gap-y-4 md:grid-cols-2">
         <div className="min-w-0 space-y-4">
-          <AboutFields events={events} value={about} onChange={setAbout} mostPeople={Math.max(...venues.map(({ capacity }) => capacity))} />
+          <AboutFields isChosen={eventId !== undefined} events={events} value={about} onChange={setAbout} mostPeople={Math.max(...venues.map(({ capacity }) => capacity))} />
           <section className="rounded-lg bg-brand-tint p-3 text-brand-ink">
             <h3 className="font-semibold">Does only one room and time work for you?</h3>
             <p className="mt-1">For example, only the Main Auditorium from 6 pm to 8 pm:</p>

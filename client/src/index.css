@@ -72,7 +72,7 @@ textarea {
   color-scheme: dark;
 }
 
-/* On a stall's Payments page only the poster is printed: large, and black on white. ":root" and not
+/* On the Sales page only the poster is printed: large, and black on white. ":root" and not
    "html", so that it also wins from the dark mode picked above. */
 @media print {
   :root:has(.poster) {

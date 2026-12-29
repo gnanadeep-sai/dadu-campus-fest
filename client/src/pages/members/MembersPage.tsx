@@ -1,18 +1,21 @@
-import { isBitsEmail, LIMITS, MAX_PEOPLE, type Member, type Role } from "@fest/shared";
+import { type CurrentUser, isBitsEmail, LIMITS, MAX_PEOPLE, type Member, type Role } from "@fest/shared";
 import { useState } from "react";
 import { useConfirm } from "../../components/ConfirmDialog";
-import { fittedPage, pageTitle, panel, toolbarButton, toolbarSearch } from "../../components/styles";
+import { fittedPage, mainButton, pageTitle, panel, toolbarButton, toolbarSearch } from "../../components/styles";
+import { SectionTabs } from "../../components/Tabs";
 import { type MemberAction, useMemberAction, useMembers, useRoles } from "../../lib/roles";
 import { ActionResults } from "../roles/ActionResults";
 import { ImportButton } from "../roles/ImportDialog";
 import { MemberList } from "../roles/MemberList";
 import { MemberRow } from "../roles/MemberRow";
 import { RolePicker } from "../roles/RolePicker";
+import { AddPeopleDialog } from "./AddPeopleDialog";
 import { RoleFilter } from "./RoleFilter";
 
 const isAdmin = (member: Member) => member.role.name === "admin";
 
-export function MembersPage() {
+export function MembersPage({ user }: { user: CurrentUser }) {
+  const [adding, setAdding] = useState(false);
   const [filter, setFilter] = useState({ search: "", roleIds: [] as string[], page: 1 });
   // The whole person is kept, not only the id, so a selection survives changing page or filter.
   const [selected, setSelected] = useState<Member[]>([]);
@@ -46,9 +49,15 @@ export function MembersPage() {
   return (
     <section data-own-scroll className={fittedPage}>
       <div className={pageTitle}>
-        <h1 className="text-xl font-bold">Members</h1>
-        <ImportButton />
+        <h1 className="text-xl font-bold">People</h1>
+        <div className="flex flex-wrap justify-end gap-2">
+          <ImportButton />
+          <button type="button" disabled={rolesToGive.length === 0} onClick={() => setAdding(true)} className={`${mainButton} text-sm`}>
+            Add people
+          </button>
+        </div>
       </div>
+      <SectionTabs user={user} of="members" />
       {action.isError && (
         <p role="alert" className="mb-3 text-sm text-danger-ink">
           {action.error.message}
@@ -120,6 +129,7 @@ export function MembersPage() {
           )}
         </MemberList>
       </div>
+      {adding && <AddPeopleDialog roles={rolesToGive} onClose={() => setAdding(false)} />}
     </section>
   );
 }

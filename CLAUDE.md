@@ -14,7 +14,7 @@ Do not swap in Next.js, Prisma or MongoDB.
 - `shared/` Zod schemas for the API contract; types are inferred from them
 - `server/src/modules/<feature>/` everything for one feature; `db/` schema and seed; `middleware/`
 - `server/drizzle/` generated migrations (never edit one that has been applied)
-- `client/src/pages/`, `client/src/components/`, `client/src/lib/` (data hooks). Page addresses are in `App.tsx`
+- `client/src/pages/`, `client/src/components/`, `client/src/lib/` (data hooks). Page addresses are in `App.tsx`; the menu and page tabs are in `lib/sections.ts`
 - `docs/` architecture, AI-usage log and learning progress
 
 ## Commands
@@ -29,7 +29,7 @@ After changing `server/src/db/schema.ts`: `npm run db:generate`, read the SQL, t
 - Authorization is enforced on the server; frontend checks are only for display.
 - Colours: use the names in `client/src/index.css` (`bg-surface`, `text-ink`, ...), never fixed ones such as `bg-white`, so dark mode keeps working.
 - Font: Plus Jakarta Sans, stored in the project. Each weight has one job, listed in `client/src/index.css`.
-- Pages with lists use `fittedPage`, `pageTitle`, `panel` and `panelScroll` from `client/src/components/styles.ts`, so they share one layout.
+- Pages with lists use `fittedPage`, `pageTitle`, `panel` and `panelScroll` from `client/src/components/styles.ts`, so they share one layout. Tabs use `components/Tabs.tsx`; pages that compare many things get `data-wide`.
 - Text fields use `TextBox` with a limit from `LIMITS` (`shared/src/limits.ts`), and the same limit in the Zod schema.
 - Money is integer paise. Times are `timestamptz`, shown in IST.
 - Integrity rules live in PostgreSQL (constraints, conditional updates), not only in code.
@@ -82,9 +82,10 @@ Learning matters as much as shipping. Keep replies calm and short, with one main
 - [x] Updates with a bell for everyone: read from the activity log, chosen in `modules/updates/updates.ts`
 - [x] Announcements: admins to everyone or some roles, clubs to people with a pass for their event. All of them go to the bell (their decision, 2026-12-29)
 - [x] Stall list in the wallet: names, open or closed, press to pay. No menu of items (their decision, 2026-12-29)
-- [ ] Next, one at a time with a commit after each (their decision, 2026-12-29): public event page with its own link
+- [x] Public page for each public event at `/e/<id>`, with a Share button. Opens without signing in; phone numbers only after signing in
 - [ ] Remind them (asked 2026-12-29): go back and check the permissions of every role once
-- [ ] UI/UX polish, after the creative features: consistent look, phone layout, clear loading/error/empty messages, accessibility, first-time user walkthrough
+- [x] Layout review (their request, 2026-12-30): menu grouped by job, bottom bar on phones, schedule search and filters, new event page, two-step allotment, one Sales page. They declined only C1, a first question "I know the room and time / I'm flexible" in the room request
+- [ ] UI/UX polish, after the creative features: clear loading/error/empty messages, accessibility, first-time user walkthrough
 - [ ] Security review, small load test, one-page security note, pitch
 - [ ] Deployment on Vercel + Render, at the very end (their decision, 2026-12-26). Settings are written and tested locally; steps in `docs/deployment.md`. Until then, test QR scanning with the laptop camera on localhost
 

@@ -5,11 +5,11 @@ import { BuyCouponDialog } from "./BuyCouponDialog";
 import { PayDialog } from "./PayDialog";
 
 // What is in the wallet, with the buttons to fill and to use it.
-export function Balance({ balancePaise }: { balancePaise: number }) {
+export function Balance({ balancePaise, className = "mb-4" }: { balancePaise: number; className?: string }) {
   const [open, setOpen] = useState<"buy" | "pay" | null>(null);
   return (
     <>
-      <div className={`${panel} mb-4 flex shrink-0 flex-wrap items-center justify-between gap-4 p-4 md:flex-row`}>
+      <div className={`${panel} ${className} flex shrink-0 flex-wrap items-center justify-between gap-4 p-4 md:flex-row`}>
         <div>
           <p className="text-sm text-ink-soft">Balance</p>
           <p className="text-3xl font-bold tabular-nums">{formatRupees(balancePaise)}</p>
@@ -18,7 +18,7 @@ export function Balance({ balancePaise }: { balancePaise: number }) {
           <button type="button" onClick={() => setOpen("buy")} className={balancePaise > 0 ? plainButton : mainButton}>
             Buy coupons
           </button>
-          <button type="button" disabled={balancePaise === 0} onClick={() => setOpen("pay")} className={balancePaise > 0 ? mainButton : plainButton}>
+          <button type="button" onClick={() => setOpen("pay")} className={balancePaise > 0 ? mainButton : plainButton}>
             Pay
           </button>
         </div>

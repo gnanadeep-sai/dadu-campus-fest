@@ -10,7 +10,7 @@ export const toolbarSearch = "h-10 w-full min-w-0 rounded-md border border-line-
 export const toolbarButton =
   "h-10 shrink-0 rounded-md border border-line-strong bg-surface px-3 font-medium whitespace-nowrap hover:bg-subtle disabled:opacity-50";
 
-// The layout of the Roles and Members pages. On a computer the page fits the window: the title
+// The layout of pages with lists. On a computer the page fits the window: the title
 // stays put and each box scrolls inside. On a phone the whole page scrolls.
 // The page's outer element also needs data-own-scroll (see App.tsx).
 export const fittedPage = "flex flex-col md:h-full";

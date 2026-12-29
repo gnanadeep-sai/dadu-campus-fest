@@ -73,6 +73,15 @@ export const scheduleSchema = z.array(
 );
 export type ScheduleItem = z.infer<typeof scheduleSchema>[number];
 
+// The page behind a shared link, which needs no account. The phone numbers are only filled in for
+// people who are signed in.
+export const publicEventSchema = scheduledEventSchema.extend({
+  cancelled: z.boolean(),
+  passesOpen: z.boolean(),
+  passesLeft: z.number().int().nullable(), // null when there is no limit
+});
+export type PublicEvent = z.infer<typeof publicEventSchema>;
+
 export const passesOpenSchema = z.object({ open: z.boolean() });
 
 // How far the event is with getting a room.

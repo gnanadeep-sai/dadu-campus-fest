@@ -11,7 +11,7 @@ import { announcementsRouter } from "./modules/announcements/routes";
 import { authRouter } from "./modules/auth/routes";
 import { bookingsRouter } from "./modules/bookings/routes";
 import { dashboardRouter } from "./modules/dashboard/routes";
-import { eventsRouter } from "./modules/events/routes";
+import { eventsRouter, publicEventRouter } from "./modules/events/routes";
 import { guestPassRouter, guestsRouter } from "./modules/guests/routes";
 import { mainGateRouter } from "./modules/main-gate/routes";
 import { passesRouter } from "./modules/passes/routes";
@@ -55,6 +55,7 @@ app.use("/api/guests", requireLogin, guestsRouter);
 app.use("/api/main-gate", requireLogin, mainGateRouter);
 app.use("/api/announcements", requireLogin, announcementsRouter);
 app.use("/api/updates", requireLogin, updatesRouter);
+app.use("/api/public-events", publicEventRouter); // no login: for shared links
 app.use("/api/guest-pass", guestPassRouter); // no login: guests have no account
 
 // Order matters: these run only if nothing above handled the request.

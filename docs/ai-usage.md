@@ -466,5 +466,20 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **Tested by the AI:** all tests; the list and the payment form in the browser, the list also at phone size.
 - **Developer review:** pending.
 
+### 2026-12-29: Public event page
+- **Prompts:** 295 and 306.
+- **AI produced:** the address without a login, the page, the Share button, and tests.
+- **AI choices to review:** phone numbers only for people who are signed in; private events answer "not found"; cancelled and past events keep their page.
+- **Tested by the AI:** all tests; in the browser signed out at phone size, signing in from the page with a demo account, the pass popup, a cancelled event, and Share, where the test browser blocked copying and the link was shown instead. Not tried: a copy that succeeds, Google sign-in from this page, and the share menu of a real phone.
+- **Developer review:** pending.
+
+### 2026-12-30: Layout and menu
+- **Prompts:** 307 (a review of every page, no code changed), 308 and 309. The developer accepted every suggestion except C1, a new first question in the flexible room request.
+- **AI produced:** the grouped menu and the bar at the bottom on phones, one look for tabs, schedule search and filters, a new order for the dashboard and home page, the event page with a checklist and one row per person, the event form in groups, the allotment in two steps, Payments and Earnings merged into Sales, and one dialog for all booking settings.
+- **AI choices to review:** which pages belong together, the names "Rooms", "Gate", "Money" and "People", and that the checklist treats helpers as optional.
+- **Fixed on the way:** the calendar crashed in browsers where `scrollTo` returns a promise.
+- **Tested by the AI:** all tests; the pages in the browser as admin, club, student, stall, security and coordinator, on a computer, some at phone and tablet size, some in dark mode. Not tried: the "Now" button and "On now" during the fest, and a real phone.
+- **Developer review:** pending.
+
 ## Chat links
 To be added by the developer.

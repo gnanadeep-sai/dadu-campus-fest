@@ -53,7 +53,7 @@ export function NormalForm({ events, eventId, venues, bookings, wanted, startsAt
     <form onSubmit={handleSubmit} className="mt-4 text-sm [&_input:not([type=date])]:h-10 [&_select]:h-10">
       <div className="grid gap-x-8 gap-y-4 md:grid-cols-2">
         <div className="min-w-0 space-y-4">
-          <AboutFields events={events} value={about} onChange={setAbout} />
+          <AboutFields isChosen={eventId !== undefined} events={events} value={about} onChange={setAbout} />
         </div>
         <div className="min-w-0 space-y-4">
           <label className="block font-medium">

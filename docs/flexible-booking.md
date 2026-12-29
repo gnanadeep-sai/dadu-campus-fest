@@ -17,9 +17,8 @@ The two kinds never wait at the same time, so the allotment only knows flexible 
 one exact slot gives equal durations, cutoffs that match it, one room, and no other room.
 
 ## What the coordinator decides first
-1. **Review.** Reject requests, set the room, start or duration of a request by hand (any mix), or mark it as a priority. Requests that are left alone take part too.
-2. **Priority.** Every request touched in step 1 has a number, and several can share one. 1 is the highest.
-3. **Allot.** The algorithm fits everyone else around these decisions.
+1. **Review.** Reject requests, set the room, start or duration of a request by hand (any mix), or give it a priority number. Several can share a number, and 1 is the highest. Requests set by hand always have one. Requests that are left alone take part too.
+2. **Allot.** They see what goes first and choose the order for the rest. The algorithm fits everyone else around these decisions.
 
 - What is set by hand is never changed. It has to be something the club said it accepts, and it is refused
   at once if it clashes with a booking, a block or another request with a set room and start.
@@ -62,7 +61,7 @@ This finds a very good plan, not a guaranteed best one: the exact problem is too
 ## What the coordinator sees
 1. While it runs: text with the real progress, such as "Tried 140 plans · 41 of 45 clubs placed".
 2. A draft: who got which room and time, who was not placed and why. Nothing is saved yet.
-3. They can look at it as a list or by room. The room view is the timeline of the Venues page, with only the
+3. They can look at it as a list or by room. The room view is the timeline of the calendar, with only the
    rooms that get a new booking: new ones in the accent colour, old ones grey, blocked times striped.
 4. Clicking a new booking lets them move it, within what the club accepts and only to a free time. Changes stay
    in the page until the draft is approved, and searching again drops them (it asks first). A changed booking

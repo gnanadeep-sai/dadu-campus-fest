@@ -1,5 +1,6 @@
 import { type CurrentUser, isAttendee, isGateOnly, isStallOnly } from "@fest/shared";
 import { useState } from "react";
+import { Link } from "react-router";
 import { Box, OnNow, Row } from "../../components/Box";
 import { mainButton } from "../../components/styles";
 import { useWaitingRequests } from "../../lib/allotment";
@@ -16,7 +17,7 @@ import { roomTexts } from "../events/roomTexts";
 import { GatePassDialog, InsideBadge } from "../gate/AttendeePassPage";
 import { GateHistoryPage } from "../gate/GateHistoryPage";
 import { MainGatePage } from "../gate/MainGatePage";
-import { PaymentsPage } from "../payments/PaymentsPage";
+import { SalesPage } from "../payments/SalesPage";
 import { Balance } from "../wallet/Balance";
 
 const SHOWN = 4; // in each box; the link above it opens the whole list
@@ -31,26 +32,31 @@ export function HomePage({ user }: { user: CurrentUser }) {
     return (
       // Their page fits the window, so it gets the height that the announcement leaves.
       <div className="flex flex-col md:h-full">
-        <LatestAnnouncements user={user} shown={1} />
+        <LatestAnnouncements shown={1} />
         <div className="md:min-h-0 md:flex-1">
-          {isStallOnly(permissions) ? <PaymentsPage /> : permissions.canCheckInGuests ? <MainGatePage user={user} /> : <GateHistoryPage user={user} />}
+          {isStallOnly(permissions) ? <SalesPage user={user} /> : permissions.canCheckInGuests ? <MainGatePage user={user} /> : <GateHistoryPage user={user} />}
         </div>
       </div>
     );
   }
+  // People who run something see their work first. For everyone else it is the pass they have to
+  // show at a door, and the wallet right after it.
+  const works = permissions.canApproveBookings || permissions.canManageEvents;
+  const wallet = permissions.canUseWallet && <Wallet />;
   return (
     <section>
       <h1 className="mb-4 text-xl font-bold wrap-break-word">Hi, {user.displayName}</h1>
-      <LatestAnnouncements user={user} />
+      <LatestAnnouncements shown={1} />
       {isAttendee(user.role) && <GatePass />}
-      {permissions.canUseWallet && <Wallet />}
       <div className="grid gap-3 md:grid-cols-2">
         {permissions.canApproveBookings && <Requests userId={user.id} />}
         {permissions.canApproveBookings && <NoRoom />}
         {permissions.canManageEvents && <OwnEvents />}
         <CheckIn />
         {permissions.canGetPasses && <Passes />}
-        <ComingUp />
+        {!works && wallet}
+        <ComingUp wide={!works} />
+        {works && wallet}
       </div>
     </section>
   );
@@ -81,7 +87,7 @@ function GatePass() {
 
 function Wallet() {
   const { data } = useWallet(1);
-  return data && <Balance balancePaise={data.balancePaise} />;
+  return data && <Balance balancePaise={data.balancePaise} className="self-start" />;
 }
 
 // An admin chooses one kind of request for the whole fest, so only that kind can be waiting.
@@ -92,9 +98,9 @@ function Requests({ userId }: { userId: string }) {
   const requests = flexible ? flexibleOnes : normalOnes;
   const list = requests.data ?? [];
   return (
-    <Box title={list.length > 0 ? `Room requests (${list.length})` : "Room requests"} empty={emptyText(requests, "Nothing is waiting.")} link={list.length > 0 && { to: "/bookings", label: "Review" }}>
+    <Box title={list.length > 0 ? `Room requests (${list.length})` : "Room requests"} empty={emptyText(requests, "Nothing is waiting.")} link={list.length > 0 && { to: "/bookings/requests", label: "Review" }}>
       {list.slice(0, SHOWN).map(({ id, purpose, requestedBy, headcount }) => (
-        <Row key={id} name={purpose} details={requestedBy.id === userId ? "Your own, so someone else decides" : requestedBy.name} value={`${headcount.toLocaleString("en-IN")} pax`} />
+        <Row key={id} name={purpose} to="/bookings/requests" details={requestedBy.id === userId ? "Your own, so someone else decides" : requestedBy.name} value={`${headcount.toLocaleString("en-IN")} pax`} />
       ))}
     </Box>
   );
@@ -105,7 +111,7 @@ function NoRoom() {
   return (
     <Box title="Passes out, but no room yet" empty={emptyText(events, "Every event with passes has a room.")} link={!!events.data?.length && { to: "/bookings/no-room", label: "All" }}>
       {events.data?.slice(0, SHOWN).map(({ id, name, organiser, passes }) => (
-        <Row key={id} name={name} details={organiser} value={`${passes} ${passes === 1 ? "pass" : "passes"}`} />
+        <Row key={id} name={name} to={`/events?event=${id}`} details={organiser} value={`${passes} ${passes === 1 ? "pass" : "passes"}`} />
       ))}
     </Box>
   );
@@ -115,7 +121,7 @@ function OwnEvents() {
   const events = useOwnEvents();
   const ahead = events.data?.filter((event) => !event.cancelled && !isOver(event));
   return (
-    <Box title="My events" empty={emptyText({ data: ahead, isError: events.isError }, "No events ahead. Add one on the Events page.")} link={{ to: "/events/mine", label: "All" }}>
+    <Box title="My events" empty={emptyText({ data: ahead, isError: events.isError }, "No events ahead.")} link={{ to: "/events/mine", label: ahead?.length === 0 ? "Add an event" : "All" }}>
       {ahead?.slice(0, SHOWN).map((event) => (
         <Row
           key={event.id}
@@ -147,17 +153,25 @@ function Passes() {
   const [shown, setShown] = useState<string | null>(null);
   const usable = passes.data && byEvent(passes.data.filter((pass) => !pass.cancelled && !pass.checkedInAt && !isOver(pass.event)));
   return (
-    <Box title="My passes" empty={emptyText({ data: usable, isError: passes.isError }, "No passes to use. Pick an event to get one.")} link={{ to: "/events/passes", label: "All" }}>
+    <Box title="My passes" empty={
+        usable?.length === 0 ? (
+          <>
+            <p>No passes to use.</p>
+            <Link to="/events" className="mt-1 inline-block font-medium text-brand-ink hover:underline">
+              See the schedule
+            </Link>
+          </>
+        ) : (
+          emptyText({ data: usable, isError: passes.isError }, "")
+        )
+      } link={{ to: "/events/passes", label: "All" }}>
       {usable?.slice(0, SHOWN).map(({ id, event, passes: mine }) => (
         <Row
           key={id}
           name={event.name}
+          onOpen={() => setShown(event.id)}
           details={formatPlace(event)}
-          value={
-            <button type="button" aria-label={`${mine.length > 1 ? `Show ${mine.length} passes` : "Show pass"} for ${event.name}`} onClick={() => setShown(event.id)} className="font-medium text-brand-ink hover:underline">
-              {mine.length > 1 ? `Show ${mine.length} passes` : "Show pass"}
-            </button>
-          }
+          value={<span className="font-medium text-brand-ink">{mine.length > 1 ? `Show ${mine.length} passes` : "Show pass"}</span>}
         />
       ))}
       {shown && <PassDialog eventId={shown} onClose={() => setShown(null)} />}
@@ -165,13 +179,15 @@ function Passes() {
   );
 }
 
-function ComingUp() {
+function ComingUp({ wide }: { wide: boolean }) {
   const events = useSchedule();
   return (
-    <Box title="Events, now and next" empty={emptyText(events, "No events have been announced yet.")} link={{ to: "/events", label: "Schedule" }}>
-      {events.data?.slice(0, SHOWN).map((event) => (
-        <Row key={event.id} name={event.name} details={formatPlace(event)} value={event.startsAt && <OnNow startsAt={event.startsAt} />} />
-      ))}
-    </Box>
+    <div className={`min-w-0 ${wide ? "md:col-span-2" : ""}`}>
+      <Box title="Events, now and next" empty={emptyText(events, "No events have been announced yet.")} link={{ to: "/events", label: "Schedule" }}>
+        {events.data?.slice(0, SHOWN).map((event) => (
+          <Row key={event.id} name={event.name} to={`/events?event=${event.id}`} details={formatPlace(event)} value={event.startsAt && <OnNow startsAt={event.startsAt} />} />
+        ))}
+      </Box>
+    </div>
   );
 }

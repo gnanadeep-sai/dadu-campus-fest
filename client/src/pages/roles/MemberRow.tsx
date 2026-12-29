@@ -57,68 +57,71 @@ export function MemberRow({ member, busy, otherRoles, onChangeRole, onRemove, se
         />
       )}
       <Avatar displayName={name} pictureUrl={member.pictureUrl} />
-      <div className="min-w-0 flex-1 leading-snug">
-        {/* Admins change their own name. Pressing anyone else's corrects it */}
-        {member.displayName && member.role.name !== "admin" ? (
-          <button
-            type="button"
-            aria-label={`Correct the name ${name}`}
-            title="Correct the name"
-            disabled={busy}
-            onClick={() => setRenaming(true)}
-            className="flex max-w-full items-center gap-1.5 text-left font-medium enabled:hover:underline"
-          >
-            <span className="truncate">{name}</span>
-            {/* No room for it on a phone */}
-            <span className="hidden shrink-0 text-ink-faint opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 sm:block">
-              <EditIcon />
+      {/* On a phone the role is below the name, so that neither is cut short */}
+      <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
+        <div className="min-w-0 flex-1 leading-snug">
+          {/* Admins change their own name. Pressing anyone else's corrects it */}
+          {member.displayName && member.role.name !== "admin" ? (
+            <button
+              type="button"
+              aria-label={`Correct the name ${name}`}
+              title="Correct the name"
+              disabled={busy}
+              onClick={() => setRenaming(true)}
+              className="flex max-w-full items-center gap-1.5 text-left font-medium enabled:hover:underline"
+            >
+              <span className="truncate">{name}</span>
+              {/* No room for it on a phone */}
+              <span className="hidden shrink-0 text-ink-faint opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 sm:block">
+                <EditIcon />
+              </span>
+            </button>
+          ) : (
+            <p className="truncate font-medium">{name}</p>
+          )}
+          <p className="truncate text-sm text-ink-soft">
+            {member.displayName ? member.email : "No display name yet"}
+          </p>
+          {member.entryTimes && (
+            <button
+              type="button"
+              aria-label={`Change the check-in times of ${name}`}
+              title="Change the check-in times"
+              disabled={busy}
+              onClick={() => setTiming(true)}
+              className="block max-w-full text-left text-sm text-ink-soft enabled:hover:text-ink enabled:hover:underline"
+            >
+              Main gate: {formatEntryTimes(member.entryTimes)}
+            </button>
+          )}
+        </div>
+        <div className="shrink-0 max-sm:mt-1.5">
+          {choices.length > 0 ? (
+            <RolePicker
+              label={`Change role of ${name}, now ${member.role.name}`}
+              trigger={
+                <>
+                  {role}
+                  <span className="ml-auto hidden text-ink-faint sm:block">
+                    <ArrowIcon direction="down" />
+                  </span>
+                </>
+              }
+              triggerClass={`${roleBox} border border-line-strong bg-surface hover:bg-subtle`}
+              panelClass="left-0 sm:right-0 sm:left-auto"
+              roles={choices}
+              disabled={busy}
+              onChoose={(role) => onChangeRole(role.id)}
+            />
+          ) : (
+            <span className={roleBox}>
+              {role}
+              <span className="ml-auto hidden sm:block">
+                <LockIcon />
+              </span>
             </span>
-          </button>
-        ) : (
-          <p className="truncate font-medium">{name}</p>
-        )}
-        <p className="truncate text-sm text-ink-soft">
-          {member.displayName ? member.email : "No display name yet"}
-        </p>
-        {member.entryTimes && (
-          <button
-            type="button"
-            aria-label={`Change the check-in times of ${name}`}
-            title="Change the check-in times"
-            disabled={busy}
-            onClick={() => setTiming(true)}
-            className="block max-w-full text-left text-sm text-ink-soft enabled:hover:text-ink enabled:hover:underline"
-          >
-            Main gate: {formatEntryTimes(member.entryTimes)}
-          </button>
-        )}
-      </div>
-      <div className="shrink-0">
-        {choices.length > 0 ? (
-          <RolePicker
-            label={`Change role of ${name}, now ${member.role.name}`}
-            trigger={
-              <>
-                {role}
-                <span className="ml-auto hidden text-ink-faint sm:block">
-                  <ArrowIcon direction="down" />
-                </span>
-              </>
-            }
-            triggerClass={`${roleBox} border border-line-strong bg-surface hover:bg-subtle`}
-            panelClass="right-0"
-            roles={choices}
-            disabled={busy}
-            onChoose={(role) => onChangeRole(role.id)}
-          />
-        ) : (
-          <span className={roleBox}>
-            {role}
-            <span className="ml-auto hidden sm:block">
-              <LockIcon />
-            </span>
-          </span>
-        )}
+          )}
+        </div>
       </div>
       {onRemove ? (
         // With a mouse, the bin appears only on the row being pointed at. Touch screens always show it,

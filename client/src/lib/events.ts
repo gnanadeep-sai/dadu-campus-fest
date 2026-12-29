@@ -3,6 +3,7 @@ import {
   type EventDetails,
   eventPageSchema,
   ownEventSchema,
+  publicEventSchema,
   scheduleSchema,
   withoutRoomSchema,
 } from "@fest/shared";
@@ -17,6 +18,15 @@ export function useSchedule() {
   return useQuery({
     queryKey: [...EVENTS, "schedule"],
     queryFn: () => apiGet("/events", scheduleSchema),
+    refetchInterval: HALF_A_MINUTE,
+  });
+}
+
+// Works without signing in. The person is part of the key, because signing in shows more.
+export function usePublicEvent(id: string, userId: string | undefined) {
+  return useQuery({
+    queryKey: [...EVENTS, "public", id, userId ?? null],
+    queryFn: () => apiGet(`/public-events/${encodeURIComponent(id)}`, publicEventSchema),
     refetchInterval: HALF_A_MINUTE,
   });
 }

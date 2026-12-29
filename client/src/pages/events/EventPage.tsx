@@ -1,11 +1,14 @@
 import { type CurrentUser, type EventHelper, type EventPage as Event, formatRupees, type Guest, type PassHolder } from "@fest/shared";
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { useConfirm } from "../../components/ConfirmDialog";
 import { Dialog } from "../../components/Dialog";
 import { ArrowIcon, DeleteIcon } from "../../components/icons";
+import { MoreMenu } from "../../components/MoreMenu";
 import { Phones } from "../../components/Phones";
-import { deleteButton, fittedPage, mainButton, pageTitle, panel, panelScroll, plainButton, toolbarButton } from "../../components/styles";
+import { deleteButton, mainButton, pageTitle, panel, plainButton, toolbarButton } from "../../components/styles";
+import { tabLook } from "../../components/Tabs";
 import { useBookingWindow, useCalendar } from "../../lib/bookings";
 import { useCancelEvent, useEvent, useRemoveFrom, useSetPassesOpen } from "../../lib/events";
 import { useRemoveGuest } from "../../lib/guests";
@@ -18,9 +21,12 @@ import { AnnouncementDialog } from "../announcements/AnnouncementDialog";
 import { AnnouncementList } from "../announcements/AnnouncementList";
 import { EmailsDialog } from "./EmailsDialog";
 import { EventDialog } from "./EventDialog";
+import { GettingReady } from "./GettingReady";
 import { GuestDialog } from "./GuestDialog";
+import { PassHolders } from "./PassHolders";
 import { isNotFound } from "../../lib/api";
 import { NotFoundPage } from "../NotFoundPage";
+import { ShareButton } from "./ShareButton";
 import { roomTexts } from "./roomTexts";
 
 const badges = {
@@ -61,6 +67,7 @@ export function EventPage({ user }: { user: CurrentUser }) {
   const hasStarted = event.startsAt !== null && Date.parse(event.startsAt) <= Date.now();
   const canChange = !event.cancelled && !isOver;
   const needsRoom = canChange && event.room.state !== "booked" && event.room.state !== "waiting";
+  const askForRoom = needsRoom && user.permissions.canRequestRooms ? () => setOpen("room") : undefined;
   const problem = removeGuest.error ?? removePerson.error ?? removeHelper.error ?? cancel.error ?? setPassesOpen.error;
 
   async function askRemoveGuest(guest: Guest) {
@@ -100,82 +107,81 @@ export function EventPage({ user }: { user: CurrentUser }) {
     if (await confirm(question)) cancel.mutate();
   }
 
-  const tabs: { id: Tab; label: string }[] = [
-    { id: "people", label: `Passes (${event.passes}${event.passLimit === null ? "" : ` of ${event.passLimit}`})` },
+  const tabs: { id: Tab; label: ReactNode }[] = [
+    { id: "people", label: `Passes (${event.passes})` },
     { id: "guests", label: `Guests (${event.guestCount})` },
     { id: "helpers", label: `Helpers (${event.helpers.length})` },
-    { id: "announcements", label: "Announcements" },
+    { id: "announcements", label: <><span className="sm:hidden">News</span><span className="max-sm:hidden">Announcements</span></> },
   ];
   const add = tab === "announcements" ? null : tab === "guests" ? { label: "Ask for a guest", open: "guest" as const } : tab === "helpers" ? { label: "Add helpers", open: "helpers" as const } : event.visibility === "private" ? { label: "Add people", open: "people" as const } : null;
 
   return (
-    <section data-own-scroll className={fittedPage}>
+    <section>
       <Link to="/events/mine" className="mb-2 flex w-fit items-center gap-1 text-sm font-medium text-brand-ink hover:underline">
         <ArrowIcon direction="left" />
         My events
       </Link>
       <div className={`${pageTitle} flex-wrap items-start`}>
         <div className="min-w-0 flex-1 basis-72 text-sm text-ink-soft">
-          <h1 className="text-xl font-bold text-ink wrap-break-word">{event.name}</h1>
+          <div className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 className="min-w-0 text-xl font-bold text-ink wrap-break-word">{event.name}</h1>
+            <Status event={event} isOver={isOver} />
+          </div>
           <p>{formatPlace(event)}</p>
-          {event.room.state !== "booked" && !event.cancelled && (
-            <p className={event.room.reason || event.room.state === "late" ? "text-danger-ink wrap-break-word" : "font-medium text-ink"}>
-              {roomTexts[event.room.state]}
-              {event.room.reason && `: ${event.room.reason}`}
+          {event.room.reason && !event.cancelled && event.room.state !== "booked" && (
+            <p className="text-danger-ink wrap-break-word">
+              {roomTexts[event.room.state]}: {event.room.reason}
             </p>
           )}
           <p>
             {event.visibility === "private" ? "Private" : `Public · ${event.pricePaise > 0 ? `${formatRupees(event.pricePaise)} per pass` : "Free"}`}
             {event.peoplePerPass > 1 && ` · Up to ${event.peoplePerPass} people per pass`}
-            {event.takenPaise > 0 && ` · ${formatRupees(event.takenPaise)} taken`}
+            {event.phones.length > 0 && (
+              <>
+                {" · "}
+                <Phones phones={event.phones} />
+              </>
+            )}
           </p>
           {canChange && event.visibility === "public" && !event.passesOpen && (
             <p className="font-medium text-danger-ink">Passes are stopped. Nobody can get a new one.</p>
           )}
-          <p>{event.phones.length > 0 ? <>Contact: <Phones phones={event.phones} /></> : "No contact number"}</p>
-          {event.description ? (
-            <p className="mt-1 line-clamp-3 whitespace-pre-line text-ink wrap-break-word">{event.description}</p>
-          ) : (
-            canChange && (
-              <button type="button" onClick={() => setOpen("event")} className="font-medium text-brand-ink hover:underline">
-                Add a description
-              </button>
-            )
-          )}
+          {event.description && <p className="mt-1 line-clamp-3 whitespace-pre-line text-ink wrap-break-word">{event.description}</p>}
         </div>
-        {event.cancelled ? (
-          <Badge look="bad" label="Cancelled" />
-        ) : (
-          canChange && (
-            <div className="flex flex-wrap gap-2 text-sm">
-              {needsRoom && user.permissions.canRequestRooms && (
-                <button type="button" onClick={() => setOpen("room")} className={mainButton}>
-                  Request a room
-                </button>
-              )}
-              {event.room.state === "booked" && (
-                <Link to={`/check-in/${event.id}`} className={mainButton}>
-                  Scan passes
-                </Link>
-              )}
-              <button type="button" onClick={() => setOpen("event")} className={plainButton}>
-                Change
+        {canChange && (
+          <div className="flex flex-wrap gap-2 text-sm max-sm:gap-1.5 max-sm:[&_a]:px-3 max-sm:[&_button]:px-3">
+            {askForRoom && (
+              <button type="button" onClick={askForRoom} className={mainButton}>
+                Request a room
               </button>
-              {event.visibility === "public" && (
-                <button type="button" disabled={setPassesOpen.isPending} onClick={() => setPassesOpen.mutate(!event.passesOpen)} className={plainButton}>
-                  {event.passesOpen ? "Stop passes" : "Start passes"}
-                </button>
-              )}
-              {!hasStarted && (
-                <button type="button" disabled={cancel.isPending} onClick={() => askCancel(event)} className={plainButton}>
-                  Cancel event
-                </button>
-              )}
-            </div>
-          )
+            )}
+            {event.room.state === "booked" && (
+              <Link to={`/check-in/${event.id}`} state={{ fromEvent: true }} className={mainButton}>
+                Scan passes
+              </Link>
+            )}
+            {event.visibility === "public" && <ShareButton event={event} />}
+            <button type="button" onClick={() => setOpen("event")} className={plainButton}>
+              Change
+            </button>
+            <MoreMenu
+              items={[
+                ...(event.visibility === "public"
+                  ? [{ label: event.passesOpen ? "Stop passes" : "Start passes", disabled: setPassesOpen.isPending, onPress: () => setPassesOpen.mutate(!event.passesOpen) }]
+                  : []),
+                ...(hasStarted ? [] : [{ label: "Cancel event", danger: true, disabled: cancel.isPending, onPress: () => askCancel(event) }]),
+              ]}
+            />
+          </div>
         )}
       </div>
-      <div className={`${panel} md:flex md:flex-1`}>
+      {canChange && <GettingReady event={event} onRoom={askForRoom} onChange={() => setOpen("event")} onHelpers={() => setOpen("helpers")} />}
+      <dl className="mb-4 grid grid-cols-3 gap-3">
+        <Sum label="Passes out" value={event.passes.toLocaleString("en-IN")} note={event.passLimit === null ? undefined : `of ${event.passLimit.toLocaleString("en-IN")}`} />
+        <Sum label="Passes used" value={event.people.filter(({ checkedInAt }) => checkedInAt).length.toLocaleString("en-IN")} />
+        <Sum label="Money taken" value={formatRupees(event.takenPaise)} />
+      </dl>
+      <div className={panel}>
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-6 border-b border-line px-4 text-sm font-medium">
           <div className="flex min-w-0 gap-6 overflow-x-auto whitespace-nowrap [scrollbar-width:none]">
             {tabs.map(({ id, label }) => (
@@ -184,7 +190,7 @@ export function EventPage({ user }: { user: CurrentUser }) {
                 type="button"
                 aria-pressed={tab === id}
                 onClick={() => setTab(id)}
-                className={`flex h-12 items-center border-b-2 -outline-offset-2 ${tab === id ? "border-brand-ink text-brand-ink" : "border-transparent text-ink-soft hover:text-ink"}`}
+                className={tabLook(tab === id)}
               >
                 {label}
               </button>
@@ -201,13 +207,13 @@ export function EventPage({ user }: { user: CurrentUser }) {
             </button>
           )}
         </div>
-        <div className={panelScroll}>
+        <div>
           {problem && (
             <p role="alert" className="border-b border-line bg-danger-tint px-4 py-3 text-sm text-danger-ink">
               {problem.message}
             </p>
           )}
-          {tab === "people" && <People event={event} onRemove={canChange ? askRemovePerson : undefined} isBusy={removePerson.isPending} />}
+          {tab === "people" && <PassHolders event={event} onRemove={canChange ? askRemovePerson : undefined} isBusy={removePerson.isPending} />}
           {tab === "helpers" && <Helpers helpers={event.helpers} onRemove={canChange ? ({ id }) => removeHelper.mutate(id) : undefined} isBusy={removeHelper.isPending} />}
           {tab === "announcements" && <AnnouncementList eventId={event.id} empty="Nothing yet. Tell everyone with a pass about a change, or what to bring." />}
           {tab === "guests" && (
@@ -250,49 +256,12 @@ export function EventPage({ user }: { user: CurrentUser }) {
       </div>
       {open === "event" && <EventDialog user={user} event={event} onClose={() => setOpen(null)} />}
       {open === "announcement" && <AnnouncementDialog event={event} onClose={() => setOpen(null)} />}
-      {open === "room" && <RoomRequest eventId={event.id} onClose={() => setOpen(null)} />}
+      {open === "room" && <RoomRequest user={user} event={event} onClose={() => setOpen(null)} />}
       {(open === "people" || open === "helpers") && <EmailsDialog eventId={event.id} list={open} onClose={() => setOpen(null)} />}
       {(open === "guest" || (open !== null && typeof open === "object")) && (
         <GuestDialog eventId={event.id} guest={open === "guest" ? undefined : open} onClose={() => setOpen(null)} />
       )}
     </section>
-  );
-}
-
-function People({ event, onRemove, isBusy }: { event: Event; onRemove?: (person: PassHolder) => void; isBusy: boolean }) {
-  if (event.people.length === 0) {
-    return <p className="p-4 text-ink-soft">{event.visibility === "private" ? "Nobody has been added yet." : "Nobody has a pass yet."}</p>;
-  }
-  return (
-    <ul className="divide-y divide-line">
-      {event.people.map((person) => (
-        <li key={person.id} className="gap-4 px-4 py-2 text-sm sm:flex sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            <p className="font-medium wrap-break-word">{person.name}</p>
-            {person.name !== person.email && <p className="text-ink-soft wrap-anywhere">{person.email}</p>}
-          </div>
-          <div className="flex min-h-10 shrink-0 items-center gap-3 text-ink-soft tabular-nums max-sm:justify-between">
-            <span>
-              {[person.people > 1 && `Up to ${person.people} people`, person.paidPaise > 0 && (event.cancelled ? "Refunded" : `Paid ${formatRupees(person.paidPaise)}`)].filter(Boolean).join(" · ")}
-            </span>
-            {person.checkedInAt ? (
-              <Badge look="good" label="Let in" />
-            ) : (
-              onRemove &&
-              (person.paidPaise > 0 ? (
-                <button type="button" aria-label={`Refund ${person.name}`} disabled={isBusy} onClick={() => onRemove(person)} className={`${toolbarButton} text-ink`}>
-                  Refund
-                </button>
-              ) : (
-                <button type="button" aria-label={`Remove ${person.name}`} disabled={isBusy} onClick={() => onRemove(person)} className={deleteButton}>
-                  <DeleteIcon />
-                </button>
-              ))
-            )}
-          </div>
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -317,8 +286,25 @@ function Helpers({ helpers, onRemove, isBusy }: { helpers: EventHelper[]; onRemo
   );
 }
 
+function Status({ event: { cancelled, room }, isOver }: { event: Event; isOver: boolean }) {
+  if (cancelled) return <Badge look="bad" label="Cancelled" />;
+  if (isOver) return <Badge look="quiet" label="Over" />;
+  return <Badge look={room.state === "booked" ? "good" : room.state === "waiting" ? "quiet" : "bad"} label={roomTexts[room.state]} />;
+}
+
+function Sum({ label, value, note }: { label: string; value: string; note?: string | undefined }) {
+  return (
+    <div className="rounded-xl border border-line-strong bg-surface px-4 py-3">
+      <dt className="text-sm text-ink-soft">{label}</dt>
+      <dd className="text-xl font-bold tabular-nums">
+        {value} {note && <span className="text-sm font-normal text-ink-soft">{note}</span>}
+      </dd>
+    </div>
+  );
+}
+
 // The same form as on the Venues page, with this event chosen.
-function RoomRequest({ eventId, onClose }: { eventId: string; onClose: () => void }) {
+function RoomRequest({ user, event, onClose }: { user: CurrentUser; event: Event; onClose: () => void }) {
   const venues = useVenues();
   const bookings = useCalendar();
   const rules = useBookingWindow();
@@ -342,7 +328,8 @@ function RoomRequest({ eventId, onClose }: { eventId: string; onClose: () => voi
   }
   return (
     <RequestDialog
-      eventId={eventId}
+      user={user}
+      event={event}
       venues={venues.data}
       bookings={bookings.data ?? []}
       wanted={null}

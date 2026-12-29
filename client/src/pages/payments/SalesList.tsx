@@ -17,7 +17,7 @@ interface SalesListProps {
   action?: (sale: Sale) => ReactNode; // for payments that were not refunded
 }
 
-// What a stall took in, the newest first. The Payments and Earnings pages both show it.
+// What a stall took in, the newest first. Shown on the Sales page.
 export function SalesList({ title, corner, problem, action }: SalesListProps) {
   const { page, openPage, top, rows } = usePages();
   const { data, isPending, refetch, dataUpdatedAt, errorUpdatedAt } = useSales(page);

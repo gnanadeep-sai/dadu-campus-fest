@@ -1,4 +1,4 @@
-import { type eventDetailsSchema, type EventPage, formatRupees, type OwnEvent, type RoomState, type ScheduleItem, type WithoutRoom } from "@fest/shared";
+import { type eventDetailsSchema, type EventPage, formatRupees, type OwnEvent, type PublicEvent, type RoomState, type ScheduleItem, type WithoutRoom } from "@fest/shared";
 import { and, asc, eq, gt, inArray, isNotNull, isNull, or, type SQL, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { db, type Transaction } from "../../db";
@@ -44,6 +44,22 @@ export const notOver = () => or(isNull(bookings.id), gt(bookings.endsAt, new Dat
 
 const passCount = sql<number>`(select count(*) from ${passes} where ${passes.eventId} = ${events.id})`.mapWith(Number);
 
+// The club may have lowered the limit below what is out already.
+const passesLeft = sql<number | null>`case when ${events.passLimit} is not null then greatest(${events.passLimit} - ${passCount}, 0) end`.mapWith(Number);
+
+// One public event, for anyone with its link. A private one is "not found", like one that does not
+// exist. Cancelled and past ones stay, so an old link says what happened.
+export async function getPublicEvent(id: string, isSignedIn: boolean): Promise<PublicEvent | undefined> {
+  const [row] = await db
+    .select({ ...eventColumns, cancelled: sql<boolean>`${events.cancelledAt} is not null`, passesOpen: events.passesOpen, passesLeft })
+    .from(events)
+    .innerJoin(users, eq(users.id, events.organiserId))
+    .leftJoin(bookings, roomOfEvent)
+    .leftJoin(venues, eq(venues.id, bookings.venueId))
+    .where(and(eq(events.id, id), eq(events.visibility, "public")));
+  return row && { ...withIsoTimes(row), phones: isSignedIn ? row.phones : [] };
+}
+
 // Public events, and private ones this person was added to. Those without a room come last.
 export async function listSchedule(userId: string): Promise<ScheduleItem[]> {
   const myPasses = sql<number>`(select count(*) from ${passes} where ${passes.eventId} = ${events.id} and ${passes.userId} = ${userId})`.mapWith(Number);
@@ -54,8 +70,7 @@ export async function listSchedule(userId: string): Promise<ScheduleItem[]> {
       passesPerPerson: events.passesPerPerson,
       isOwn: sql<boolean>`${events.organiserId} = ${userId}`,
       passesOpen: events.passesOpen,
-      // The club may have lowered the limit below what is out already.
-      passesLeft: sql<number | null>`case when ${events.passLimit} is not null then greatest(${events.passLimit} - ${passCount}, 0) end`.mapWith(Number),
+      passesLeft,
     })
     .from(events)
     .innerJoin(users, eq(users.id, events.organiserId))

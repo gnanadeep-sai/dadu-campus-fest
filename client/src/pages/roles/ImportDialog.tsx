@@ -3,7 +3,7 @@ import { useState } from "react";
 import { CsvDialog } from "../../components/CsvDialog";
 import { useImportMembers } from "../../lib/roles";
 
-// The button and the popup it opens. Used on the Roles and Members pages.
+// The button and the popup it opens. Used on the Members page.
 export function ImportButton() {
   const [open, setOpen] = useState(false);
   return (
@@ -13,7 +13,7 @@ export function ImportButton() {
         onClick={() => setOpen(true)}
         className="shrink-0 rounded-md border border-line-strong bg-surface px-3 py-2 text-sm font-medium hover:bg-subtle"
       >
-        Upload people (CSV)
+        Upload CSV
       </button>
       {open && <ImportDialog onClose={() => setOpen(false)} />}
     </>

@@ -8,36 +8,51 @@ import { field, mainButton, plainButton } from "../../components/styles";
 import { TextBox } from "../../components/TextBox";
 import { readRupees } from "../../lib/money";
 import { useFindStall, usePayStall } from "../../lib/wallet";
+import { BuyCouponDialog } from "./BuyCouponDialog";
+import { TooLittle } from "./TooLittle";
 
 // Three steps in one popup: whose stall, how much, paid. The first is skipped when the stall was
-// chosen from the list.
+// chosen from the list. With an empty wallet, buying coupons comes before all of them.
 export function PayDialog({ stall: chosen, balancePaise, onClose }: { stall?: Stall; balancePaise: number; onClose: () => void }) {
   const [stall, setStall] = useState<Stall | null>(chosen ?? null);
+  const [buying, setBuying] = useState(false);
   const pay = usePayStall();
   const paid = pay.data;
   return (
-    <Dialog title={paid ? "Paid" : stall ? `Pay ${stall.name}` : "Pay a stall"} nothingToLose onClose={onClose}>
-      {(close) =>
-        paid ? (
-          <>
-            <PaidMessage
-              amount={formatRupees(paid.amountPaise)}
-              details={`to ${paid.stall}${paid.note ? ` for ${paid.note}` : ""}`}
-              after={`Payment ${paymentNumber(paid.id)} · ${formatRupees(paid.balanceAfterPaise)} left`}
-            />
-            <div className="flex justify-end">
-              <button type="button" onClick={close} className={mainButton}>
-                Done
-              </button>
-            </div>
-          </>
-        ) : stall ? (
-          <AmountStep stall={stall} balancePaise={balancePaise} pay={pay} onCancel={close} />
-        ) : (
-          <StallStep onFound={setStall} onCancel={close} />
-        )
-      }
-    </Dialog>
+    <>
+      <Dialog title={paid ? "Paid" : stall ? `Pay ${stall.name}` : "Pay a stall"} nothingToLose onClose={onClose}>
+        {(close) =>
+          !paid && balancePaise === 0 ? (
+            <>
+              <TooLittle balancePaise={0} onBuy={() => setBuying(true)} />
+              <div className="mt-5 flex justify-end">
+                <button type="button" onClick={close} className={plainButton}>
+                  Cancel
+                </button>
+              </div>
+            </>
+          ) : paid ? (
+            <>
+              <PaidMessage
+                amount={formatRupees(paid.amountPaise)}
+                details={`to ${paid.stall}${paid.note ? ` for ${paid.note}` : ""}`}
+                after={`Payment ${paymentNumber(paid.id)} · ${formatRupees(paid.balanceAfterPaise)} left`}
+              />
+              <div className="flex justify-end">
+                <button type="button" onClick={close} className={mainButton}>
+                  Done
+                </button>
+              </div>
+            </>
+          ) : stall ? (
+            <AmountStep stall={stall} balancePaise={balancePaise} pay={pay} onBuy={() => setBuying(true)} onCancel={close} />
+          ) : (
+            <StallStep onFound={setStall} onCancel={close} />
+          )
+        }
+      </Dialog>
+      {buying && <BuyCouponDialog onClose={() => setBuying(false)} />}
+    </>
   );
 }
 
@@ -101,10 +116,11 @@ interface AmountStepProps {
   stall: Stall;
   balancePaise: number;
   pay: ReturnType<typeof usePayStall>;
+  onBuy: () => void;
   onCancel: () => void;
 }
 
-function AmountStep({ stall, balancePaise, pay, onCancel }: AmountStepProps) {
+function AmountStep({ stall, balancePaise, pay, onBuy, onCancel }: AmountStepProps) {
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   // One key per payment: holding the button again after an error can never pay twice.
@@ -134,9 +150,13 @@ function AmountStep({ stall, balancePaise, pay, onCancel }: AmountStepProps) {
           className={`${field} text-2xl font-bold tabular-nums`}
         />
       </label>
-      <p className={`mt-2 text-sm ${enough && (possible || amount === "") ? "text-ink-soft" : "text-danger-ink"}`}>
-        {!enough ? `You have only ${formatRupees(balancePaise)}.` : possible || amount === "" ? `You have ${formatRupees(balancePaise)}.` : "Enter a price from ₹1."}
-      </p>
+      {enough ? (
+        <p className={`mt-2 text-sm ${possible || amount === "" ? "text-ink-soft" : "text-danger-ink"}`}>
+          {possible || amount === "" ? `You have ${formatRupees(balancePaise)}.` : "Enter a price from ₹1."}
+        </p>
+      ) : (
+        <TooLittle balancePaise={balancePaise} onBuy={onBuy} />
+      )}
       <label className="mt-4 block text-sm font-medium">
         What for (optional)
         <TextBox

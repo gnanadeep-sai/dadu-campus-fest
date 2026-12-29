@@ -15,7 +15,7 @@ const orders: { value: AllotOrder; label: string }[] = [
   { value: "fewest", label: "Fewest options first" },
   { value: "random", label: "Random" },
 ];
-const steps = ["Review", "Priority", "Allot"] as const;
+const steps = ["Review", "Allot"] as const;
 type Step = (typeof steps)[number];
 
 // The coordinator gives rooms to everyone at once: reject and set things by hand, put the
@@ -112,7 +112,7 @@ export function AllotTab({ userId }: { userId: string }) {
           ))}
         </ol>
         {next && (
-          <button type="button" onClick={() => setStep(next)} className={`${toolbarButton} max-sm:hidden`}>
+          <button type="button" onClick={() => setStep(next)} className={toolbarButton}>
             Next
           </button>
         )}
@@ -124,7 +124,6 @@ export function AllotTab({ userId }: { userId: string }) {
           </p>
         )}
         {step === "Review" && <ReviewStep {...shared} />}
-        {step === "Priority" && <PriorityStep {...shared} />}
         {step === "Allot" && (
           <SearchStep
             {...shared}
@@ -147,19 +146,21 @@ interface StepProps {
   userId: string;
 }
 
-// Step 1: reject, set by hand, or mark as a priority. Requests that are left alone take part too.
+// Step 1: reject, set by hand, or give a priority. Requests that are left alone take part too.
 function ReviewStep({ requests, venues, userId }: StepProps) {
   const action = useFlexibleAction();
   const save = useSetByHand();
   const [rejecting, setRejecting] = useState<WaitingRequest | null>(null);
   const [setting, setSetting] = useState<WaitingRequest | null>(null);
+  // One number more than there are requests in the order, so a new one can also go last.
+  const levels = Math.min(requests.filter((request) => request.byHand.priority !== null && !isSettled(request)).length + 1, MAX_PRIORITY);
   return (
     <>
       <Problem error={action.error ?? save.error} />
       <p className="border-b border-line p-4 text-sm text-ink-soft">
         {requests.length === 0
           ? "No requests are waiting."
-          : "Reject what should not happen, and set anything you want to decide yourself. Requests you leave alone take part too."}
+          : "Reject what should not happen, set anything you want to decide yourself, and give important ones a priority: 1 is served first, and equal numbers are equals. Requests you leave alone take part too."}
       </p>
       <ul className="divide-y divide-line">
         {requests.map((request) => {
@@ -178,19 +179,27 @@ function ReviewStep({ requests, venues, userId }: StepProps) {
                   <button type="button" disabled={action.isPending} onClick={() => setRejecting(request)} className={toolbarButton}>
                     Reject
                   </button>
-                  <label
-                    className="flex h-10 cursor-pointer items-center gap-2 px-2 has-disabled:cursor-default"
-                    title={isSet ? "Requests set by hand are always in the priority list" : undefined}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={byHand.priority !== null}
-                      disabled={isSet || save.isPending}
-                      onChange={(event) => save.mutate({ id, ...byHand, priority: event.target.checked ? 1 : null })}
-                      className="size-4 accent-tick"
-                    />
-                    Priority
-                  </label>
+                  {isSettled(request) ? (
+                    <span className="flex h-10 items-center px-2 text-ink-soft" title="Its room and start are set, so it goes before everything else">
+                      Goes first
+                    </span>
+                  ) : (
+                    <select
+                      aria-label={`Priority of ${request.purpose}`}
+                      value={byHand.priority ?? ""}
+                      disabled={save.isPending}
+                      onChange={(event) => save.mutate({ id, ...byHand, priority: event.target.value ? Number(event.target.value) : null })}
+                      className={`h-10 rounded-md border bg-surface px-2 font-medium ${byHand.priority === null ? "border-line-strong" : "border-brand-ink text-brand-ink"}`}
+                    >
+                      {/* Requests set by hand always have one */}
+                      {!isSet && <option value="">No priority</option>}
+                      {Array.from({ length: Math.max(levels, byHand.priority ?? 0) }, (_, i) => (
+                        <option key={i} value={i + 1}>
+                          Priority {i + 1}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </>
               )}
             </FlexibleItem>
@@ -210,58 +219,6 @@ function ReviewStep({ requests, venues, userId }: StepProps) {
   );
 }
 
-// Step 2: only the requests that were touched in step 1. Several can share a number.
-function PriorityStep({ requests, venues, userId }: StepProps) {
-  const save = useSetByHand();
-  const chosen = requests
-    .filter(({ byHand }) => byHand.priority !== null)
-    .sort((a, b) => Number(isSettled(b)) - Number(isSettled(a)) || (a.byHand.priority ?? 0) - (b.byHand.priority ?? 0));
-  // As many numbers as there are requests to put in order.
-  const levels = Math.min(chosen.filter((request) => !isSettled(request)).length, MAX_PRIORITY);
-  return (
-    <>
-      <Problem error={save.error} />
-      <p className="border-b border-line p-4 text-sm text-ink-soft">
-        {chosen.length === 0
-          ? "Nothing was set by hand or marked as a priority. You can go on to the allotment."
-          : "1 is served first. Requests with the same number are treated as equals."}
-      </p>
-      <ul className="divide-y divide-line">
-        {chosen.map((request) => {
-          const { id, purpose, requestedBy, byHand } = request;
-          return (
-            <li key={id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-              <div className="min-w-0 wrap-break-word">
-                <span className="font-medium">{purpose}</span> · {requestedBy.name}
-                <span className="mt-0.5 block text-ink-soft">{isSetByHand(request) ? describe(request, venues) : "Nothing set by hand"}</span>
-              </div>
-              {isSettled(request) ? (
-                <span className="shrink-0 text-ink-soft" title="Its room and start are set, so it goes before everything else">
-                  Settled
-                </span>
-              ) : (
-                <select
-                  aria-label={`Priority of ${purpose}`}
-                  value={byHand.priority ?? 1}
-                  disabled={save.isPending || requestedBy.id === userId}
-                  onChange={(event) => save.mutate({ id, ...byHand, priority: Number(event.target.value) })}
-                  className="h-10 w-16 shrink-0 rounded-md border border-line-strong bg-surface px-2"
-                >
-                  {Array.from({ length: levels }, (_, i) => (
-                    <option key={i} value={i + 1}>
-                      {i + 1}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </>
-  );
-}
-
 interface SearchStepProps extends StepProps {
   order: AllotOrder;
   onOrder: (order: AllotOrder) => void;
@@ -271,11 +228,14 @@ interface SearchStepProps extends StepProps {
   onSearch: () => void;
 }
 
-// Step 3: how to treat everyone else, and the search.
-function SearchStep({ requests, order, onOrder, respectOrder, onRespectOrder, error, onSearch }: SearchStepProps) {
+// Step 2: how to treat everyone else, and the search.
+function SearchStep({ requests, venues, order, onOrder, respectOrder, onRespectOrder, error, onSearch }: SearchStepProps) {
   const settled = requests.filter(isSettled).length;
   const priority = requests.filter((request) => request.byHand.priority !== null).length - settled;
   const rest = requests.length - settled - priority;
+  const first = requests
+    .filter(({ byHand }) => byHand.priority !== null)
+    .sort((a, b) => Number(isSettled(b)) - Number(isSettled(a)) || (a.byHand.priority ?? 0) - (b.byHand.priority ?? 0));
   const parts = [
     { total: settled, label: "settled by hand" },
     { total: priority, label: "with a priority" },
@@ -295,6 +255,19 @@ function SearchStep({ requests, order, onOrder, respectOrder, onRespectOrder, er
               </li>
             ))}
           </ol>
+        )}
+        {first.length > 0 && (
+          <section>
+            <h3 className="font-medium">Served first</h3>
+            <ul className="mt-1 space-y-1 text-ink-soft">
+              {first.map((request) => (
+                <li key={request.id} className="wrap-break-word">
+                  {isSettled(request) ? "Settled" : `Priority ${request.byHand.priority}`}: <span className="text-ink">{request.purpose}</span>
+                  {isSetByHand(request) && ` · ${describe(request, venues)}`}
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
         <label className="block max-w-sm font-medium">
           Order for everyone without a priority

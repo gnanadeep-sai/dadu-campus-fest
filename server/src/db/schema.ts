@@ -364,7 +364,7 @@ export const walletTransactions = pgTable(
 );
 
 // The permanent code on a stall's counter, as a QR and as 4 digits. Made the first time someone who
-// may take payments opens the Payments page. It is no secret, so it is stored as it is.
+// may take payments opens the Sales page. It is no secret, so it is stored as it is.
 export const stalls = pgTable(
   "stalls",
   {

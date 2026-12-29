@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { rowOpener } from "./styles";
 
-type BoxProps = { title: string; note?: string; link?: { to: string; label: string } | false; empty: string | false; children: ReactNode };
+type BoxProps = { title: string; note?: string; link?: { to: string; label: string } | false; empty: ReactNode | false; children: ReactNode };
 
 // A titled list, on the dashboard and on the home pages.
 export function Box({ title, note, link, empty, children }: BoxProps) {
@@ -16,21 +17,36 @@ export function Box({ title, note, link, empty, children }: BoxProps) {
           </Link>
         )}
       </div>
-      {empty ? <p className="text-ink-soft">{empty}</p> : <ul>{children}</ul>}
+      {empty ? <div className="text-ink-soft">{empty}</div> : <ul>{children}</ul>}
     </section>
   );
 }
 
-// "share" (0 to 1) draws a bar. The value is always written out too, so the bar is only decoration.
-export function Row({ name, to, details, value, share }: { name: string; to?: string; details?: ReactNode; value?: ReactNode; share?: number }) {
+interface RowProps {
+  name: string;
+  // Pressing anywhere on the row opens an address or a popup. Links and buttons inside "details"
+  // and "value" need "relative", to stay on top.
+  to?: string;
+  onOpen?: () => void;
+  details?: ReactNode;
+  value?: ReactNode;
+  share?: number; // 0 to 1, draws a bar. The value is written out too, so the bar is only decoration
+}
+
+export function Row({ name, to, onOpen, details, value, share }: RowProps) {
+  const opens = to !== undefined || onOpen !== undefined;
   return (
-    <li className="py-1.5">
+    <li className={`relative -mx-2 rounded-md px-2 py-1.5 ${opens ? "hover:bg-subtle" : ""}`}>
       <div className="flex items-baseline justify-between gap-3">
         <span className="min-w-0 truncate font-medium" title={name}>
-          {to ? (
-            <Link to={to} className="hover:underline">
+          {to !== undefined ? (
+            <Link to={to} className={rowOpener}>
               {name}
             </Link>
+          ) : onOpen ? (
+            <button type="button" aria-haspopup="dialog" onClick={onOpen} className={rowOpener}>
+              {name}
+            </button>
           ) : (
             name
           )}

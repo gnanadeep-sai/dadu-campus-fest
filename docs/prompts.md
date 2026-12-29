@@ -1965,6 +1965,204 @@ next
 we are not adding a whole ass menu
 ```
 
+**306.** 23:42
+```text
+I've committed it
+```
+
+**307.** 23:48
+```text
+Deep UI/UX Audit — Layout, Structure & Experience
+I want you to conduct an exhaustive review of the application's entire frontend, focusing on how the UI is structured, organised and experienced by users.
+This is NOT simply a visual polish exercise. I don't want you to focus primarily on colours, fonts, border radii, shadows, animations or decorative changes.
+I want you to critically examine the actual structure and composition of every page and determine how its layout, component placement, information architecture and interactions can be improved to make the application feel more cohesive, robust, intuitive and seamless.
+You already know the project context and architecture. Explore the actual application and use its existing implementation as the basis for your recommendations.
+1. Inspect every page and screen
+Go through every route and inspect the complete UI, including:
+
+* Main pages and dashboards.
+* Detail pages.
+* Forms and multi-step workflows.
+* Modals and popups.
+* Drawers and dropdowns.
+* Tabs and secondary navigation.
+* Settings and management pages.
+* Tables, lists and data views.
+* Empty, loading, error and success states.
+* Role-specific interfaces.
+
+Don't just inspect screenshots or the initial viewport. Explore the entire page, scroll through it, and interact with its components.
+If browser access is available, inspect the running application at different viewport sizes.
+2. Critically examine page structure and composition
+For every page, ask yourself:
+
+* Is the current layout the most sensible way to organise this information?
+* Are components positioned where users would naturally expect them?
+* Is the most important information given appropriate prominence?
+* Are related pieces of information grouped together?
+* Are unrelated elements unnecessarily placed together?
+* Is the page unnecessarily long or fragmented?
+* Could the layout be reorganised to communicate information more effectively?
+* Are there components that deserve their own section, page, tab or drawer?
+* Are there components that should be consolidated?
+* Is information repeated unnecessarily?
+* Are there important actions buried too deep in the interface?
+* Does the page have a clear visual and functional hierarchy?
+
+Do not assume the existing page structure is correct simply because it currently works.
+Be willing to recommend substantial structural changes where they improve the experience.
+3. Examine component placement and interaction patterns
+Inspect individual components in the context of their surrounding page.
+Consider whether:
+
+* A button should be moved closer to the information it acts upon.
+* A frequently used action should be more accessible.
+* A secondary action should be moved into an overflow menu.
+* A modal would be better as a dedicated page or drawer.
+* A long form should be split into logical sections or steps.
+* A table would be better represented as cards, or vice versa.
+* Filters should be placed in a sidebar, toolbar or expandable panel.
+* Important information should be displayed inline rather than hidden behind interactions.
+* Related actions should be grouped together.
+* Contextual information should appear alongside the relevant content.
+* A component should be shared across pages to establish consistency.
+
+Question the purpose, placement and presentation of every meaningful component.
+4. Examine information architecture and navigation
+Evaluate how users move through the application.
+Consider:
+
+* Whether navigation categories make sense.
+* Whether pages are grouped logically.
+* Whether the sidebar contains the right items and hierarchy.
+* Whether frequently accessed pages are easy to reach.
+* Whether users understand where they are within the application.
+* Whether breadcrumbs would help.
+* Whether related pages should be connected more directly.
+* Whether some pages should be merged, split or reorganised.
+* Whether the same information is accessible through unnecessarily different paths.
+* Whether navigation patterns are consistent across user roles.
+
+Look for opportunities to make the application feel like one unified product rather than a collection of independently developed modules.
+5. Examine information density and presentation
+Think about how information is communicated, not just how it looks.
+For example:
+
+* Are dashboards showing the right information?
+* Are statistics meaningful and actionable?
+* Are tables overloaded with columns?
+* Are important statuses immediately understandable?
+* Could information be progressively disclosed instead of displaying everything at once?
+* Are cards being used appropriately, or are they unnecessarily fragmenting content?
+* Would a different layout make comparisons easier?
+* Could related metrics be presented together?
+* Are there excessive empty spaces or unnecessarily dense sections?
+* Is information ordered according to its relevance to the user's task?
+
+Aim for interfaces that are informative without being overwhelming.
+6. Evaluate complete user journeys
+Do not evaluate pages in isolation.
+Follow realistic workflows from beginning to end for every user role.
+Examine:
+
+* Where users enter a workflow.
+* How they discover available actions.
+* How they progress between steps.
+* Whether they have sufficient context at every stage.
+* Whether navigation interrupts the workflow.
+* Whether they have to repeatedly enter or search for the same information.
+* Whether actions produce clear feedback.
+* Whether they can recover from mistakes.
+* Whether the next logical action is obvious.
+
+Identify opportunities to connect pages, reduce unnecessary navigation and make transitions between different parts of the application feel natural.
+7. Consistency across the application
+Look for inconsistencies in:
+
+* Page layouts.
+* Header structures.
+* Sidebar behaviour.
+* Content widths.
+* Component placement.
+* Button hierarchies.
+* Forms.
+* Tables.
+* Status indicators.
+* Modal behaviour.
+* Navigation patterns.
+* Interaction conventions.
+
+Determine which patterns should be standardised and which should intentionally differ because of their functionality.
+Avoid forcing every page into an identical template when its purpose requires a different structure.
+8. Responsive and real-world usability
+Evaluate how the interface works across desktop, tablet and mobile layouts.
+Consider the actual environment in which the platform will be used:
+
+* Students accessing information on their phones.
+* Vendors processing transactions quickly.
+* Organisers managing events under time pressure.
+* Administrators monitoring multiple operations.
+* Staff scanning QR codes in crowded venues.
+
+Identify layouts and interactions that become inconvenient or unusable in these conditions.
+9. How to present recommendations
+For every suggested change, provide:
+
+1. Page/component: Where the issue exists.
+2. Current structure: How it is currently organised.
+3. Problem: Why the current arrangement is suboptimal.
+4. Proposed structure: Exactly how you would reorganise it.
+5. Expected improvement: How this makes the experience better.
+6. Scope: Small adjustment / Moderate restructuring / Major redesign.
+7. Priority: High / Medium / Low.
+
+Whenever possible, describe the proposed layout concretely.
+For example, don't simply say "improve the booking page".
+Instead, explain whether the booking summary should be moved into a persistent side panel, whether availability and booking details should be presented together, whether the primary action should be repositioned, and how the overall page should be reorganised.
+10. Final deliverable
+Produce a detailed UI/UX restructuring report containing:
+
+1. Overall assessment of the current interface architecture.
+2. Page-by-page structural audit.
+3. Component placement and grouping improvements.
+4. Navigation and information architecture improvements.
+5. Workflow and journey improvements.
+6. Information hierarchy and density improvements.
+7. Cross-page consistency improvements.
+8. Responsive design improvements.
+9. Proposed major structural changes.
+10. Prioritised list of the most impactful recommendations.
+
+For particularly important pages, describe the proposed layout section by section, in the order you would arrange it.
+Important constraints
+
+* This is an analysis and recommendation task only.
+* Do not modify any files.
+* Do not implement changes.
+* Do not refactor components.
+* Do not limit your suggestions to cosmetic changes.
+* Do not recommend redesigning something just to make it look different.
+* Preserve existing functionality unless there is a compelling reason to restructure it.
+* Avoid unnecessary abstraction or forcing uniformity.
+* Base recommendations on actual inspection of the application.
+
+The central question throughout this exercise should be: Is this the best way to organise and present this functionality to the user, or have we simply placed components wherever they happened to fit during development?
+I want the application to feel intentionally designed as one cohesive product, with every page, section, component and interaction in the right place.
+Be critical, specific and ambitious. Do not implement anything until I review your recommendations.
+```
+
+## 2026-12-30
+
+**308.** 00:06
+```text
+u can do everything but c1.
+```
+
+**309.** 00:07
+```text
+do the entire thing
+```
+
 ## Side chat, 2026-12-25
 
 A side chat split off from the main session.

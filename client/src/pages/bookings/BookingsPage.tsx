@@ -1,8 +1,9 @@
 import type { Booking, CurrentUser } from "@fest/shared";
 import { type ReactNode, useState } from "react";
-import { Navigate, NavLink, useParams } from "react-router";
+import { Navigate, useParams } from "react-router";
 import { useConfirm } from "../../components/ConfirmDialog";
 import { fittedPage, mainButton, pageTitle, panel, panelScroll, toolbarButton } from "../../components/styles";
+import { SectionTabs } from "../../components/Tabs";
 import { useFlexibleAction, useOwnRequests } from "../../lib/allotment";
 import { type BookingList, useBookingAction, useBookings, useBookingWindow } from "../../lib/bookings";
 import { formatRange } from "../../lib/time";
@@ -27,38 +28,19 @@ export function BookingsPage({ user }: { user: CurrentUser }) {
     return rules.isError ? <p role="alert">Could not load the bookings. Please refresh the page.</p> : <p role="status">Loading…</p>;
   }
   const { flexible } = rules.data;
-  const tabs: { list: BookingList | "allot" | "no-room"; label: string }[] = [
-    ...(canApproveBookings && flexible ? [{ list: "allot" as const, label: "Allot rooms" }] : []),
-    ...(canApproveBookings && !flexible ? [{ list: "waiting" as const, label: "Requests" }] : []),
-    ...(canRequestRooms ? [{ list: "mine" as const, label: "My bookings" }] : []),
-    ...(canApproveBookings ? [{ list: "decided" as const, label: "Decided" }, { list: "no-room" as const, label: "No room yet" }] : []),
-  ];
-  const open = tabs.find(({ list }) => list === tab);
-  if (!open) return <Navigate to={`/bookings/${tabs[0]?.list ?? ""}`} replace />;
+  const tabs = [...(canApproveBookings ? ["requests", "decided", "no-room"] : []), ...(canRequestRooms ? ["mine"] : [])];
+  if (!tab || !tabs.includes(tab)) return <Navigate to={`/bookings/${tabs[0] ?? ""}`} replace />;
+  const list: BookingList = tab === "requests" ? "waiting" : tab === "decided" ? "decided" : "mine";
 
   return (
-    <section data-own-scroll className={fittedPage}>
+    <section data-own-scroll data-wide className={fittedPage}>
       <div className={pageTitle}>
-        <h1 className="text-xl font-bold">Bookings</h1>
+        <h1 className="text-xl font-bold">Rooms</h1>
       </div>
+      <SectionTabs user={user} of="bookings" />
       <div className={`${panel} md:flex md:flex-1`}>
-        <nav aria-label="Booking lists" className="flex shrink-0 gap-6 overflow-x-auto border-b border-line px-4 text-sm font-medium">
-          {tabs.map(({ list, label }) => (
-            <NavLink
-              key={list}
-              to={`/bookings/${list}`}
-              className={({ isActive }) =>
-                `flex h-11 shrink-0 items-center border-b-2 -outline-offset-2 ${
-                  isActive ? "border-brand-ink text-brand-ink" : "border-transparent text-ink-soft hover:text-ink"
-                }`
-              }
-            >
-              {label}
-            </NavLink>
-          ))}
-        </nav>
         {/* The key starts each list afresh, so a message from one does not stay on another */}
-        {open.list === "allot" ? <AllotTab userId={user.id} /> : open.list === "no-room" ? <NoRoomList /> : <BookingItems key={open.list} list={open.list} userId={user.id} />}
+        {tab === "requests" && flexible ? <AllotTab userId={user.id} /> : tab === "no-room" ? <NoRoomList /> : <BookingItems key={list} list={list} userId={user.id} />}
       </div>
     </section>
   );
@@ -194,32 +176,40 @@ interface BookingItemProps {
 function BookingItem({ booking, showRequester, children }: BookingItemProps) {
   const { venue, requestedBy, purpose, headcount, requirements, startsAt, endsAt, status } = booking;
   return (
-    <li className="p-4 text-sm">
-      <div className="flex items-start justify-between gap-3">
-        <h2 className="min-w-0 text-base font-semibold wrap-break-word">{purpose}</h2>
-        <StatusBadge booking={booking} />
-      </div>
-      <p className="mt-1">
-        {venue.name} ({venue.capacity.toLocaleString("en-IN")} pax) · {formatRange(startsAt, endsAt)}
-      </p>
-      <p className="mt-1 text-ink-soft wrap-break-word">
-        {showRequester && `${requestedBy.name} · `}
-        {headcount.toLocaleString("en-IN")} {headcount === 1 ? "person" : "people"}
-      </p>
-      {requirements && <p className="mt-1 whitespace-pre-line text-ink-soft wrap-break-word">Needs: {requirements}</p>}
-      {booking.decidedBy && (status === "approved" || status === "rejected") && (
-        <p className="mt-1 text-ink-soft wrap-break-word">
-          {status === "approved" ? "Approved" : "Rejected"} by {booking.decidedBy}
-          {booking.rejectionReason && `: ${booking.rejectionReason}`}
+    // On a computer the parts are columns, so many requests can be compared
+    <li className="gap-x-6 px-4 py-3 text-sm lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,5fr)_minmax(0,4fr)_auto]">
+      <div className="min-w-0">
+        <h2 className="text-base font-semibold wrap-break-word">{purpose}</h2>
+        <p className="text-ink-soft wrap-break-word">
+          {showRequester && `${requestedBy.name} · `}
+          {headcount.toLocaleString("en-IN")} {headcount === 1 ? "person" : "people"}
         </p>
-      )}
-      {booking.cancellationReason && (
-        <p className="mt-1 text-danger-ink wrap-break-word">Cancelled by an admin: {booking.cancellationReason}</p>
-      )}
-      {status === "pending" && booking.clashes && (
-        <p className="mt-1 text-danger-ink">The room is already booked or blocked for part of this time.</p>
-      )}
-      <div className="mt-3 flex flex-wrap gap-2 empty:hidden">{children}</div>
+        {requirements && <p className="mt-1 whitespace-pre-line text-ink-soft wrap-break-word">Needs: {requirements}</p>}
+      </div>
+      <div className="min-w-0 max-lg:mt-1">
+        <p>
+          {venue.name} ({venue.capacity.toLocaleString("en-IN")} pax)
+        </p>
+        <p className="text-ink-soft">{formatRange(startsAt, endsAt)}</p>
+        {status === "pending" && booking.clashes && (
+          <p className="mt-1 text-danger-ink">The room is already booked or blocked for part of this time.</p>
+        )}
+      </div>
+      <div className="min-w-0 max-lg:mt-2">
+        <div className="flex">
+          <StatusBadge booking={booking} />
+        </div>
+        {booking.decidedBy && (status === "approved" || status === "rejected") && (
+          <p className="mt-1 text-ink-soft wrap-break-word">
+            By {booking.decidedBy}
+            {booking.rejectionReason && `: ${booking.rejectionReason}`}
+          </p>
+        )}
+        {booking.cancellationReason && (
+          <p className="mt-1 text-danger-ink wrap-break-word">Cancelled by an admin: {booking.cancellationReason}</p>
+        )}
+      </div>
+      <div className="flex flex-wrap items-start gap-2 empty:hidden max-lg:mt-3">{children}</div>
     </li>
   );
 }

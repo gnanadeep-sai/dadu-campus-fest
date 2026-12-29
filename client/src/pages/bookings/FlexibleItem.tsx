@@ -19,24 +19,36 @@ export function FlexibleItem({ request, showRequester, children }: FlexibleItemP
   const { purpose, requestedBy, headcount, requirements, minMinutes, maxMinutes, earliestStart, latestEnd, choices, anyRoom, status } = request;
   const length = minMinutes === maxMinutes ? formatMinutes(minMinutes) : `${formatMinutes(minMinutes)} to ${formatMinutes(maxMinutes)}`;
   const rooms = choices.map(({ venue, startsAt }) => (startsAt ? `${venue} at ${formatTime(startsAt)}, ${formatDay(startsAt)}` : venue));
-  if (anyRoom) rooms.push(choices.length > 0 ? "any other big enough room" : "Any big enough room");
+  if (anyRoom) rooms.push(choices.length > 0 ? "Any other big enough room" : "Any big enough room");
   return (
-    <li className="p-4 text-sm">
-      <div className="flex items-start justify-between gap-3">
-        <h2 className="min-w-0 text-base font-semibold wrap-break-word">{purpose}</h2>
-        <Badge {...badges[status]} />
+    // On a computer the parts are columns, so many requests can be compared
+    <li className="gap-x-6 px-4 py-3 text-sm lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,5fr)_minmax(0,6fr)_auto]">
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-x-2">
+          <h2 className="min-w-0 text-base font-semibold wrap-break-word">{purpose}</h2>
+          {/* A coordinator looks at a list where everything is waiting */}
+          {!(showRequester && status === "waiting") && <Badge {...badges[status]} />}
+        </div>
+        <p className="text-ink-soft wrap-break-word">
+          {showRequester && `${requestedBy.name} · `}
+          {headcount.toLocaleString("en-IN")} {headcount === 1 ? "person" : "people"}
+        </p>
+        {requirements && <p className="mt-1 whitespace-pre-line text-ink-soft wrap-break-word">Needs: {requirements}</p>}
+        {request.rejectionReason && <p className="mt-1 text-danger-ink wrap-break-word">Rejected: {request.rejectionReason}</p>}
       </div>
-      <p className="mt-1">
-        {length}, between {formatRange(earliestStart, latestEnd)}
-      </p>
-      <p className="mt-1 text-ink-soft wrap-break-word">{rooms.join(", then ")}</p>
-      <p className="mt-1 text-ink-soft wrap-break-word">
-        {showRequester && `${requestedBy.name} · `}
-        {headcount.toLocaleString("en-IN")} {headcount === 1 ? "person" : "people"}
-      </p>
-      {requirements && <p className="mt-1 whitespace-pre-line text-ink-soft wrap-break-word">Needs: {requirements}</p>}
-      {request.rejectionReason && <p className="mt-1 text-danger-ink wrap-break-word">Rejected: {request.rejectionReason}</p>}
-      <div className="mt-3 flex flex-wrap gap-2 empty:hidden">{children}</div>
+      <div className="min-w-0 max-lg:mt-1">
+        <p>{length}</p>
+        <p className="text-ink-soft">between {formatRange(earliestStart, latestEnd)}</p>
+      </div>
+      <ol className="min-w-0 text-ink-soft wrap-break-word max-lg:mt-1">
+        {rooms.map((room, i) => (
+          <li key={i}>
+            {rooms.length > 1 && `${i + 1}. `}
+            {room}
+          </li>
+        ))}
+      </ol>
+      <div className="flex flex-wrap content-start items-start gap-2 empty:hidden max-lg:mt-3 lg:max-w-80 lg:justify-end">{children}</div>
     </li>
   );
 }

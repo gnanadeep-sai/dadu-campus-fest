@@ -63,7 +63,7 @@ function inWords(line: Line, { id, role, permissions }: CurrentUser): Pick<Updat
   const event = eventName ?? "An event";
   const [change] = changes;
   const eventPage = permissions.canManageEvents ? `/event/${line.eventId}` : null;
-  const bookings = permissions.canRequestRooms ? "/bookings" : null;
+  const room = eventPage ?? (permissions.canRequestRooms ? "/bookings/mine" : null);
 
   // They only have a pass or help there. The details were written for the club, so they stay out.
   if (line.personId !== id) {
@@ -91,11 +91,11 @@ function inWords(line: Line, { id, role, permissions }: CurrentUser): Pick<Updat
     case "guests.reject":
       return { title: `Guest rejected for ${event}`, text: details, to: eventPage };
     case "rooms.approve":
-      return { title: `Room approved for ${event}`, text: [venueName, details].filter(Boolean).join(" · "), to: bookings };
+      return { title: `Room approved for ${event}`, text: [venueName, details].filter(Boolean).join(" · "), to: room };
     case "rooms.reject":
-      return { title: `Room request rejected for ${event}`, text: [venueName, details].filter(Boolean).join(" · "), to: bookings };
+      return { title: `Room request rejected for ${event}`, text: [venueName, details].filter(Boolean).join(" · "), to: room };
     case "rooms.cancel":
-      return { title: `${event} lost its room`, text: [venueName, details].filter(Boolean).join(" · "), to: bookings };
+      return { title: `${event} lost its room`, text: [venueName, details].filter(Boolean).join(" · "), to: room };
     case "people.role":
       return { title: `Your role is now ${change?.after}`, text: null, to: "/" };
     case "people.times":

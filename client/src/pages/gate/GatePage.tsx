@@ -1,4 +1,4 @@
-import { Link, useParams } from "react-router";
+import { Link, useLocation, useParams } from "react-router";
 import { ArrowIcon } from "../../components/icons";
 import { fittedPage, pageTitle, panel, panelScroll } from "../../components/styles";
 import { isNotFound } from "../../lib/api";
@@ -13,10 +13,13 @@ export function GatePage() {
   const gate = useGate(eventId);
   const checkIn = useCheckIn();
 
+  // Back to where they came from: the page of the event, or the list of doors.
+  const fromEvent = (useLocation().state as { fromEvent?: boolean } | null)?.fromEvent === true;
+
   const back = (
-    <Link to="/events/check-in" className="mb-2 flex w-fit items-center gap-1 text-sm font-medium text-brand-ink hover:underline">
+    <Link to={fromEvent ? `/event/${eventId}` : "/events/check-in"} className="mb-2 flex w-fit items-center gap-1 text-sm font-medium text-brand-ink hover:underline">
       <ArrowIcon direction="left" />
-      All events
+      {fromEvent ? "Back to the event" : "All events"}
     </Link>
   );
   if (!gate.data) {

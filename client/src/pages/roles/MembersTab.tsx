@@ -81,7 +81,8 @@ export function MembersTab({ role }: { role: Role }) {
   );
 }
 
-function AddMembersForm({ role }: { role: Role }) {
+// Also in the popup on the Members page, where the role is chosen first.
+export function AddMembersForm({ role, onAdded }: { role: Role; onAdded?: () => void }) {
   const [text, setText] = useState("");
   const add = useAddMembers(role.id);
 
@@ -90,13 +91,15 @@ function AddMembersForm({ role }: { role: Role }) {
     const emails = text.split(/[\s,;]+/).filter(Boolean);
     add.mutate(emails, {
       // Leave only the emails that failed, ready to be corrected.
-      onSuccess: (results) =>
+      onSuccess: (results) => {
+        onAdded?.();
         setText(
           results
             .filter((result) => result.status === "failed")
             .map((result) => result.email)
             .join(", "),
-        ),
+        );
+      },
     });
   }
 

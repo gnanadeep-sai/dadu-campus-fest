@@ -50,7 +50,7 @@ describe("a room", () => {
     const booking = await requestRoom();
     await take(student, await eventOf(booking));
     await post(coordinator, `/bookings/${booking}/approve`).expect(200);
-    expect((await load(club)).updates[0]).toMatchObject({ title: "Room approved for Star Night", to: "/bookings" });
+    expect((await load(club)).updates[0]).toMatchObject({ title: "Room approved for Star Night", to: `/event/${await eventOf(booking)}` });
     const [update] = (await load(student)).updates;
     expect(update).toMatchObject({ title: "Star Night has a room", to: "/events/passes" });
     expect(update?.text).toContain("Main Hall");

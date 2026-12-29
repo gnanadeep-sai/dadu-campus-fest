@@ -1,10 +1,11 @@
-import { type GuestRequest, LINES_PER_PAGE } from "@fest/shared";
+import { type CurrentUser, type GuestRequest, LINES_PER_PAGE } from "@fest/shared";
 import { type ReactNode, useState } from "react";
-import { Navigate, NavLink, useParams } from "react-router";
+import { Navigate, useParams } from "react-router";
 import { useConfirm } from "../../components/ConfirmDialog";
 import { Pager } from "../../components/Pager";
 import { Phones } from "../../components/Phones";
 import { fittedPage, mainButton, pageTitle, panel, panelScroll, toolbarButton } from "../../components/styles";
+import { LinkTabs, SectionTabs } from "../../components/Tabs";
 import { usePages } from "../../components/usePages";
 import { guestLink, useApproveGuest, useGuests, useRejectGuest, useSendPass } from "../../lib/guests";
 import { formatDay, formatTime } from "../../lib/time";
@@ -18,30 +19,18 @@ const lists = [
 ] as const;
 
 // For admins: whom clubs want to bring to the campus.
-export function GuestsPage() {
+export function GuestsPage({ user }: { user: CurrentUser }) {
   const { tab = "waiting" } = useParams();
   const open = lists.find(({ list }) => list === tab);
   if (!open) return <Navigate to="/guests" replace />;
   return (
     <section data-own-scroll className={fittedPage}>
       <div className={pageTitle}>
-        <h1 className="text-xl font-bold">Guests</h1>
+        <h1 className="text-xl font-bold">Main gate</h1>
       </div>
+      <SectionTabs user={user} of="guests" />
       <div className={`${panel} md:flex md:flex-1`}>
-        <nav aria-label="Guest lists" className="flex shrink-0 gap-6 border-b border-line px-4 text-sm font-medium">
-          {lists.map(({ list, label }) => (
-            <NavLink
-              key={list}
-              to={list === "waiting" ? "/guests" : `/guests/${list}`}
-              end
-              className={({ isActive }) =>
-                `flex h-11 items-center border-b-2 -outline-offset-2 ${isActive ? "border-brand-ink text-brand-ink" : "border-transparent text-ink-soft hover:text-ink"}`
-              }
-            >
-              {label}
-            </NavLink>
-          ))}
-        </nav>
+        <LinkTabs inPanel label="Guest lists" tabs={lists.map(({ list, label }) => ({ to: list === "waiting" ? "/guests" : `/guests/${list}`, label, end: true }))} />
         {/* The key starts each list afresh, on its first page and without a message from the other */}
         <GuestRequests key={open.list} {...open} />
       </div>

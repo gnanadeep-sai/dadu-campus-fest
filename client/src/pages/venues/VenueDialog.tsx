@@ -47,7 +47,7 @@ export function EditVenueDialog({ venue, onClose }: { venue: Venue; onClose: () 
           <div className="mt-3 text-sm">
             <p role="status">
               Saved. {tooLarge === 1 ? "1 booking has" : `${tooLarge} bookings have`} more people than now fit here. They were kept, so
-              check them on the Bookings page.
+              check them under Decided.
             </p>
             <div className="mt-4 flex justify-end">
               <button type="button" onClick={close} className={mainButton}>

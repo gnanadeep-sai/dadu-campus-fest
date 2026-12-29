@@ -1,5 +1,5 @@
 import { type BookingWindow, type CalendarBooking, istTime, type Venue } from "@fest/shared";
-import { type MouseEvent, type RefObject, useState } from "react";
+import { type MouseEvent, type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { ArrowIcon, EditIcon } from "../../components/icons";
 import { toolbarButton } from "../../components/styles";
 import { addDays, dayOf, formatDay, formatRange, formatTime, HOUR } from "../../lib/time";
@@ -53,9 +53,21 @@ export function LegendItem({ look, label }: { look: string; label: string }) {
   );
 }
 
+// Where the timeline starts while the fest is on: one hour back, so what is running can be seen.
+function nowPlace(times: BookingWindow) {
+  const now = Date.now();
+  return now > Date.parse(times.opensAt) && now < Date.parse(times.closesAt) ? Math.max(0, placeOf(now - HOUR, times)) : null;
+}
+
 export function DayButtons({ times, scroller }: Pick<TimelineProps, "times" | "scroller">) {
+  const now = nowPlace(times);
   return (
     <div role="group" aria-label="Go to a day" className="flex max-w-full gap-1 overflow-x-auto [scrollbar-width:none]">
+      {now !== null && (
+        <button type="button" onClick={() => scroller.current?.scrollTo({ left: now, behavior: "smooth" })} className={`${toolbarButton} text-brand-ink`}>
+          Now
+        </button>
+      )}
       {festDays(times).map(({ day, start }) => (
         <button
           key={day}
@@ -86,6 +98,11 @@ interface TimelineProps {
 export function Timeline({ venues, bookings, times, scroller, onRequest, onUnblock, onEdit, onChange }: TimelineProps) {
   const width = placeOf(Date.parse(times.closesAt), times);
   const lines = lineTimes(times);
+  // Only once: later updates must not move what someone is looking at.
+  const start = useRef(nowPlace(times));
+  useLayoutEffect(() => {
+    scroller.current?.scrollTo({ left: start.current ?? 0 });
+  }, [scroller]);
   return (
     <div
       ref={scroller}

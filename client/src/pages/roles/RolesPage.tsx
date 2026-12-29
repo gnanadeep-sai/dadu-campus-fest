@@ -1,20 +1,20 @@
-import { LIMITS, type Role } from "@fest/shared";
+import { type CurrentUser, LIMITS, type Role } from "@fest/shared";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { Link, NavLink, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { useConfirm } from "../../components/ConfirmDialog";
 import { NotFoundPage } from "../NotFoundPage";
-import { DeleteIcon, LockIcon } from "../../components/icons";
+import { ArrowIcon, DeleteIcon, LockIcon } from "../../components/icons";
 import { deleteButton, fittedPage, pageTitle, panel, panelScroll } from "../../components/styles";
+import { LinkTabs, SectionTabs } from "../../components/Tabs";
 import { TextBox } from "../../components/TextBox";
 import { useCreateRole, useDeleteRole, useRoles } from "../../lib/roles";
-import { ImportButton } from "./ImportDialog";
 import { MembersTab } from "./MembersTab";
 import { PermissionsTab } from "./PermissionsTab";
 import { RoleDot } from "./RoleDot";
 
 // The address says what is open: /roles/<role id>/members. So refresh and back work.
 // On a phone only one side fits: the list first, then the role you tap.
-export function RolesPage() {
+export function RolesPage({ user }: { user: CurrentUser }) {
   const { roleId, tab } = useParams();
   const roles = useRoles();
   const page = useRef<HTMLDivElement>(null);
@@ -39,16 +39,19 @@ export function RolesPage() {
   return (
     <div ref={page} data-own-scroll className={fittedPage}>
       <div className={`${pageTitle} ${roleId ? "max-md:hidden" : ""}`}>
-        <h1 className="text-xl font-bold">Roles</h1>
-        <ImportButton />
+        <h1 className="text-xl font-bold">People</h1>
+      </div>
+      <div className={`shrink-0 ${roleId ? "max-md:hidden" : ""}`}>
+        <SectionTabs user={user} of="roles" />
       </div>
       <div className="gap-4 md:flex md:min-h-0 md:flex-1">
         <aside className={`${panel} md:flex md:w-56 md:shrink-0 ${roleId ? "max-md:hidden" : ""}`}>
           <RoleList roles={roles.data} selectedId={selected.id} />
         </aside>
         {roleId && (
-          <Link to="/roles" className="mb-4 inline-block text-sm text-brand-ink md:hidden">
-            ← All roles
+          <Link to="/roles" className="mb-2 flex w-fit items-center gap-1 text-sm font-medium text-brand-ink hover:underline md:hidden">
+            <ArrowIcon direction="left" />
+            All roles
           </Link>
         )}
         <section className={`${panel} min-w-0 flex-1 md:flex ${roleId ? "" : "max-md:hidden"}`}>
@@ -150,11 +153,6 @@ function RoleEditor({ role, tab }: { role: Role; tab: "permissions" | "members" 
   const confirm = useConfirm();
   const remove = useDeleteRole(role.id);
 
-  const tabClass = (active: boolean) =>
-    `border-b-2 pb-2 font-medium ${
-      active ? "border-brand-ink text-brand-ink" : "border-transparent text-ink-soft hover:text-ink"
-    }`;
-
   return (
     <>
       <div className="flex min-h-13 items-center justify-between gap-4 pr-2 pl-4">
@@ -181,14 +179,14 @@ function RoleEditor({ role, tab }: { role: Role; tab: "permissions" | "members" 
           {remove.error.message}
         </p>
       )}
-      <nav aria-label="Role settings" className="mt-1 flex shrink-0 gap-6 border-b border-line-strong px-4">
-        <NavLink to={`/roles/${role.id}`} end className={tabClass(tab === "permissions")}>
-          Permissions
-        </NavLink>
-        <NavLink to={`/roles/${role.id}/members`} className={tabClass(tab === "members")}>
-          Manage Members ({role.memberCount})
-        </NavLink>
-      </nav>
+      <LinkTabs
+        inPanel
+        label="Role settings"
+        tabs={[
+          { to: `/roles/${role.id}`, label: "Permissions", end: true, isCurrent: tab !== "members" },
+          { to: `/roles/${role.id}/members`, label: `Manage Members (${role.memberCount})` },
+        ]}
+      />
       <div key={tab} className={`${panelScroll} md:flex md:flex-col`}>
         {tab === "members" ? <MembersTab role={role} /> : <PermissionsTab role={role} />}
       </div>

@@ -1,8 +1,8 @@
-import { type CurrentUser, isAttendee, isGateOnly, isStallOnly } from "@fest/shared";
+import type { CurrentUser } from "@fest/shared";
 import { type PointerEvent, type ReactNode, useRef, useState } from "react";
-import { Link, NavLink, useLocation } from "react-router";
+import { Link, useLocation } from "react-router";
 import { useLogout } from "../lib/auth";
-import { gateHome } from "../lib/main-gate";
+import { isOpen, sectionsFor } from "../lib/sections";
 import { type ThemeChoice, useTheme } from "../lib/theme";
 import { Avatar } from "./Avatar";
 import { Bell } from "./Bell";
@@ -10,21 +10,17 @@ import { ArrowIcon, MenuIcon, MoonIcon, SunIcon } from "./icons";
 import { Popover } from "./Popover";
 import { popup } from "./styles";
 
-const FIT_IN_ONE_ROW = 6;
-
-// One row on a computer, or two for someone with many pages. On a phone the page links are always
-// on a second row, which slides sideways if there are more than fit.
+// Only the name of the app and the account on a phone, where the pages are in the bar at the bottom.
 export function TopBar({ user }: { user: CurrentUser | null | undefined }) {
-  const links = user ? linksFor(user) : [];
-  const oneRow = links.length <= FIT_IN_ONE_ROW;
   return (
-    // Keeps room for a scroll bar, as <main> does, so the two always line up.
+    // Keeps room for a scroll bar, as <main> does, so the two always line up. It is as wide as the
+    // widest pages, so it stays the same when going from one page to another.
     <header className="shrink-0 overflow-hidden border-b border-line bg-surface [scrollbar-gutter:stable_both-edges]">
-      <div className={`mx-auto flex max-w-4xl flex-wrap items-center gap-x-8 px-4 ${oneRow ? "md:flex-nowrap" : ""}`}>
+      <div className="mx-auto flex max-w-324 items-center gap-x-8 px-4">
         <Link to="/" className="flex h-14 shrink-0 items-center text-lg font-bold">
           Campus Fest
         </Link>
-        {user && <Navigation links={links} oneRow={oneRow} />}
+        {user && <Navigation user={user} />}
         {user && (
           <div className="ml-auto flex h-14 shrink-0 items-center gap-2">
             <Bell key={user.id} />
@@ -36,54 +32,23 @@ export function TopBar({ user }: { user: CurrentUser | null | undefined }) {
   );
 }
 
-function linksFor(user: CurrentUser) {
-  const isStall = isStallOnly(user.permissions);
-  const isGate = isGateOnly(user.permissions);
-  const seesFest = !isStall && !isGate;
-  return [
-    // For a stall and for security, "/" is the page of their one job, so that link comes below
-    { to: "/", label: user.permissions.canViewDashboard ? "Dashboard" : "Home", show: seesFest },
-    { to: "/venues", label: "Venues", show: seesFest },
-    { to: "/events", label: "Events", show: seesFest },
-    {
-      to: "/bookings",
-      label: "Bookings",
-      show: user.permissions.canRequestRooms || user.permissions.canApproveBookings,
-    },
-    { to: "/guests", label: "Guests", show: user.permissions.canManageUsers },
-    { to: gateHome(user), section: "/main-gate", label: "Main gate", show: user.permissions.canCheckInGuests || user.permissions.canSeeGateHistory },
-    { to: "/gate-pass", label: "Gate pass", show: isAttendee(user.role) },
-    { to: "/wallet", label: "Wallet", show: user.permissions.canUseWallet },
-    { to: isStall ? "/" : "/payments", section: "/payments", label: "Payments", show: user.permissions.canRedeemCoupons },
-    { to: "/earnings", label: "Earnings", show: user.permissions.canRedeemCoupons },
-    { to: "/roles", label: "Roles", show: user.permissions.canManageUsers },
-    { to: "/members", label: "Members", show: user.permissions.canManageUsers },
-    { to: "/log", label: "Log", show: user.permissions.canManageUsers },
-  ].filter(({ show }) => show);
-}
-
-function Navigation({ links, oneRow }: { links: { to: string; section?: string; label: string }[]; oneRow: boolean }) {
+function Navigation({ user }: { user: CurrentUser }) {
   const { pathname } = useLocation();
   return (
-    <nav
-      aria-label="Main"
-      className={`order-last flex min-w-0 basis-full gap-5 overflow-x-auto text-sm font-medium [scrollbar-width:none] ${
-        oneRow ? "md:order-none md:basis-auto" : ""
-      }`}
-    >
-      {links.map(({ to, section, label }) => (
-        <NavLink
-          key={to}
-          to={to}
-          className={({ isActive }) =>
-            `flex h-10 shrink-0 items-center border-b-2 -outline-offset-2 ${oneRow ? "md:h-14" : ""} ${
-              isActive || (section && pathname.startsWith(section)) ? "border-brand-ink text-brand-ink" : "border-transparent text-ink-soft hover:text-ink"
-            }`
-          }
-        >
-          {label}
-        </NavLink>
-      ))}
+    <nav aria-label="Main" className="flex min-w-0 gap-5 overflow-x-auto text-sm font-medium [scrollbar-width:none] max-md:hidden">
+      {sectionsFor(user).map((section) => {
+        const active = isOpen(section, pathname);
+        return (
+          <Link
+            key={section.label}
+            to={section.tabs[0]?.to ?? "/"}
+            aria-current={active ? "page" : undefined}
+            className={`flex h-14 shrink-0 items-center border-b-2 -outline-offset-2 ${active ? "border-brand-ink text-brand-ink" : "border-transparent text-ink-soft hover:text-ink"}`}
+          >
+            {section.label}
+          </Link>
+        );
+      })}
     </nav>
   );
 }
@@ -110,7 +75,7 @@ function AccountMenu({ user }: { user: CurrentUser }) {
       position="fixed mt-11"
       // The theme list opens to the right and needs 164px. Where the window has less room than
       // that beside the page, move the menu left by what is missing.
-      panelClass="md:mr-[max(0px,164px-max(0px,(100vw-56rem)/2))]"
+      panelClass="md:mr-[max(0px,164px-max(0px,(100vw-81rem)/2))]"
     >
       {(close) => (
         <>
