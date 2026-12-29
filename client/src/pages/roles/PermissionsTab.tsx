@@ -15,6 +15,7 @@ const details: Record<Permission, { label: string; description: string }> = {
     description: "Approve or reject room requests made by other people.",
   },
   canCheckInGuests: { label: "Scan at the main gate", description: "Let attendees in and out, and let in guests from outside." },
+  canSeeGateHistory: { label: "See the main gate history", description: "Who went in and out, when, and who scanned them." },
   canViewDashboard: { label: "View dashboard", description: "See bookings, sales and footfall for the whole fest." },
   canManageUsers: { label: "Manage users and roles", description: "Use this page." },
 };

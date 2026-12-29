@@ -1,4 +1,4 @@
-import { type CurrentUser, isAttendee, isStallOnly } from "@fest/shared";
+import { type CurrentUser, isAttendee, isGateOnly, isStallOnly } from "@fest/shared";
 import { type PointerEvent, type ReactNode, useRef, useState } from "react";
 import { Link, NavLink } from "react-router";
 import { useLogout } from "../lib/auth";
@@ -33,8 +33,11 @@ export function TopBar({ user }: { user: CurrentUser | null | undefined }) {
   );
 }
 
+// Whoever can scan starts there. The history is one click further.
+export const gateHome = ({ permissions }: CurrentUser) => (permissions.canCheckInGuests ? "/main-gate" : "/main-gate/history");
+
 function linksFor(user: CurrentUser) {
-  const seesFest = !isStallOnly(user.permissions);
+  const seesFest = !isStallOnly(user.permissions) && !isGateOnly(user.permissions);
   return [
     { to: "/dashboard", label: "Dashboard", show: user.permissions.canViewDashboard },
     { to: "/", label: "Venues", show: seesFest },
@@ -45,7 +48,7 @@ function linksFor(user: CurrentUser) {
       show: user.permissions.canRequestRooms || user.permissions.canApproveBookings,
     },
     { to: "/guests", label: "Guests", show: user.permissions.canManageUsers },
-    { to: "/main-gate", label: "Main gate", show: user.permissions.canCheckInGuests },
+    { to: gateHome(user), label: "Main gate", show: user.permissions.canCheckInGuests || user.permissions.canSeeGateHistory },
     { to: "/gate-pass", label: "Gate pass", show: isAttendee(user.role) },
     { to: "/wallet", label: "Wallet", show: user.permissions.canUseWallet },
     { to: "/payments", label: "Payments", show: user.permissions.canRedeemCoupons },

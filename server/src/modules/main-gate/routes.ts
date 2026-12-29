@@ -1,11 +1,11 @@
-import { gateScanSchema, isAttendee, type MainGate } from "@fest/shared";
+import { gateScanSchema, isAttendee, pageNumber } from "@fest/shared";
 import { type Request, Router } from "express";
 import { requirePermission, userOf } from "../../middleware/auth";
 import { isDemoAccount } from "../auth/demo";
-import { attendeesInside, latestMoves, readOwnPass, scanAttendee } from "./attendees";
-import { countGuests, latestGuests, scanGuest } from "./guests";
+import { readOwnPass, scanAttendee } from "./attendees";
+import { scanGuest } from "./guests";
+import { attendeeHistory, guestHistory } from "./history";
 
-const LATEST_SHOWN = 20;
 const madeUpOnly = (req: Request) => isDemoAccount(userOf(req).email);
 
 // The main gate of the campus, for attendees and guests from outside. app.ts already checks that
@@ -20,12 +20,11 @@ mainGateRouter.get("/pass", async (req, res) => {
   else res.status(403).json({ error: "Only attendees have a QR for the main gate" });
 });
 
-mainGateRouter.get("/", isAtGate, async (req, res) => {
-  const only = madeUpOnly(req);
-  const [inside, guests, attendeeMoves, guestMoves] = await Promise.all([attendeesInside(only), countGuests(only), latestMoves(only, LATEST_SHOWN), latestGuests(only, LATEST_SHOWN)]);
-  const latest = [...attendeeMoves, ...guestMoves].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, LATEST_SHOWN);
-  res.json({ attendeesInside: inside, guests, latest } satisfies MainGate);
-});
+for (const [list, read] of [["attendees", attendeeHistory], ["guests", guestHistory]] as const) {
+  mainGateRouter.get(`/history/${list}`, requirePermission("canSeeGateHistory"), async (req, res) => {
+    res.json(await read(madeUpOnly(req), pageNumber.parse(req.query.page)));
+  });
+}
 
 mainGateRouter.post("/", isAtGate, async (req, res) => {
   const body = gateScanSchema.safeParse(req.body);

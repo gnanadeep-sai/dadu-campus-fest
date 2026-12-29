@@ -1612,6 +1612,21 @@ attendees get a qr each for main gate checkin. if they want to go out, they have
 remind me about detailed logs later.
 ```
 
+**275.** 17:37
+```text
+add a security role with only main gate checkins
+```
+
+**276.** 17:45
+```text
+make the security scan page very simple. add two big signs with entry and exit and they click it and then they scan. add a history page with two tabs guests and attendees. add a permission whether they can see the history or not.
+```
+
+**277.** 17:46
+```text
+remind me to go back and check role permissions once
+```
+
 ## Side chat, 2026-12-25
 
 A side chat split off from the main session.

@@ -5,7 +5,7 @@ import { mainButton, panel, toolbarSearch } from "../../components/styles";
 const SAME_PASS_MS = 3_000;
 
 interface ScannerProps {
-  top?: ReactNode; // above the camera
+  size?: string; // instead of the narrow box beside a list
   refusal?: string;
   waitingText: string; // before the first scan
   isPending: boolean;
@@ -16,7 +16,7 @@ interface ScannerProps {
 
 // The camera, the answer, and a box for typing a code. It scans one pass after another: nothing
 // has to be pressed between two people.
-export function Scanner({ top, refusal = "Do not let in", waitingText, isPending, error, letIn, onCode }: ScannerProps) {
+export function Scanner({ size = "md:w-80 md:shrink-0 md:[&_video]:max-h-[30dvh]", refusal = "Do not let in", waitingText, isPending, error, letIn, onCode }: ScannerProps) {
   const [typed, setTyped] = useState("");
   // The camera sees the same QR many times a second, so a pass counts again only after it has
   // been out of sight for a while.
@@ -37,12 +37,8 @@ export function Scanner({ top, refusal = "Do not let in", waitingText, isPending
 
   const look = letIn ? "bg-brand-tint text-brand-ink" : error ? "bg-danger-tint text-danger-ink" : "bg-subtle text-ink-soft";
   return (
-    <div className={`${panel} space-y-3 overflow-y-auto p-4 md:w-80 md:shrink-0`}>
-      {top}
-      {/* Lower on a laptop, so the box for typing fits below it */}
-      <div className="md:[&_video]:max-h-[30dvh]">
-        <QrCamera onRead={read} />
-      </div>
+    <div className={`${panel} space-y-3 overflow-y-auto p-4 ${size}`}>
+      <QrCamera onRead={read} />
       {/* Large and in words, not only in colour, so it can be read at a glance in a queue */}
       <div role="status" className={`flex min-h-20 flex-col justify-center rounded-lg px-4 py-3 ${look}`}>
         {letIn ??

@@ -164,7 +164,7 @@ describe("the demo accounts", () => {
     await post(demoAdmin, `/guests/${real.id}/email`).expect(404);
     await scan(code, demoAdmin).expect(404);
     await scan(code).expect(200);
-    expect((await get(demoAdmin, "/main-gate")).body).toEqual({ attendeesInside: 0, guests: { expected: 0, arrived: 0 }, latest: [] });
+    expect((await get(demoAdmin, "/main-gate/history/guests")).body).toMatchObject({ total: 0, lines: [] });
 
     const demoClub = await demo("club");
     const theirs = await addEventFor(await idOf(demoClub));
@@ -199,7 +199,6 @@ describe("the main gate", () => {
   it("needs its own permission, which an admin can give to any role", async () => {
     const { code } = await approved();
     const guard = await loginAs("vendor");
-    await get(guard, "/main-gate").expect(403);
     await scan(code, guard).expect(403);
     await scan(code, club).expect(403);
     await db.update(roles).set({ canCheckInGuests: true }).where(eq(roles.name, "vendor"));
@@ -216,7 +215,7 @@ describe("the main gate", () => {
     expect(replies.map(({ status }) => status).sort()).toEqual([200, 409, 409, 409]);
     expect(replies.find(({ status }) => status === 200)?.body).toMatchObject({ name: "Tara Whitfield", guest: { club: "club@example.com", phones: ["+91 00000 11111"], room: null } });
     expect(replies.find(({ status }) => status === 409)?.body.error).toContain("Already used by Tara Whitfield");
-    expect((await get(admin, "/main-gate")).body).toMatchObject({ guests: { expected: 1, arrived: 1 }, latest: [{ name: "Tara Whitfield", direction: "in" }] });
+    expect((await get(admin, "/main-gate/history/guests")).body).toMatchObject({ total: 1, lines: [{ name: "Tara Whitfield", direction: "in", guest: { club: "club@example.com" }, by: "admin@example.com" }] });
     expect((await post(admin, "/main-gate", { code, direction: "out" }).expect(409)).body.error).toContain("can just leave");
     expect((await get(club, `/events/${event}`)).body.guests[0].arrivedAt).not.toBeNull();
     await remove(id).expect(409);

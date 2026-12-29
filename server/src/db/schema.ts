@@ -45,6 +45,7 @@ export const roles = pgTable(
     canRedeemCoupons: boolean("can_redeem_coupons").notNull().default(false),
     canApproveBookings: boolean("can_approve_bookings").notNull().default(false),
     canCheckInGuests: boolean("can_check_in_guests").notNull().default(false),
+    canSeeGateHistory: boolean("can_see_gate_history").notNull().default(false),
 
     // Admin only, see the check below.
     canViewDashboard: boolean("can_view_dashboard").notNull().default(false),

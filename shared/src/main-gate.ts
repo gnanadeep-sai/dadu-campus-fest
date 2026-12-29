@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { gateCodeSchema } from "./codes";
 import { guestCardSchema } from "./guests";
+import { pageOf } from "./pages";
 
 // The people who need a QR to get onto the campus and off it again. Guests from outside have
 // their own kind, which works once.
@@ -36,10 +37,8 @@ export const gateMovementSchema = z.object({
 });
 export type GateMovement = z.infer<typeof gateMovementSchema>;
 
-const count = z.number().int();
-export const mainGateSchema = z.object({
-  attendeesInside: count,
-  guests: z.object({ expected: count, arrived: count }),
-  latest: z.array(gateMovementSchema), // the newest first
+export const gateHistorySchema = z.object({
+  lines: z.array(gateMovementSchema.extend({ by: z.string().nullable() })), // the newest first, with who scanned them
+  ...pageOf,
 });
-export type MainGate = z.infer<typeof mainGateSchema>;
+export type GateHistory = z.infer<typeof gateHistorySchema>;

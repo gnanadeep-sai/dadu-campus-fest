@@ -58,6 +58,7 @@ const demoDetails: Record<DemoRole, { label: string; does: string }> = {
   attendee: { label: "Attendee", does: "Visits from outside campus" },
   club: { label: "Club", does: "Books rooms and runs events" },
   vendor: { label: "Vendor", does: "Accepts coupons at a stall" },
+  security: { label: "Security", does: "Scans people at the main gate" },
   coordinator: { label: "Coordinator", does: "Approves room bookings" },
   admin: { label: "Admin", does: "Manages people and roles" },
 };

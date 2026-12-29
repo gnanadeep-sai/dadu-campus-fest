@@ -10,11 +10,12 @@ export const roleOrder = [
   sql`case ${roles.name}
     when 'admin' then 1
     when 'coordinator' then 2
-    when 'vendor' then 3
-    when 'club' then 4
-    when 'attendee' then 6
-    when 'student' then 7
-    else 5
+    when 'security' then 3
+    when 'vendor' then 4
+    when 'club' then 5
+    when 'attendee' then 7
+    when 'student' then 8
+    else 6
   end`,
   sql`lower(${roles.name})`,
 ];

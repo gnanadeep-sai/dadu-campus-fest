@@ -1,5 +1,5 @@
 import { type AttendeePass, type EntryTimes, type GateMovement, isAttendee } from "@fest/shared";
-import { and, count, desc, eq, ilike, isNull, lte, gte, or, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, isNull, lte, gte, or, sql } from "drizzle-orm";
 import { db, type Transaction } from "../../db";
 import { personName } from "../../db/person-name";
 import { attendeePasses, gateScans, roles, users } from "../../db/schema";
@@ -9,7 +9,7 @@ import { refuse, type Refusal } from "../bookings/bookings";
 
 export type Scanned = { ok: true; movement: GateMovement } | Refusal;
 
-const within = (madeUpOnly: boolean) => (madeUpOnly ? ilike(users.email, "%@example.com") : undefined);
+export const within = (madeUpOnly: boolean) => (madeUpOnly ? ilike(users.email, "%@example.com") : undefined);
 
 // An attendee gets their QR the first time they open it, or when an admin sets their times.
 export async function readOwnPass(userId: string): Promise<AttendeePass> {
@@ -98,24 +98,4 @@ export async function scanAttendee(scannerId: string, code: string, direction: "
   if (earliestEntry && earliestEntry > new Date()) return refuse(409, `${name} can enter only from ${shortTime(earliestEntry)}`);
   if (latestEntry) return refuse(409, `${name} could enter only until ${shortTime(latestEntry)}`);
   return refuse(409, "Please scan it again");
-}
-
-export async function attendeesInside(madeUpOnly: boolean): Promise<number> {
-  const [counted] = await db
-    .select({ inside: count() })
-    .from(attendeePasses)
-    .innerJoin(users, eq(users.id, attendeePasses.userId))
-    .where(and(eq(attendeePasses.isInside, true), within(madeUpOnly)));
-  return counted?.inside ?? 0;
-}
-
-export async function latestMoves(madeUpOnly: boolean, limit: number): Promise<GateMovement[]> {
-  const rows = await db
-    .select({ id: gateScans.id, name: personName(), direction: gateScans.direction, at: gateScans.scannedAt })
-    .from(gateScans)
-    .innerJoin(users, eq(users.id, gateScans.userId))
-    .where(within(madeUpOnly))
-    .orderBy(desc(gateScans.scannedAt), gateScans.id)
-    .limit(limit);
-  return rows.map(({ at, ...row }) => ({ ...row, at: at.toISOString(), guest: null }));
 }

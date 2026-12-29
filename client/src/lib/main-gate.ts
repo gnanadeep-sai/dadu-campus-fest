@@ -1,25 +1,19 @@
-import { attendeePassSchema, type Direction, gateMovementSchema, mainGateSchema } from "@fest/shared";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { attendeePassSchema, type Direction, gateHistorySchema, gateMovementSchema } from "@fest/shared";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { apiGet, apiPost } from "./api";
 
-const GATE = ["main-gate"];
-
-export function useMainGate() {
-  return useQuery({
-    queryKey: GATE,
-    queryFn: () => apiGet("/main-gate", mainGateSchema),
-    refetchInterval: 5_000, // others scan at the same gate
+export function useGateScan() {
+  return useMutation({
+    mutationFn: (scan: { code: string; direction: Direction }) => apiPost("/main-gate", scan, gateMovementSchema),
   });
 }
 
-export function useGateScan() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (scan: { code: string; direction: Direction }) => apiPost("/main-gate", scan, gateMovementSchema),
-    onSettled: () => {
-      // Not returned: the next person can be scanned before the list has been refreshed.
-      void queryClient.invalidateQueries({ queryKey: GATE });
-    },
+export function useGateHistory(list: "guests" | "attendees", page: number) {
+  return useQuery({
+    queryKey: ["gate-history", list, page],
+    queryFn: () => apiGet(`/main-gate/history/${list}?page=${page}`, gateHistorySchema),
+    placeholderData: keepPreviousData,
+    refetchInterval: 10_000,
   });
 }
 

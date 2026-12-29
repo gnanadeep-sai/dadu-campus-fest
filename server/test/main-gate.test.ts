@@ -45,13 +45,14 @@ describe("the QR of an attendee", () => {
   it("goes in, out and in again, and every scan is kept", async () => {
     expect((await scan("in", admin, GATE_QR_PREFIX + code).expect(200)).body).toMatchObject({ name: "meera@example.com", direction: "in", guest: null });
     expect((await get(attendee, "/main-gate/pass")).body.isInside).toBe(true);
-    expect((await get(admin, "/main-gate")).body).toMatchObject({ attendeesInside: 1 });
     expect((await scan("in").expect(409)).body.error).toContain("already inside");
     await scan("out").expect(200);
     expect((await scan("out").expect(409)).body.error).toContain("not scanned in");
     await scan("in").expect(200);
-    const gate = (await get(admin, "/main-gate")).body;
-    expect(gate.latest.map(({ direction }: { direction: string }) => direction)).toEqual(["in", "out", "in"]);
+    const history = (await get(admin, "/main-gate/history/attendees").expect(200)).body;
+    expect(history).toMatchObject({ total: 3, page: 1 });
+    expect(history.lines[0]).toMatchObject({ name: "meera@example.com", by: "admin@example.com" });
+    expect(history.lines.map(({ direction }: { direction: string }) => direction)).toEqual(["in", "out", "in"]);
     expect(await scansSaved()).toBe(3);
   });
 
@@ -65,7 +66,6 @@ describe("the QR of an attendee", () => {
     const guard = await loginAs("vendor");
     await scan("in", guard).expect(403);
     await scan("in", attendee).expect(403);
-    await get(guard, "/main-gate").expect(403);
     await db.update(roles).set({ canCheckInGuests: true }).where(eq(roles.name, "vendor"));
     await scan("in", guard).expect(200);
     await scan("in", admin, `FESTPASS:${code}`).expect(400);
@@ -74,6 +74,32 @@ describe("the QR of an attendee", () => {
     // Both sides of the scan keep their account, so the history keeps the names.
     const results = await removePeople([await idOf(guard), await idOf(attendee)], false);
     expect(results.map(({ status }) => status)).toEqual(["failed", "failed"]);
+  });
+
+  it("is all that the security role can do", async () => {
+    const guard = await loginAs("security");
+    const { permissions } = (await get(guard, "/auth/me").expect(200)).body;
+    expect(Object.keys(permissions).filter((name) => permissions[name])).toEqual(["canCheckInGuests"]);
+    await scan("in", guard).expect(200);
+    await scan("out", guard).expect(200);
+    for (const path of ["/guests/waiting", "/members", "/roles", "/dashboard", "/wallet"]) await get(guard, path).expect(403);
+  });
+
+  it("shows the history only with its own permission", async () => {
+    const guard = await loginAs("security");
+    await scan("in", guard).expect(200);
+    for (const list of ["attendees", "guests"]) await get(guard, `/main-gate/history/${list}`).expect(403);
+    await db.update(roles).set({ canSeeGateHistory: true }).where(eq(roles.name, "security"));
+    for (const list of ["attendees", "guests"]) await get(guard, `/main-gate/history/${list}`).expect(200);
+    await db.update(roles).set({ canSeeGateHistory: false }).where(eq(roles.name, "security"));
+  });
+
+  it("splits a long history into pages", async () => {
+    const by = await idOf(admin);
+    const userId = await idOf(attendee);
+    await db.insert(gateScans).values(Array.from({ length: 60 }, (_, i) => ({ userId, scannedBy: by, direction: i % 2 ? ("out" as const) : ("in" as const), scannedAt: new Date(Date.now() - i * 60_000) })));
+    expect((await get(admin, "/main-gate/history/attendees")).body).toMatchObject({ page: 1, pages: 2, total: 60 });
+    expect((await get(admin, "/main-gate/history/attendees?page=2")).body.lines).toHaveLength(10);
   });
 
   it("lets someone who is no longer an attendee leave, but not come back", async () => {
@@ -89,7 +115,7 @@ describe("the QR of an attendee", () => {
     const demoAdmin = await loginAs("admin", "demo.admin@example.com");
     await scan("in", demoAdmin, theirs).expect(404);
     await scan("in", admin, theirs).expect(200);
-    expect((await get(demoAdmin, "/main-gate")).body).toMatchObject({ attendeesInside: 0, latest: [] });
+    expect((await get(demoAdmin, "/main-gate/history/attendees")).body).toMatchObject({ total: 0, lines: [] });
   });
 });
 

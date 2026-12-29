@@ -17,12 +17,20 @@ export const permissionsSchema = z.object({
   canRedeemCoupons: z.boolean(),
   canApproveBookings: z.boolean(),
   canCheckInGuests: z.boolean(),
+  canSeeGateHistory: z.boolean(),
   canViewDashboard: z.boolean(),
   canManageUsers: z.boolean(),
 });
 
-// Someone who runs a stall and does nothing else here. They see only the pages for their stall.
-export const isStallOnly = ({ canRedeemCoupons, ...others }: z.infer<typeof permissionsSchema>) => canRedeemCoupons && !Object.values(others).includes(true);
+type Permissions = z.infer<typeof permissionsSchema>;
+function hasOnly(allowed: (keyof Permissions)[], permissions: Permissions) {
+  const theirs = permissionsSchema.keyof().options.filter((name) => permissions[name]);
+  return theirs.length > 0 && theirs.every((name) => allowed.includes(name));
+}
+
+// People with a single job here, who see only the pages for it: running a stall, or the main gate.
+export const isStallOnly = (permissions: Permissions) => hasOnly(["canRedeemCoupons"], permissions);
+export const isGateOnly = (permissions: Permissions) => hasOnly(["canCheckInGuests", "canSeeGateHistory"], permissions);
 
 // The logged-in person, as the page sees them.
 export const currentUserSchema = z.object({
@@ -58,7 +66,7 @@ export const profileSchema = z.object({
 export type Profile = z.infer<typeof profileSchema>;
 
 // The roles that have a demo account, in the order the login page shows them.
-export const demoRoles = ["student", "attendee", "club", "vendor", "coordinator", "admin"] as const;
+export const demoRoles = ["student", "attendee", "club", "vendor", "security", "coordinator", "admin"] as const;
 export const demoRoleSchema = z.enum(demoRoles);
 export const demoLoginSchema = z.object({ role: demoRoleSchema });
 

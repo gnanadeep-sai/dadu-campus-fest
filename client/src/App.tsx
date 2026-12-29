@@ -1,12 +1,13 @@
-import { type CurrentUser, isAttendee, isStallOnly } from "@fest/shared";
+import { type CurrentUser, isAttendee, isGateOnly, isStallOnly } from "@fest/shared";
 import { Navigate, Route, Routes, useLocation } from "react-router";
-import { TopBar } from "./components/TopBar";
+import { gateHome, TopBar } from "./components/TopBar";
 import { useCurrentUser } from "./lib/auth";
 import { BookingsPage } from "./pages/bookings/BookingsPage";
 import { ChooseNamePage } from "./pages/ChooseNamePage";
 import { DashboardPage } from "./pages/dashboard/DashboardPage";
 import { EventPage } from "./pages/events/EventPage";
 import { EventsPage } from "./pages/events/EventsPage";
+import { GateHistoryPage } from "./pages/gate/GateHistoryPage";
 import { GatePage } from "./pages/gate/GatePage";
 import { AttendeePassPage } from "./pages/gate/AttendeePassPage";
 import { MainGatePage } from "./pages/gate/MainGatePage";
@@ -52,12 +53,19 @@ export function App() {
   );
 }
 
+// Someone with a single job starts at the page for it.
+function HomePage({ user }: { user: CurrentUser }) {
+  if (isStallOnly(user.permissions)) return <Navigate to="/payments" replace />;
+  if (isGateOnly(user.permissions)) return <Navigate to={gateHome(user)} replace />;
+  return <VenuesPage user={user} />;
+}
+
 // Which page belongs to which address. Pages a person may not use are left out here
 // for convenience; the server is what really refuses them.
 function Pages({ user }: { user: CurrentUser }) {
   return (
     <Routes>
-      <Route path="/" element={isStallOnly(user.permissions) ? <Navigate to="/payments" replace /> : <VenuesPage user={user} />} />
+      <Route path="/" element={<HomePage user={user} />} />
       {user.permissions.canViewDashboard && <Route path="/dashboard" element={<DashboardPage user={user} />} />}
       {(user.permissions.canRequestRooms || user.permissions.canApproveBookings) && (
         <Route path="/bookings/:tab?" element={<BookingsPage user={user} />} />
@@ -70,7 +78,8 @@ function Pages({ user }: { user: CurrentUser }) {
       {/* For the club of the event and its helpers. The server knows who they are */}
       <Route path="/check-in/:eventId" element={<GatePage />} />
       {user.permissions.canManageUsers && <Route path="/guests/:tab?" element={<GuestsPage />} />}
-      {user.permissions.canCheckInGuests && <Route path="/main-gate" element={<MainGatePage />} />}
+      {user.permissions.canCheckInGuests && <Route path="/main-gate/:direction?" element={<MainGatePage user={user} />} />}
+      {user.permissions.canSeeGateHistory && <Route path="/main-gate/history/:tab?" element={<GateHistoryPage user={user} />} />}
       {isAttendee(user.role) && <Route path="/gate-pass" element={<AttendeePassPage />} />}
       <Route path="/profile" element={<ProfilePage user={user} />} />
       {user.permissions.canManageUsers && <Route path="/members" element={<MembersPage />} />}

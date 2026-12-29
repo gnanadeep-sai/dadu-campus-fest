@@ -41,19 +41,20 @@ One role per person. Admins add people by typing several emails or uploading a C
 
 Default permissions (Y = on, o = admin can turn on, X = can never be given). Admin has everything and cannot be edited.
 
-| Permission | Student | Attendee | Club | Vendor | Coordinator |
-|---|---|---|---|---|---|
-| Get event passes | Y | Y | Y | o | Y |
-| Use wallet, buy coupons | Y | Y | Y | o | Y |
-| Request a room | o | X | Y | X | o |
-| Manage own events, ask for guests | X | X | Y | X | o |
-| Redeem coupons | X | X | Y | Y | o |
-| Approve bookings | o | o | o | o | Y |
-| Scan at the main gate | o | o | o | o | o |
-| See dashboard | X | X | X | X | X |
-| Manage users and permissions | X | X | X | X | X |
+| Permission | Student | Attendee | Club | Vendor | Coordinator | Security |
+|---|---|---|---|---|---|---|
+| Get event passes | Y | Y | Y | o | Y | o |
+| Use wallet, buy coupons | Y | Y | Y | o | Y | o |
+| Request a room | o | X | Y | X | o | o |
+| Manage own events, ask for guests | X | X | Y | X | o | o |
+| Redeem coupons | X | X | Y | Y | o | o |
+| Approve bookings | o | o | o | o | Y | o |
+| Scan at the main gate | o | o | o | o | o | Y |
+| See the main gate history | o | o | o | o | o | o |
+| See dashboard | X | X | X | X | X | X |
+| Manage users and permissions | X | X | X | X | X | X |
 
-Coordinator is an ordinary role, like any an admin creates: it can be renamed or deleted. The other five are built in.
+Coordinator and security are ordinary roles, like any an admin creates: they can be changed or deleted. The other five are built in.
 
 Nobody may approve or reject a booking they requested themselves, whatever their permissions. The update refuses it, and so does a check in PostgreSQL.
 
@@ -166,11 +167,12 @@ club asks for a guest ──> admin approves ──> QR by email ──> scanned
 
 ## Main gate
 
-- **Scanning needs its own permission**, which an admin can give to any role, for example security. The page has two sides, Entry and Exit.
+- **Scanning needs its own permission**, which an admin can give to any role, and which the security role has. The page is two big signs, Entry and Exit; pressing one opens the scanner for that way. Someone who can do nothing else, besides seeing the history, sees only these pages (`isGateOnly` in `shared/src/auth.ts`).
 - **Attendees** (the built-in role) each have one QR, on their "Gate pass" page. It works again and again, but only in turns: in, out, in. Someone who is inside cannot be let in again, so a copied QR does not let in a second person.
 - **Entry times:** an attendee may have an earliest and a latest check-in. Entering is possible only between them, also when coming back. Leaving is always possible, even after the times or the role have changed.
 - Times come from the CSV, or are changed for one person on the Members page. Two empty times in a CSV change nothing; one empty time means no limit on that side.
 - Each scan is one conditional `UPDATE` of `attendee_passes` and one line in `gate_scans`, saved together. If the same QR is scanned twice at once, only one counts. The lines are never changed, so they show who came and went, and when.
+- **The history** has its own permission, which only admins have at first. It lists arrived guests, and every time an attendee went in or out, with who scanned them, 50 per page.
 - Guests from outside enter here too, once, and are not scanned out.
 - This is separate from events: an attendee still needs a pass for each event.
 
@@ -204,7 +206,7 @@ club asks for a guest ──> admin approves ──> QR by email ──> scanned
 - Each email gets its own result, so valid ones are added even when others have mistakes.
 - A person has one role, so adding someone who already has another role moves them.
 - Removing a BITS person makes them a student again. Removing anyone else deletes their account, because only an admin can let them in. People with bookings cannot be deleted, only given another role, so the history keeps their name. Wallets need the same rule.
-- The Members page lists everyone: admin, coordinator, vendor, club, added roles, attendee, student, then by name. PostgreSQL does the ordering and returns 50 people per page.
+- The Members page lists everyone: admin, coordinator, security, vendor, club, added roles, attendee, student, then by name. PostgreSQL does the ordering and returns 50 people per page.
 - Manage Members on the Roles page uses the same list component (`MemberList`), so both look and page the same way.
 - Actions on several people follow the same rules as for one person, and report anyone who was not changed.
 - Lists are saved in bulk inside one transaction, so 1000 people need a handful of queries and a failure halfway saves nobody.
