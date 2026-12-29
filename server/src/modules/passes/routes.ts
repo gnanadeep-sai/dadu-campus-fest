@@ -2,10 +2,10 @@ import { checkInSchema, newPassesSchema } from "@fest/shared";
 import { type Request, Router } from "express";
 import { z } from "zod";
 import { requirePermission, userOf } from "../../middleware/auth";
+import { refused } from "../../outcome";
 import { checkIn, getGate, listGates } from "./gate";
 import { getPasses, listPasses } from "./passes";
 
-// app.ts already checks that the person is logged in before anything here runs.
 export const passesRouter = Router();
 
 const canGet = requirePermission("canGetPasses");
@@ -28,7 +28,7 @@ passesRouter.post("/", canGet, async (req, res) => {
   }
   const outcome = await getPasses(userOf(req).id, body.data);
   if (outcome.ok) res.json({ id: outcome.id });
-  else res.status(outcome.status).json({ error: outcome.error });
+  else refused(res, outcome);
 });
 
 // Nobody needs a permission from here on: what counts is whether the event is theirs, or whether
@@ -51,5 +51,5 @@ passesRouter.post("/check-in", async (req, res) => {
   }
   const outcome = await checkIn(userOf(req).id, body.data);
   if (outcome.ok) res.json(outcome.person);
-  else res.status(outcome.status).json({ error: outcome.error });
+  else refused(res, outcome);
 });

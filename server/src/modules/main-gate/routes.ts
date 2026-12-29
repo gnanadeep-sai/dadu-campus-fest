@@ -1,6 +1,7 @@
 import { gateScanSchema, isAttendee, NOT_ALLOWED, pageNumber } from "@fest/shared";
 import { type Request, Router } from "express";
 import { requirePermission, userOf } from "../../middleware/auth";
+import { refused } from "../../outcome";
 import { isDemoAccount } from "../auth/demo";
 import { readOwnPass, scanAttendee } from "./attendees";
 import { scanGuest } from "./guests";
@@ -34,5 +35,5 @@ mainGateRouter.post("/", isAtGate, async (req, res) => {
   const outcome = (await scanAttendee(by, code, direction, madeUpOnly(req))) ?? (await scanGuest(by, code, direction, madeUpOnly(req)));
   if (!outcome) res.status(404).json({ error: NOT_ALLOWED });
   else if (outcome.ok) res.json(outcome.movement);
-  else res.status(outcome.status).json({ error: outcome.error });
+  else refused(res, outcome);
 });

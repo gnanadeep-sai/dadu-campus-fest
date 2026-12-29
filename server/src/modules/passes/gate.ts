@@ -4,9 +4,9 @@ import type { z } from "zod";
 import { db } from "../../db";
 import { personName } from "../../db/person-name";
 import { bookings, eventHelpers, events, passes, users, venues } from "../../db/schema";
+import { type Refusal, refuse } from "../../outcome";
 import { shortTime } from "../../short-time";
 import { record, thisIsAbout } from "../activity/record";
-import { refuse, type Refusal } from "../bookings/bookings";
 import { NO_EVENT, roomOfEvent } from "../events/events";
 
 const LATEST_SHOWN = 20;

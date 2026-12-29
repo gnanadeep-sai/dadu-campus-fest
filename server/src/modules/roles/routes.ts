@@ -5,6 +5,7 @@ import { z } from "zod";
 import { db } from "../../db";
 import { dbErrorCode, STILL_IN_USE, UNIQUE_VIOLATION } from "../../db/errors";
 import { roles, users } from "../../db/schema";
+import { badRequest, refused } from "../../outcome";
 import { record } from "../activity/record";
 import { isDemoAdmin } from "../auth/demo";
 import { changeTimes } from "../main-gate/attendees";
@@ -12,7 +13,6 @@ import { importMembers } from "./import";
 import { ADMINS_IN_SETTINGS, addMembers, changeRoles, listMembers, removePeople, renameMember } from "./members";
 import { findRole, listRoles } from "./roles";
 
-// app.ts already checks that the person may manage users before anything here runs.
 export const rolesRouter = Router();
 
 const fail = (res: Response, status: number, error: string) => {
@@ -39,7 +39,7 @@ rolesRouter.get("/", async (_req, res) => {
 
 rolesRouter.post("/", async (req, res) => {
   const body = newRoleSchema.safeParse(req.body);
-  if (!body.success) return fail(res, 400, body.error.issues[0]?.message ?? "Invalid role");
+  if (!body.success) return badRequest(res, body.error);
   try {
     const created = await db.transaction(async (tx) => {
       const [role] = await tx.insert(roles).values({ name: body.data.name }).returning({ id: roles.id });
@@ -55,7 +55,7 @@ rolesRouter.post("/", async (req, res) => {
 
 rolesRouter.post("/import", async (req, res) => {
   const body = importMembersSchema.safeParse(req.body);
-  if (!body.success) return fail(res, 400, body.error.issues[0]?.message ?? "Invalid file");
+  if (!body.success) return badRequest(res, body.error);
   const outcome = await importMembers(body.data.csv, madeUpOnly(req));
   if ("error" in outcome) return fail(res, 400, outcome.error);
   res.json(outcome.results);
@@ -64,7 +64,7 @@ rolesRouter.post("/import", async (req, res) => {
 // Changes one switch at a time, so two admins editing together do not undo each other.
 rolesRouter.patch("/:id", async (req, res) => {
   const body = changePermissionSchema.safeParse(req.body);
-  if (!body.success) return fail(res, 400, "Invalid permission change");
+  if (!body.success) return fail(res, 400, "Check the details");
   const role = await findRole(req.params.id);
   if (!role) return fail(res, 404, ROLE_GONE);
 
@@ -105,14 +105,14 @@ rolesRouter.delete("/:id", async (req, res) => {
 
 rolesRouter.post("/:id/members", async (req, res) => {
   const body = addMembersSchema.safeParse(req.body);
-  if (!body.success) return fail(res, 400, body.error.issues[0]?.message ?? "Invalid emails");
+  if (!body.success) return badRequest(res, body.error);
   const role = await findRole(req.params.id);
   if (!role) return fail(res, 404, ROLE_GONE);
   if (role.name === "admin") return fail(res, 403, ADMINS_IN_SETTINGS);
   res.json(await addMembers(role, body.data.emails, madeUpOnly(req)));
 });
 
-// Everyone, whatever their role. app.ts guards this router in the same way.
+// Everyone, whatever their role.
 export const membersRouter = Router();
 
 membersRouter.get("/", async (req, res) => {
@@ -122,7 +122,7 @@ membersRouter.get("/", async (req, res) => {
 
 membersRouter.post("/change-role", async (req, res) => {
   const body = changeRolesSchema.safeParse(req.body);
-  if (!body.success) return fail(res, 400, body.error.issues[0]?.message ?? "Invalid selection");
+  if (!body.success) return badRequest(res, body.error);
   const role = await findRole(body.data.roleId);
   if (!role) return fail(res, 404, ROLE_GONE);
   if (role.name === "admin") return fail(res, 403, ADMINS_IN_SETTINGS);
@@ -132,15 +132,15 @@ membersRouter.post("/change-role", async (req, res) => {
 membersRouter.patch("/:id/name", async (req: Request<{ id: string }>, res) => {
   if (!z.uuid().safeParse(req.params.id).success) return fail(res, 404, "This person no longer exists");
   const body = chooseNameSchema.safeParse(req.body);
-  if (!body.success) return fail(res, 400, body.error.issues[0]?.message ?? "Check the name");
+  if (!body.success) return badRequest(res, body.error);
   const problem = await renameMember(req.params.id, body.data.displayName, madeUpOnly(req as Request));
-  if (problem) return fail(res, problem.status, problem.error);
+  if (problem) return refused(res, problem);
   res.json(null);
 });
 
 membersRouter.patch("/:id/entry-times", async (req: Request<{ id: string }>, res) => {
   const body = entryTimesSchema.safeParse(req.body);
-  if (!body.success) return fail(res, 400, body.error.issues[0]?.message ?? "Check the times");
+  if (!body.success) return badRequest(res, body.error);
   const found = z.uuid().safeParse(req.params.id).success && (await changeTimes(req.params.id, body.data, madeUpOnly(req as Request)));
   if (!found) return fail(res, 404, "This person is not an attendee any more");
   res.json(null);
@@ -148,6 +148,6 @@ membersRouter.patch("/:id/entry-times", async (req: Request<{ id: string }>, res
 
 membersRouter.post("/remove", async (req, res) => {
   const body = selectedPeopleSchema.safeParse(req.body);
-  if (!body.success) return fail(res, 400, body.error.issues[0]?.message ?? "Invalid selection");
+  if (!body.success) return badRequest(res, body.error);
   res.json(await removePeople(body.data.userIds, madeUpOnly(req)));
 });

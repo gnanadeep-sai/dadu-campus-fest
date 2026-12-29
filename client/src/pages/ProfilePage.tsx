@@ -2,7 +2,7 @@ import { type CurrentUser, LIMITS, MAX_CLUB_PHONES } from "@fest/shared";
 import { type FormEvent, useState } from "react";
 import { Avatar } from "../components/Avatar";
 import { PhoneFields } from "../components/PhoneFields";
-import { pageTitle, panel } from "../components/styles";
+import { mainButton, pageTitle, panel } from "../components/styles";
 import { TextBox } from "../components/TextBox";
 import { useUpdateProfile } from "../lib/auth";
 
@@ -16,7 +16,7 @@ export function ProfilePage({ user }: { user: CurrentUser }) {
   const unchanged = displayName.trim() === user.displayName && typed.join() === user.phones.join();
 
   function handleSubmit(event: FormEvent) {
-    event.preventDefault(); // stop the browser from reloading the page
+    event.preventDefault();
     update.mutate({ displayName: displayName.trim() === user.displayName ? undefined : displayName, phones: hasPhones ? phones : undefined }, {
       onSuccess: (saved) => {
         setDisplayName(saved.displayName);
@@ -87,7 +87,7 @@ export function ProfilePage({ user }: { user: CurrentUser }) {
               <button
                 type="submit"
                 disabled={unchanged || update.isPending}
-                className="rounded-md bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
+                className={mainButton}
               >
                 {update.isPending ? "Saving…" : "Save"}
               </button>

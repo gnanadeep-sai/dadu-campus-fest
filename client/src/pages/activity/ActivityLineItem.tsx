@@ -9,35 +9,31 @@ export function ActivityLineItem({ line, onFilter }: { line: ActivityLine; onFil
   const about: { label: string; one: Named; filter: FilterChanges }[] = [
     ...(person ? [{ label: "Person", one: person, filter: { person: person.id } }] : []),
     ...(event ? [{ label: "Event", one: event, filter: { event: event.id } }] : []),
-    ...(venue ? [{ label: "Venue", one: venue, filter: { venue: venue.id } }] : []),
+    ...(venue ? [{ label: "Room", one: venue, filter: { venue: venue.id } }] : []),
   ];
   return (
     <li className="flex items-start justify-between gap-4 px-4 py-3 text-sm">
       <div className="min-w-0">
-        <p className="wrap-break-word">
-          <span className="mr-2 text-base font-medium">{activityLabels[action]}</span>
-          {outcome === "refused" && <Badge look="bad" label="Refused" />}
-        </p>
         <p className="wrap-break-word text-ink-soft">
-          By {actor ? <Name one={actor} onPress={() => onFilter({ person: actor.id })} /> : (stranger ?? "someone who is not signed in")}
+          <span className="mr-2 text-base font-medium text-ink">{activityLabels[action]}</span>
+          {outcome === "refused" && <Badge look="bad" label="Refused" />} by{" "}
+          {actor ? <Name one={actor} onPress={() => onFilter({ person: actor.id })} /> : (stranger ?? "someone who is not signed in")}
           {actor?.role && `, ${actor.role}`}
         </p>
-        {(about.length > 0 || amountPaise !== null) && (
-          <p className="flex flex-wrap gap-x-4 text-ink-soft">
-            {about.map(({ label, one, filter }) => (
-              <span key={label} className="min-w-0 wrap-break-word">
-                {label}: <Name one={one} onPress={() => onFilter(filter)} />
-              </span>
-            ))}
-            {amountPaise !== null && <span className="font-medium text-ink tabular-nums">{formatRupees(amountPaise)}</span>}
-          </p>
-        )}
-        {details && <p className={`wrap-break-word ${outcome === "refused" ? "text-danger-ink" : ""}`}>{details}</p>}
-        {changes.map(({ what, before, after }) => (
-          <p key={what} className="wrap-break-word">
-            {what}: <span className="text-ink-soft line-through">{before}</span> → {after}
-          </p>
-        ))}
+        <div className="flex flex-wrap gap-x-4 text-ink-soft empty:hidden">
+          {about.map(({ label, one, filter }) => (
+            <span key={label} className="min-w-0 wrap-break-word">
+              {label}: <Name one={one} onPress={() => onFilter(filter)} />
+            </span>
+          ))}
+          {amountPaise !== null && <span className="font-medium text-ink tabular-nums">{formatRupees(amountPaise)}</span>}
+          {details && <span className={`min-w-0 wrap-break-word ${outcome === "refused" ? "text-danger-ink" : "text-ink"}`}>{details}</span>}
+          {changes.map(({ what, before, after }) => (
+            <span key={what} className="min-w-0 wrap-break-word">
+              {what}: <span className="line-through">{before}</span> → <span className="text-ink">{after}</span>
+            </span>
+          ))}
+        </div>
       </div>
       <div className="shrink-0 text-right text-ink-soft tabular-nums">
         <p>{formatExactTime(at)}</p>

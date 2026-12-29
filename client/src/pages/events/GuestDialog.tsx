@@ -24,10 +24,10 @@ export function GuestDialog({ eventId, guest, onClose }: { eventId: string; gues
   }
 
   return (
-    <Dialog title={guest ? `Change the request for ${guest.name}` : "Ask for a guest"} onClose={onClose}>
+    <Dialog title={guest ? `Edit the request for ${guest.name}` : "Ask for a guest"} onClose={onClose}>
       {(close, cancel) => (
         <form onSubmit={(submitted) => submit(submitted, close)} className="mt-1 space-y-4 text-sm">
-          <p className="text-ink-soft">An admin decides. If they say yes, the guest gets a QR for the main gate by email.</p>
+          <p className="text-ink-soft">If an admin approves, the guest gets a QR by email.</p>
           <label className="block font-medium">
             Name of the guest
             <TextBox required minLength={2} limit={LIMITS.guestName} value={name} onText={setName} />

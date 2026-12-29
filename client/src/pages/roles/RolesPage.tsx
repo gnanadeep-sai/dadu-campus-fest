@@ -2,9 +2,10 @@ import { type CurrentUser, LIMITS, type Role } from "@fest/shared";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useConfirm } from "../../components/ConfirmDialog";
+import { Loading } from "../../components/Loading";
 import { NotFoundPage } from "../NotFoundPage";
 import { ArrowIcon, DeleteIcon, LockIcon } from "../../components/icons";
-import { deleteButton, fittedPage, pageTitle, panel, panelScroll } from "../../components/styles";
+import { deleteButton, fittedPage, mainButton, pageTitle, panel, panelScroll } from "../../components/styles";
 import { LinkTabs, SectionTabs } from "../../components/Tabs";
 import { TextBox } from "../../components/TextBox";
 import { useCreateRole, useDeleteRole, useRoles } from "../../lib/roles";
@@ -24,14 +25,7 @@ export function RolesPage({ user }: { user: CurrentUser }) {
     page.current?.closest("main")?.scrollTo(0, 0);
   }, [roleId]);
 
-  if (roles.isPending) return <p role="status">Loading roles…</p>;
-  if (roles.isError) {
-    return (
-      <p role="alert" className="text-danger-ink">
-        {roles.error.message}
-      </p>
-    );
-  }
+  if (!roles.data) return <Loading what="the roles" failed={roles.isError} onRetry={roles.refetch} />;
 
   const selected = roleId ? roles.data.find((role) => role.id === roleId) : roles.data[0];
   if (!selected) return <NotFoundPage />;
@@ -108,7 +102,7 @@ function NewRoleForm({ onDone }: { onDone: () => void }) {
   const navigate = useNavigate();
 
   function handleSubmit(event: FormEvent) {
-    event.preventDefault(); // stop the browser from reloading the page
+    event.preventDefault();
     createRole.mutate(name, {
       onSuccess: (role) => {
         onDone();
@@ -130,12 +124,12 @@ function NewRoleForm({ onDone }: { onDone: () => void }) {
           limit={LIMITS.roleName}
           required
           autoFocus
-          look="w-full min-w-0 rounded-md border border-line-strong bg-surface px-3 py-1.5"
+          look="w-full min-w-0 rounded-md border border-line-strong bg-surface px-3 py-2"
         />
         <button
           type="submit"
           disabled={createRole.isPending}
-          className="self-start rounded-md bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
+          className={`${mainButton} self-start`}
         >
           Add
         </button>
@@ -184,7 +178,7 @@ function RoleEditor({ role, tab }: { role: Role; tab: "permissions" | "members" 
         label="Role settings"
         tabs={[
           { to: `/roles/${role.id}`, label: "Permissions", end: true, isCurrent: tab !== "members" },
-          { to: `/roles/${role.id}/members`, label: `Manage Members (${role.memberCount})` },
+          { to: `/roles/${role.id}/members`, label: `Members (${role.memberCount})` },
         ]}
       />
       <div key={tab} className={`${panelScroll} md:flex md:flex-col`}>

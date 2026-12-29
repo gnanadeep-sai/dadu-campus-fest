@@ -26,20 +26,26 @@ const shows: (Activity & { venue: string; day: number; hour: number; headcount: 
   { venue: "Main Auditorium", day: 3, hour: 14, hours: 3, club: "Drama Club", purpose: "One-act plays", headcount: 700 },
 ];
 
-// Smaller things that fill the other rooms.
-const activities: Activity[] = [
-  { club: "Coding Club", purpose: "Coding contest", hours: 4, needs: "Extension boards" },
-  { club: "Art Club", purpose: "Live sketching", hours: 3 },
-  { club: "Robotics Club", purpose: "Robot workshop", hours: 3, needs: "Projector, 10 extension boards" },
-  { club: "Literary Club", purpose: "Poetry evening", hours: 2, needs: "Microphone" },
-  { club: "Quiz Club", purpose: "Quiz prelims", hours: 2, needs: "Projector" },
-  { club: "Photography Club", purpose: "Photo exhibition", hours: 6 },
-  { club: "Dance Club", purpose: "Dance practice", hours: 2 },
-  { club: "Astronomy Club", purpose: "Star gazing talk", hours: 2, needs: "Projector" },
-  { club: "Drama Club", purpose: "Rehearsal", hours: 3 },
-  { club: "Debate Club", purpose: "Debate prelims", hours: 3 },
-  { club: "Film Club", purpose: "Film making workshop", hours: 3, needs: "Projector" },
+// Smaller things that fill the other rooms. Each happens several times, with another topic each time.
+const activities: (Activity & { topics: string[] })[] = [
+  { club: "Coding Club", purpose: "Coding contest", hours: 4, needs: "Extension boards", topics: ["Warm-up", "Graphs", "Strings", "Greedy", "Puzzles", "Geometry", "Pairs", "Speed", "Finals"] },
+  { club: "Art Club", purpose: "Live sketching", hours: 3, topics: ["Portraits", "Campus views", "Hands", "Ink", "Charcoal", "Animals", "Comics", "Still life", "Movement"] },
+  { club: "Robotics Club", purpose: "Robot workshop", hours: 3, needs: "Projector, 10 extension boards", topics: ["Line followers", "Arms", "Drones", "Sensors", "Balancing", "Maze solvers", "Soldering", "Motors", "Remote control"] },
+  { club: "Literary Club", purpose: "Poetry evening", hours: 2, needs: "Microphone", topics: ["Hindi", "Telugu", "English", "Urdu", "Haiku", "Limericks", "Love letters", "Protest", "Open mic"] },
+  { club: "Quiz Club", purpose: "Quiz prelims", hours: 2, needs: "Projector", topics: ["Sports", "Music", "Science", "Films", "History", "Business", "Food", "Books", "Travel"] },
+  { club: "Photography Club", purpose: "Photo exhibition", hours: 6, topics: ["Monsoon", "Street life", "Hostel nights", "Wildlife", "Black and white", "Faces", "Festivals", "Hyderabad", "Mountains"] },
+  { club: "Dance Club", purpose: "Dance practice", hours: 2, topics: ["Group A", "Group B", "Group C", "Duets", "Solos", "Hip-hop", "Classical", "Bhangra", "Stage run"] },
+  { club: "Astronomy Club", purpose: "Star gazing talk", hours: 2, needs: "Projector", topics: ["Winter sky", "Planets", "Moon", "Black holes", "Telescopes", "Meteors", "Galaxies", "Space missions", "Eclipses"] },
+  { club: "Drama Club", purpose: "Rehearsal", hours: 3, topics: ["Act 1", "Act 2", "Act 3", "Lights", "Sound", "Costumes", "Street play", "Mime", "Full run"] },
+  { club: "Debate Club", purpose: "Debate prelims", hours: 3, topics: ["Room 1", "Room 2", "Room 3", "Room 4", "Round 2", "Round 3", "Round 4", "Quarter-finals", "Semi-finals"] },
+  { club: "Film Club", purpose: "Film making workshop", hours: 3, needs: "Projector", topics: ["Camera", "Editing", "Sound", "Lighting", "Scripts", "Acting", "Colour", "Phones", "Animation"] },
 ];
+
+// "Coding contest: Graphs". After the last topic it starts again as "Coding contest: Graphs 2".
+function topicName({ purpose, topics }: { purpose: string; topics: string[] }, held: number) {
+  const round = Math.floor(held / topics.length) + 1;
+  return `${purpose}: ${topics[held % topics.length]}${round > 1 ? ` ${round}` : ""}`;
+}
 
 interface Setup {
   venues: Venue[];
@@ -86,6 +92,7 @@ export function sampleBookings({ venues, clubs, deciderId, opens, closes }: Setu
     if (venue) add(venue, show, at(show.day, show.hour), show.headcount, "approved");
   }
 
+  const timesHeld = new Map<string, number>();
   const smallVenues = venues.filter(({ name }) => !shows.some(({ venue }) => venue === name));
   smallVenues.forEach((venue, v) => {
     for (let day = 0; day < days; day++) {
@@ -96,7 +103,11 @@ export function sampleBookings({ venues, clubs, deciderId, opens, closes }: Setu
         if (!activity) continue;
         const pick = (v + day * 2 + slot) % 7;
         const headcount = Math.round(venue.capacity * (0.5 + ((v + slot) % 5) / 10));
-        if (pick !== 3 && pick !== 5) add(venue, activity, at(day, hour), headcount, pick === 6 ? "rejected" : "approved");
+        if (pick !== 3 && pick !== 5) {
+          const held = timesHeld.get(activity.purpose) ?? 0;
+          timesHeld.set(activity.purpose, held + 1);
+          add(venue, { ...activity, purpose: topicName(activity, held) }, at(day, hour), headcount, pick === 6 ? "rejected" : "approved");
+        }
         hour += activity.hours + 1 + ((v + slot) % 3); // the next one never overlaps
       }
     }

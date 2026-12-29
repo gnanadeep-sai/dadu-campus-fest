@@ -4,9 +4,6 @@ import { LIMITS, textUpTo } from "./limits";
 const HOUR = 60 * 60 * 1000;
 export const MAX_BOOKING_HOURS = 24;
 
-// The fest runs on Indian time, whatever the clock of the device or the server says.
-export const istTime = (date: string, time = "00:00") => new Date(`${date}T${time}:00+05:30`);
-
 // approved, rejected and cancelled are final, except that an approved booking can be cancelled.
 // blocked is not a request: an admin closed the room for that time.
 const bookingStatusSchema = z.enum(["pending", "approved", "rejected", "cancelled", "blocked"]);

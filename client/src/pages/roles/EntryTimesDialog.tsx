@@ -18,7 +18,7 @@ export function EntryTimesDialog({ member, times, onClose }: { member: Member; t
   const [latest, setLatest] = useState(toBox(times.latest));
   const save = useSetEntryTimes(member.id);
   return (
-    <Dialog title="Check-in times" onClose={onClose}>
+    <Dialog title="Entry times" onClose={onClose}>
       {(close, cancel) => (
         <form
           onSubmit={(event) => {
@@ -29,11 +29,11 @@ export function EntryTimesDialog({ member, times, onClose }: { member: Member; t
         >
           <p className="wrap-anywhere text-ink-soft">{member.displayName ?? member.email} can enter by the main gate only between these. Leave one empty for no limit.</p>
           <label className="mt-3 block font-medium">
-            Earliest check-in
+            Earliest entry
             <input type="datetime-local" max="2100-01-01T00:00" value={earliest} onChange={(event) => setEarliest(event.target.value)} className={field} />
           </label>
           <label className="mt-3 block font-medium">
-            Latest check-in
+            Latest entry
             <input type="datetime-local" max="2100-01-01T00:00" value={latest} onChange={(event) => setLatest(event.target.value)} className={field} />
           </label>
           {save.isError && (

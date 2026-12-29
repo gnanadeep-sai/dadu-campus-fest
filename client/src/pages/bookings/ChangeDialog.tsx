@@ -59,7 +59,7 @@ export function ChangeDialog({ place, request, venues, others, onSave, onLeaveOu
   }
 
   return (
-    <Dialog title={`${place ? "Change" : "Place"} "${request.purpose}"`} onClose={onClose}>
+    <Dialog title={`${place ? "Edit" : "Place"} "${request.purpose}"`} onClose={onClose}>
       {(close, cancel) => (
         <form onSubmit={(event) => handleSubmit(event, close)} className="mt-2 space-y-4 text-sm">
           <ClubWishes
@@ -74,7 +74,7 @@ export function ChangeDialog({ place, request, venues, others, onSave, onLeaveOu
             <select value={venueId} onChange={(event) => setVenueId(event.target.value)} className={`${field} font-normal`}>
               {rooms.map((room) => (
                 <option key={room.id} value={room.id}>
-                  {room.name} ({room.capacity.toLocaleString("en-IN")} pax){!hasFreeTime(room.id) && ", no free time"}
+                  {room.name} ({room.capacity.toLocaleString("en-IN")} people){!hasFreeTime(room.id) && ", no free time"}
                 </option>
               ))}
             </select>
@@ -134,7 +134,7 @@ export function ChangeDialog({ place, request, venues, others, onSave, onLeaveOu
               Cancel
             </button>
             <button type="submit" disabled={!start || clash !== undefined} className={mainButton}>
-              {place ? "Change" : "Place"}
+              {place ? "Save" : "Place"}
             </button>
           </div>
         </form>

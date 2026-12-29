@@ -55,13 +55,6 @@ export function getDashboard(): Promise<Dashboard> {
         .select({ rooms: countDistinct(bookings.venueId) })
         .from(bookings)
         .where(and(notOver, lte(bookings.startsAt, at)));
-      const next = await tx
-        .select({ id: bookings.id, purpose: bookings.purpose, venue: venues.name, startsAt: bookings.startsAt, endsAt: bookings.endsAt })
-        .from(bookings)
-        .innerJoin(venues, eq(venues.id, bookings.venueId))
-        .where(notOver)
-        .orderBy(asc(bookings.startsAt), bookings.id)
-        .limit(LIST_LENGTH);
 
       const [money] = await tx
         .select({
@@ -114,7 +107,7 @@ export function getDashboard(): Promise<Dashboard> {
       return {
         at: at.toISOString(),
         approvals: { waiting, oldest },
-        bookings: { approved, rooms, roomsInUse: inUse?.rooms ?? 0, next: next.map(withIsoTimes) },
+        bookings: { approved, rooms, roomsInUse: inUse?.rooms ?? 0 },
         sales: { todayPaise: money?.todayPaise ?? 0, totalPaise: money?.totalPaise ?? 0, couponsPaise: money?.couponsPaise ?? 0, topStalls },
         guests: { waiting: guestList?.waiting ?? 0, approved: guestList?.approved ?? 0, arrived: guestList?.arrived ?? 0, attendeesInside: inside?.people ?? 0 },
         footfall: { today: people?.today ?? 0, total: people?.total ?? 0, events: nextEvents.map(withIsoTimes) },

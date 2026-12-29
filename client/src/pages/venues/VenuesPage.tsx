@@ -2,6 +2,7 @@ import { type CalendarBooking, type CurrentUser, LIMITS, type Venue } from "@fes
 import { useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useConfirm } from "../../components/ConfirmDialog";
+import { Loading } from "../../components/Loading";
 import { MoreMenu } from "../../components/MoreMenu";
 import { fittedPage, mainButton, pageTitle, panel, plainButton, toolbarSearch } from "../../components/styles";
 import { SectionTabs } from "../../components/Tabs";
@@ -15,7 +16,7 @@ import { BookingSettingsDialog } from "./BookingSettingsDialog";
 import { RequestDialog } from "./RequestDialog";
 import { blockedLook, DayButtons, LegendItem, Timeline } from "./Timeline";
 
-// Every venue over the whole fest: when it is booked, and when it is free.
+// Every room over the whole fest: when it is booked, and when it is free.
 export function VenuesPage({ user }: { user: CurrentUser }) {
   const [params] = useSearchParams();
   const [search, setSearch] = useState(params.get("find") ?? ""); // links from the dashboard open one venue
@@ -37,6 +38,12 @@ export function VenuesPage({ user }: { user: CurrentUser }) {
   const isOver = times !== undefined && Date.parse(times.closesAt) <= Date.now();
   const canAsk = times !== undefined && times.accepting && !isOver;
   const firstVenue = venues.data?.[0];
+  const failed = venues.isError || bookings.isError || hours.isError;
+  const retry = () => {
+    venues.refetch();
+    bookings.refetch();
+    hours.refetch();
+  };
   const shown = (venues.data ?? []).filter(({ name }) => name.toLowerCase().includes(search.trim().toLowerCase()));
 
   function openRequest(venueId: string | null, startsAt: Date) {
@@ -58,7 +65,7 @@ export function VenuesPage({ user }: { user: CurrentUser }) {
     ? [
         { label: "Booking settings", onPress: () => setEditingSettings(true), disabled: !times },
         { label: "Block rooms", onPress: () => setBlocking(true), disabled: isOver || !firstVenue || !times },
-        { label: "Add venues", onPress: () => setAdding("one"), disabled: false },
+        { label: "Add rooms", onPress: () => setAdding("one"), disabled: false },
       ]
     : [];
 
@@ -66,7 +73,7 @@ export function VenuesPage({ user }: { user: CurrentUser }) {
     <section data-own-scroll data-wide className={fittedPage}>
       <div className={`${pageTitle} max-sm:flex-wrap`}>
         <div className="min-w-0">
-          <h1 className="text-xl font-bold">{canRequestRooms || user.permissions.canApproveBookings ? "Rooms" : "Venues"}</h1>
+          <h1 className="text-xl font-bold">Rooms</h1>
           {times && (
             <p className="text-sm text-ink-soft">
               {formatRange(times.opensAt, times.closesAt)}
@@ -116,8 +123,8 @@ export function VenuesPage({ user }: { user: CurrentUser }) {
           <div className="min-w-32 flex-1">
             <input
               type="search"
-              aria-label="Search venues"
-              placeholder="Search venues"
+              aria-label="Search rooms"
+              placeholder="Search rooms"
               value={search}
               maxLength={LIMITS.search}
               onChange={(event) => setSearch(event.target.value)}
@@ -132,27 +139,10 @@ export function VenuesPage({ user }: { user: CurrentUser }) {
           {times && <DayButtons times={times} scroller={scroller} />}
         </div>
 
-        {venues.isError || bookings.isError || hours.isError ? (
-          <div role="alert" className="p-4">
-            <p>Could not load the venues.</p>
-            <button
-              type="button"
-              onClick={() => {
-                venues.refetch();
-                bookings.refetch();
-                hours.refetch();
-              }}
-              className={`${mainButton} mt-3`}
-            >
-              Try again
-            </button>
-          </div>
-        ) : venues.isPending || bookings.isPending || !times ? (
-          <p role="status" className="p-4">
-            Loading…
-          </p>
+        {failed || !venues.data || !bookings.data || !times ? (
+          <Loading what="the rooms" failed={failed} onRetry={retry} inPanel />
         ) : shown.length === 0 ? (
-          <p className="p-4">{venues.data.length === 0 ? "No venues have been added yet." : "No venue has that name."}</p>
+          <p className="p-4">{venues.data.length === 0 ? "No rooms have been added yet." : "No room has that name."}</p>
         ) : (
           <Timeline
             venues={shown}

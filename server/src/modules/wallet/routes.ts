@@ -2,22 +2,19 @@ import { buyCouponSchema, pageNumber, payStallSchema, stallCodeSchema, stallOpen
 import { type Request, type Response, Router } from "express";
 import { z } from "zod";
 import { requirePermission, userOf } from "../../middleware/auth";
+import { badRequest, type Outcome, refused } from "../../outcome";
 import { findStall, listStalls, ownStall, setStallOpen, stallClosed } from "./stalls";
-import { buyCoupon, getEarnings, getWallet, listSales, type Outcome, payStall, refund } from "./wallet";
+import { buyCoupon, getEarnings, getWallet, listSales, payStall, refund } from "./wallet";
 
-// app.ts already checks that the person is logged in before anything here runs.
 export const walletRouter = Router();
 
 const canPay = requirePermission("canUseWallet");
 const canSell = requirePermission("canRedeemCoupons");
 
-function reply<T>(res: Response, outcome: Outcome<T>) {
+function reply<T>(res: Response, outcome: Outcome<{ value: T }>) {
   if (outcome.ok) res.json(outcome.value);
-  else res.status(outcome.status).json({ error: outcome.error });
+  else refused(res, outcome);
 }
-
-const badRequest = (res: Response, error: z.ZodError) =>
-  res.status(400).json({ error: error.issues[0]?.message ?? "Check the details" });
 
 walletRouter.get("/", canPay, async (req, res) => {
   res.json(await getWallet(userOf(req).id, pageNumber.parse(req.query.page)));
@@ -25,7 +22,7 @@ walletRouter.get("/", canPay, async (req, res) => {
 
 walletRouter.post("/coupons", canPay, async (req, res) => {
   const body = buyCouponSchema.safeParse(req.body);
-  if (!body.success) return void badRequest(res, body.error);
+  if (!body.success) return badRequest(res, body.error);
   reply(res, await buyCoupon(userOf(req).id, body.data));
 });
 
@@ -44,7 +41,7 @@ walletRouter.get("/stalls/:code", canPay, async (req: Request<{ code: string }>,
 
 walletRouter.post("/pay", canPay, async (req, res) => {
   const body = payStallSchema.safeParse(req.body);
-  if (!body.success) return void badRequest(res, body.error);
+  if (!body.success) return badRequest(res, body.error);
   reply(res, await payStall(userOf(req).id, body.data));
 });
 
@@ -54,7 +51,7 @@ walletRouter.get("/stall", canSell, async (req, res) => {
 
 walletRouter.post("/stall/open", canSell, async (req, res) => {
   const body = stallOpenSchema.safeParse(req.body);
-  if (!body.success) return void badRequest(res, body.error);
+  if (!body.success) return badRequest(res, body.error);
   res.json(await setStallOpen(userOf(req).id, body.data.open));
 });
 

@@ -2,6 +2,8 @@ import type { Booking, CurrentUser } from "@fest/shared";
 import { type ReactNode, useState } from "react";
 import { Navigate, useParams } from "react-router";
 import { useConfirm } from "../../components/ConfirmDialog";
+import { Loading } from "../../components/Loading";
+import { Problem } from "../../components/Problem";
 import { fittedPage, mainButton, pageTitle, panel, panelScroll, toolbarButton } from "../../components/styles";
 import { SectionTabs } from "../../components/Tabs";
 import { useFlexibleAction, useOwnRequests } from "../../lib/allotment";
@@ -24,9 +26,7 @@ export function BookingsPage({ user }: { user: CurrentUser }) {
   const { canRequestRooms, canApproveBookings } = user.permissions;
   // An admin chooses one kind of request for the whole fest, and only switches when none are waiting.
   const rules = useBookingWindow();
-  if (!rules.data) {
-    return rules.isError ? <p role="alert">Could not load the bookings. Please refresh the page.</p> : <p role="status">Loading…</p>;
-  }
+  if (!rules.data) return <Loading what="the bookings" failed={rules.isError} onRetry={rules.refetch} />;
   const { flexible } = rules.data;
   const tabs = [...(canApproveBookings ? ["requests", "decided", "no-room"] : []), ...(canRequestRooms ? ["mine"] : [])];
   if (!tab || !tabs.includes(tab)) return <Navigate to={`/bookings/${tabs[0] ?? ""}`} replace />;
@@ -78,35 +78,18 @@ function BookingItems({ list, userId }: { list: BookingList; userId: string }) {
 
   const isPending = bookings.isPending || (list === "mine" && flexible.isPending);
   const isError = bookings.isError || flexible.isError;
-  if (isPending) {
-    return (
-      <p role="status" className="p-4">
-        Loading…
-      </p>
-    );
-  }
-  if (isError) {
-    return (
-      <div role="alert" className="p-4">
-        <p>Could not load the bookings.</p>
-        <button type="button" onClick={() => {
-            bookings.refetch();
-            if (list === "mine") flexible.refetch();
-          }} className={`${mainButton} mt-3`}>
-          Try again
-        </button>
-      </div>
-    );
+  if (isPending || isError) {
+    const retry = () => {
+      bookings.refetch();
+      if (list === "mine") flexible.refetch();
+    };
+    return <Loading what="the bookings" failed={isError} onRetry={retry} inPanel />;
   }
   const own = flexible.data ?? [];
   const problem = action.error ?? flexibleAction.error;
   return (
     <div className={panelScroll}>
-      {problem && (
-        <p role="alert" className="border-b border-line bg-danger-tint px-4 py-3 text-sm text-danger-ink">
-          {problem.message}
-        </p>
-      )}
+      <Problem error={problem} />
       {bookings.data?.length === 0 && own.length === 0 && <p className="p-4 text-ink-soft">{emptyText[list]}</p>}
       <ul className="divide-y divide-line">
         {own.map((request) => (
@@ -139,7 +122,7 @@ function BookingItems({ list, userId }: { list: BookingList; userId: string }) {
                     type="button"
                     disabled={action.isPending || booking.clashes}
                     onClick={() => action.mutate({ id: booking.id, type: "approve" })}
-                    className="h-10 rounded-md bg-brand px-3 font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
+                    className={mainButton}
                   >
                     Approve
                   </button>
@@ -188,7 +171,7 @@ function BookingItem({ booking, showRequester, children }: BookingItemProps) {
       </div>
       <div className="min-w-0 max-lg:mt-1">
         <p>
-          {venue.name} ({venue.capacity.toLocaleString("en-IN")} pax)
+          {venue.name} ({venue.capacity.toLocaleString("en-IN")} people)
         </p>
         <p className="text-ink-soft">{formatRange(startsAt, endsAt)}</p>
         {status === "pending" && booking.clashes && (

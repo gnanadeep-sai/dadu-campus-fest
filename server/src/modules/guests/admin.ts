@@ -2,10 +2,10 @@ import { type GuestList, type GuestPass, LINES_PER_PAGE, pagesFor } from "@fest/
 import { and, asc, desc, eq, ilike, isNull, ne, type SQL, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { bookings, events, guests, users, venues } from "../../db/schema";
+import { type Outcome, refuse } from "../../outcome";
 import { randomCode } from "../../random-code";
 import { record } from "../activity/record";
 import { isMadeUp } from "../auth/demo";
-import { type Outcome, refuse } from "../bookings/bookings";
 import { eventColumns, notOver, roomOfEvent } from "../events/events";
 import { emailGuest } from "./email";
 import { showGuest } from "./show";
@@ -14,7 +14,7 @@ import { showGuest } from "./show";
 export const within = (madeUpOnly: boolean) => (madeUpOnly ? ilike(guests.email, "%@example.com") : undefined);
 
 // What guests and the main gate see. The name of the guest comes from the guest itself.
-export const cardColumns = {
+const cardColumns = {
   event: eventColumns.name,
   club: eventColumns.organiser,
   phones: eventColumns.phones,

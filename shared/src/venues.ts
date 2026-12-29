@@ -27,7 +27,7 @@ export const savedVenueSchema = z.object({ bookingsTooLarge: z.number().int() })
 
 export const MAX_VENUES = 500;
 export const MAX_VENUES_CSV = MAX_VENUES * 100;
-export const TOO_MANY_VENUES = `Add at most ${MAX_VENUES} venues at a time`;
+export const TOO_MANY_VENUES = `Add at most ${MAX_VENUES} rooms at a time`;
 export const importVenuesSchema = z.object({
   csv: z.string().max(MAX_VENUES_CSV, `This file is too large. ${TOO_MANY_VENUES}`),
 });

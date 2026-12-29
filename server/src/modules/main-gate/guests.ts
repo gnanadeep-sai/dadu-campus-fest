@@ -1,9 +1,9 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { guests } from "../../db/schema";
+import { refuse } from "../../outcome";
 import { shortTime } from "../../short-time";
 import { record, thisIsAbout } from "../activity/record";
-import { refuse } from "../bookings/bookings";
 import { guestsWithEvent, within } from "../guests/admin";
 import type { Scanned } from "./attendees";
 

@@ -1,5 +1,5 @@
 import { PASS_QR_PREFIX, spacedCode } from "@fest/shared";
-import { formatDay, formatTime } from "../lib/time";
+import { formatMoment } from "../lib/time";
 import { MenuIcon } from "./icons";
 import { QrCode } from "./QrCode";
 
@@ -21,7 +21,7 @@ export function PassCode({ code, checkedInAt, people = 1, prefix = PASS_QR_PREFI
         </span>
         <p className="mt-4 text-2xl font-bold">You're in</p>
         <p className="mt-1 text-sm text-ink-soft">
-          Pass used {formatDay(checkedInAt)}, {formatTime(checkedInAt)}
+          Pass used {formatMoment(checkedInAt)}
         </p>
       </div>
     );

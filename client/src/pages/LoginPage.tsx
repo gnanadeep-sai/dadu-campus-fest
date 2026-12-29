@@ -26,7 +26,7 @@ function GoogleButton({ onSignIn, error }: { onSignIn: (credential: string) => v
   const [googleFailed, setGoogleFailed] = useState(false);
   const { theme } = useTheme();
 
-  if (!clientId) return <p role="alert">Google login is not set up: GOOGLE_CLIENT_ID is missing.</p>;
+  if (!clientId) return <p role="alert">Google sign-in is not set up: GOOGLE_CLIENT_ID is missing.</p>;
 
   return (
     <>
@@ -45,7 +45,7 @@ function GoogleButton({ onSignIn, error }: { onSignIn: (credential: string) => v
       </GoogleOAuthProvider>
       {(googleFailed || error) && (
         <p role="alert" className="mt-3 text-danger-ink">
-          {error ?? "Google sign-in did not work. Please try again"}.
+          {error ?? "Google sign-in did not work. Please try again."}
         </p>
       )}
     </>
@@ -88,7 +88,7 @@ const demoDetails: Record<DemoRole, { label: string; does: string }> = {
   student: { label: "Student", does: "Gets passes and buys coupons" },
   attendee: { label: "Attendee", does: "Visits from outside campus" },
   club: { label: "Club", does: "Books rooms and runs events" },
-  vendor: { label: "Vendor", does: "Accepts coupons at a stall" },
+  vendor: { label: "Vendor", does: "Takes payments at a stall" },
   security: { label: "Security", does: "Scans people at the main gate" },
   coordinator: { label: "Coordinator", does: "Approves room bookings" },
   admin: { label: "Admin", does: "Manages people and roles" },
@@ -119,7 +119,7 @@ function DemoAccounts({ onChoose, error }: { onChoose: (role: DemoRole) => void;
       </ul>
       {error && (
         <p role="alert" className="mt-3 text-danger-ink">
-          {error}.
+          {error}
         </p>
       )}
     </div>

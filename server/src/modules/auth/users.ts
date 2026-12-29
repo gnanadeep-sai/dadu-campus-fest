@@ -14,7 +14,7 @@ interface GooglePerson {
 // Decides the role at each login. Returns null for someone who is not allowed in.
 function decideRole(email: string, currentRole: string | undefined): string | null {
   if (env.ADMIN_EMAILS.includes(email)) return "admin";
-  // Keep the role they have, unless it is admin: only the list above gives that.
+  // Keep the role they have, unless it is admin: only ADMIN_EMAILS gives that.
   if (currentRole && currentRole !== "admin") return currentRole;
   if (isBitsEmail(email)) return "student";
   return null;

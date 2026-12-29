@@ -4,9 +4,10 @@ import { db } from "../../db";
 import { dbErrorCode, OVERLAP } from "../../db/errors";
 import { personName } from "../../db/person-name";
 import { bookings, flexibleChoices, flexibleRequests, users, venues } from "../../db/schema";
+import { type Outcome, refuse, Refused } from "../../outcome";
 import { shortTime, timeRange } from "../../short-time";
 import { record } from "../activity/record";
-import { festTimes, type Outcome, type Refusal, refuse, takesRoom } from "../bookings/bookings";
+import { festTimes, takesRoom } from "../bookings/bookings";
 import { Allotment, countPlaced, type Problem, type Progress, search, SETTLED, type Wish } from "./allot";
 import { closeGaps, GONE, notWaiting } from "./requests";
 
@@ -130,8 +131,8 @@ export async function setByHand(id: string, coordinatorId: string, { priority, v
       const { everyone, problem } = await readProblem(coordinatorId, times, tx);
       const wish = everyone.find((one) => one.request.id === id)?.wish;
       const possible = (taken: Problem["taken"]) => wish && new Allotment({ ...problem, taken, wishes: [wish] }).options[0]?.length;
-      if (!wish || !possible([])) throw new PlanRefused(refuse(400, "The club did not say that this works for them"));
-      if (!possible(problem.taken)) throw new PlanRefused(refuse(409, "There is already a booking or a block at that time"));
+      if (!wish || !possible([])) throw new Refused(400, "The club did not say that this works for them");
+      if (!possible(problem.taken)) throw new Refused(409, "There is already a booking or a block at that time");
 
       const settledStart = wish.only?.start;
       const clash =
@@ -141,11 +142,11 @@ export async function setByHand(id: string, coordinatorId: string, { priority, v
           if (other.id === id || level !== SETTLED || only?.room !== wish.only?.room || only?.start === undefined) return false;
           return only.start < settledStart + wish.min && settledStart < only.start + min;
         });
-      if (clash) throw new PlanRefused(refuse(409, `You already gave this room to "${clash.request.purpose}" at that time`));
+      if (clash) throw new Refused(409, `You already gave this room to "${clash.request.purpose}" at that time`);
       return { ok: true as const, id };
     });
   } catch (err) {
-    if (err instanceof PlanRefused) return err.refusal;
+    if (err instanceof Refused) return err.refusal;
     throw err;
   }
 }
@@ -204,13 +205,7 @@ export async function makeDraft(options: MakeDraft): Promise<Draft> {
   return draft;
 }
 
-// Thrown inside the transaction, because only an error takes back what was already saved in it.
-class PlanRefused extends Error {
-  constructor(readonly refusal: Refusal) {
-    super(refusal.error);
-  }
-}
-const changed = () => new PlanRefused(refuse(409, CHANGED));
+const changed = () => new Refused(409, CHANGED);
 
 // Saves every booking of the plan, or none of them. The plan comes back from a browser, so each
 // booking is checked against what its club asked for, as if the plan had been typed by hand.
@@ -239,7 +234,7 @@ export async function confirmPlan(coordinatorId: string, { placed }: ConfirmPlan
         const startsAt = new Date(times.startsAt);
         const endsAt = new Date(times.endsAt);
         if (!request || !room || startsAt <= now || startsAt < opens || endsAt > closes) throw changed();
-        if (request.requestedBy === coordinatorId) throw new PlanRefused(refuse(403, "Someone else has to decide your own request"));
+        if (request.requestedBy === coordinatorId) throw new Refused(403, "Someone else has to decide your own request");
 
         const length = (endsAt.getTime() - startsAt.getTime()) / MINUTE;
         // Someone set this request by hand after the draft was made. A change in the draft itself is newer.
@@ -267,7 +262,7 @@ export async function confirmPlan(coordinatorId: string, { placed }: ConfirmPlan
           endsAt <= request.latestEnd &&
           length >= request.minMinutes &&
           length <= request.maxMinutes;
-        if (!fits) throw new PlanRefused(refuse(400, `"${request.purpose}" does not fit what the club asked for`));
+        if (!fits) throw new Refused(400, `"${request.purpose}" does not fit what the club asked for`);
 
         const [booking] = await tx
           .insert(bookings)
@@ -293,7 +288,7 @@ export async function confirmPlan(coordinatorId: string, { placed }: ConfirmPlan
     });
   } catch (err) {
     // The bookings_no_overlap rule of PostgreSQL has the last word.
-    if (err instanceof PlanRefused) return err.refusal;
+    if (err instanceof Refused) return err.refusal;
     if (dbErrorCode(err) === OVERLAP) return refuse(409, CHANGED);
     throw err;
   }

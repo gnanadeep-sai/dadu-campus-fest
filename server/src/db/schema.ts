@@ -477,7 +477,7 @@ export const passes = pgTable(
     // the unique rule below never lets it add more.
     requestKey: uuid("request_key").notNull().defaultRandom(),
     requestPlace: integer("request_place").notNull().default(1),
-    // What the QR holds. Not a hash, unlike pay codes: the holder must be able to see it again.
+    // What the QR holds. Not a hash: the holder must be able to see it again.
     code: text().notNull().unique(),
     checkedInAt: timestamp("checked_in_at", { withTimezone: true }),
     checkedInBy: uuid("checked_in_by").references(() => users.id, { onDelete: "restrict" }),

@@ -37,12 +37,11 @@ export function sectionsFor(user: CurrentUser): Section[] {
         { label: "Sales", icon: "sales", tabs: only([sales]), covers: ["payments"] },
       ];
 
-  const hasBookings = canRequestRooms || canApproveBookings;
   const sections: Section[] = [
     { label: permissions.canViewDashboard ? "Dashboard" : "Home", icon: "home", tabs: only([{ to: "/", label: "Home", end: true, show: seesFest }]), covers: [] },
     { label: "Events", icon: "calendar", tabs: only([{ to: "/events", label: "Events", show: seesFest }]), covers: ["events", "event", "check-in"] },
     {
-      label: hasBookings ? "Rooms" : "Venues",
+      label: "Rooms",
       icon: "room",
       tabs: only([
         { to: "/venues", label: "Calendar", show: seesFest },

@@ -1,7 +1,8 @@
 import { formatRupees } from "@fest/shared";
 import { Link } from "react-router";
+import { Loading } from "../../components/Loading";
 import { Phones } from "../../components/Phones";
-import { mainButton, panelScroll, rowOpener } from "../../components/styles";
+import { panelScroll, rowOpener } from "../../components/styles";
 import { useWithoutRoom } from "../../lib/events";
 import { roomTexts } from "../events/roomTexts";
 
@@ -10,18 +11,7 @@ import { roomTexts } from "../events/roomTexts";
 export function NoRoomList() {
   const { data, isError, refetch } = useWithoutRoom(true);
   if (!data) {
-    return isError ? (
-      <div role="alert" className="p-4">
-        <p>Could not load the events.</p>
-        <button type="button" onClick={() => refetch()} className={`${mainButton} mt-3`}>
-          Try again
-        </button>
-      </div>
-    ) : (
-      <p role="status" className="p-4">
-        Loading…
-      </p>
-    );
+    return <Loading what="the events" failed={isError} onRetry={refetch} inPanel />;
   }
   if (data.length === 0) return <p className="p-4 text-ink-soft">Every event with passes has a room.</p>;
   return (

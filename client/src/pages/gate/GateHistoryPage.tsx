@@ -1,7 +1,8 @@
 import { type CurrentUser, LINES_PER_PAGE } from "@fest/shared";
 import { Navigate, useParams } from "react-router";
+import { Loading } from "../../components/Loading";
 import { Pager } from "../../components/Pager";
-import { fittedPage, mainButton, pageTitle, panel, panelScroll } from "../../components/styles";
+import { fittedPage, pageTitle, panel, panelScroll } from "../../components/styles";
 import { LinkTabs, SectionTabs } from "../../components/Tabs";
 import { usePages } from "../../components/usePages";
 import { useGateHistory } from "../../lib/main-gate";
@@ -38,18 +39,7 @@ function History({ list, empty }: (typeof lists)[number]) {
   const { page, openPage, top, rows } = usePages();
   const { data, isError, refetch } = useGateHistory(list, page);
   if (!data) {
-    return isError ? (
-      <div role="alert" className="p-4">
-        <p>Could not load the history.</p>
-        <button type="button" onClick={() => refetch()} className={`${mainButton} mt-3`}>
-          Try again
-        </button>
-      </div>
-    ) : (
-      <p role="status" className="p-4">
-        Loading…
-      </p>
-    );
+    return <Loading what="the history" failed={isError} onRetry={refetch} inPanel />;
   }
   return (
     <>

@@ -2,13 +2,14 @@ import { type CurrentUser, type GuestRequest, LINES_PER_PAGE } from "@fest/share
 import { type ReactNode, useState } from "react";
 import { Navigate, useParams } from "react-router";
 import { useConfirm } from "../../components/ConfirmDialog";
+import { Loading } from "../../components/Loading";
 import { Pager } from "../../components/Pager";
 import { Phones } from "../../components/Phones";
 import { fittedPage, mainButton, pageTitle, panel, panelScroll, toolbarButton } from "../../components/styles";
 import { LinkTabs, SectionTabs } from "../../components/Tabs";
 import { usePages } from "../../components/usePages";
 import { guestLink, useApproveGuest, useGuests, useRejectGuest, useSendPass } from "../../lib/guests";
-import { formatDay, formatTime } from "../../lib/time";
+import { formatMoment } from "../../lib/time";
 import { Badge } from "../bookings/Badge";
 import { RejectDialog } from "../bookings/RejectDialog";
 import { GuestFacts } from "./GuestFacts";
@@ -74,18 +75,7 @@ function GuestRequests({ list, empty }: (typeof lists)[number]) {
   }
 
   if (!data) {
-    return isError ? (
-      <div role="alert" className="p-4">
-        <p>Could not load the guests.</p>
-        <button type="button" onClick={() => refetch()} className={`${mainButton} mt-3`}>
-          Try again
-        </button>
-      </div>
-    ) : (
-      <p role="status" className="p-4">
-        Loading…
-      </p>
-    );
+    return <Loading what="the guests" failed={isError} onRetry={refetch} inPanel />;
   }
   const problem = approve.error ?? reject.error ?? send.error;
   const busy = approve.isPending || reject.isPending;
@@ -174,7 +164,7 @@ function GuestItem({ guest, children }: { guest: GuestRequest; children: ReactNo
         <GuestFacts guest={guest} />
         {guest.rejectionReason && <p className="mt-1 text-danger-ink wrap-break-word">Rejected: {guest.rejectionReason}</p>}
         <p className="mt-1 text-xs text-ink-soft">
-          {guest.arrivedAt ? `Arrived ${formatDay(guest.arrivedAt)}, ${formatTime(guest.arrivedAt)}` : `Asked ${formatDay(guest.askedAt)}, ${formatTime(guest.askedAt)}`}
+          {guest.arrivedAt ? `Arrived ${formatMoment(guest.arrivedAt)}` : `Asked ${formatMoment(guest.askedAt)}`}
         </p>
       </div>
       <div className="flex shrink-0 gap-2 max-sm:mt-3">{children}</div>

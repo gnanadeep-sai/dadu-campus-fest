@@ -102,11 +102,11 @@ function AccountMenu({ user }: { user: CurrentUser }) {
               className={`${menuRow} hover:bg-danger-tint hover:text-danger-ink hover:[&>svg]:text-danger-ink disabled:opacity-50`}
             >
               <MenuIcon name="leave" />
-              {logout.isPending ? "Logging out…" : "Log out"}
+              {logout.isPending ? "Signing out…" : "Sign out"}
             </button>
             {logout.isError && (
               <p role="alert" className="px-2 py-1 text-danger-ink">
-                Could not log out. Please try again.
+                Could not sign out. Please try again.
               </p>
             )}
           </div>

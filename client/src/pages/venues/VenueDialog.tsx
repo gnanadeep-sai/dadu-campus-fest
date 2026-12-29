@@ -8,11 +8,11 @@ import { useAddVenue, useChangeVenue } from "../../lib/venues";
 export function AddVenueDialog({ onClose, onUpload }: { onClose: () => void; onUpload: () => void }) {
   const add = useAddVenue();
   return (
-    <Dialog title="Add a venue" onClose={onClose}>
+    <Dialog title="Add a room" onClose={onClose}>
       {(close, cancel) => (
         <>
           <VenueForm
-            action="Add venue"
+            action="Add room"
             isPending={add.isPending}
             error={add.error?.message}
             onSubmit={(venue) => add.mutate(venue, { onSuccess: close })}

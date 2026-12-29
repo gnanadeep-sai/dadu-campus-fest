@@ -1,6 +1,7 @@
 import type { OwnStall, Stall } from "@fest/shared";
 import { useState } from "react";
-import { mainButton, rowOpener } from "../../components/styles";
+import { Loading } from "../../components/Loading";
+import { rowOpener } from "../../components/styles";
 import { useStalls } from "../../lib/wallet";
 import { Badge } from "../bookings/Badge";
 import { PayDialog } from "./PayDialog";
@@ -10,18 +11,7 @@ export function StallList({ balancePaise }: { balancePaise: number }) {
   const { data: stalls, isError, refetch } = useStalls();
   const [paying, setPaying] = useState<Stall | null>(null);
   if (!stalls) {
-    return isError ? (
-      <div role="alert" className="p-4">
-        <p>Could not load the stalls.</p>
-        <button type="button" onClick={() => refetch()} className={`${mainButton} mt-3`}>
-          Try again
-        </button>
-      </div>
-    ) : (
-      <p role="status" className="p-4">
-        Loading…
-      </p>
-    );
+    return <Loading what="the stalls" failed={isError} onRetry={refetch} inPanel />;
   }
   return (
     <>

@@ -138,7 +138,7 @@ export function RequestForm({ events, eventId, venues, wanted, startsAt, times, 
                   >
                     {venues.map(({ id, name, capacity }) => (
                       <option key={id} value={id}>
-                        {name} ({capacity.toLocaleString("en-IN")} pax)
+                        {name} ({capacity.toLocaleString("en-IN")} people)
                       </option>
                     ))}
                   </select>

@@ -285,7 +285,7 @@ export class Allotment {
     return plan;
   }
 
-  // Is plan a better than plan b? The first difference decides, like comparing tuples in Python.
+  // Is plan a better than plan b? The first difference decides.
   // 1. For each level from the top: more requests placed, then better choices for the level as a whole.
   // 2. More requests placed, unless the goal is "order".
   // 3. Better choices, one request at a time: first those without a level, then those with one,

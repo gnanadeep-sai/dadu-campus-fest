@@ -1,18 +1,19 @@
 import { type CurrentUser, type EventHelper, type EventPage as Event, formatRupees, type Guest, type PassHolder } from "@fest/shared";
-import type { ReactNode } from "react";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { useConfirm } from "../../components/ConfirmDialog";
 import { Dialog } from "../../components/Dialog";
 import { ArrowIcon, DeleteIcon } from "../../components/icons";
+import { Loading } from "../../components/Loading";
 import { MoreMenu } from "../../components/MoreMenu";
 import { Phones } from "../../components/Phones";
+import { Problem } from "../../components/Problem";
 import { deleteButton, mainButton, pageTitle, panel, plainButton, toolbarButton } from "../../components/styles";
 import { tabLook } from "../../components/Tabs";
 import { useBookingWindow, useCalendar } from "../../lib/bookings";
 import { useCancelEvent, useEvent, useRemoveFrom, useSetPassesOpen } from "../../lib/events";
 import { useRemoveGuest } from "../../lib/guests";
-import { formatDay, formatPlace, formatTime, notPast } from "../../lib/time";
+import { formatMoment, formatPlace, notPast } from "../../lib/time";
 import { useVenues } from "../../lib/venues";
 import { Badge } from "../bookings/Badge";
 import { GuestFacts } from "../guests/GuestFacts";
@@ -52,16 +53,7 @@ export function EventPage({ user }: { user: CurrentUser }) {
 
   if (!event) {
     if (isNotFound(error)) return <NotFoundPage />;
-    return isError ? (
-      <div role="alert">
-        <p>{error.message}</p>
-        <button type="button" onClick={() => refetch()} className={`${mainButton} mt-3`}>
-          Try again
-        </button>
-      </div>
-    ) : (
-      <p role="status">Loading…</p>
-    );
+    return <Loading what="the event" failed={isError} onRetry={refetch} />;
   }
   const isOver = event.endsAt !== null && Date.parse(event.endsAt) <= Date.now();
   const hasStarted = event.startsAt !== null && Date.parse(event.startsAt) <= Date.now();
@@ -73,7 +65,7 @@ export function EventPage({ user }: { user: CurrentUser }) {
   async function askRemoveGuest(guest: Guest) {
     const question = {
       title: `Remove ${guest.name}?`,
-      details: [guest.status === "approved" ? "They are taken off the list and their QR stops working." : "The request is taken back."],
+      details: [guest.status === "approved" ? "They are taken off the list and their QR stops working." : "The request is cancelled."],
       action: "Remove",
       danger: true,
     };
@@ -107,11 +99,11 @@ export function EventPage({ user }: { user: CurrentUser }) {
     if (await confirm(question)) cancel.mutate();
   }
 
-  const tabs: { id: Tab; label: ReactNode }[] = [
+  const tabs: { id: Tab; label: string }[] = [
     { id: "people", label: `Passes (${event.passes})` },
     { id: "guests", label: `Guests (${event.guestCount})` },
     { id: "helpers", label: `Helpers (${event.helpers.length})` },
-    { id: "announcements", label: <><span className="sm:hidden">News</span><span className="max-sm:hidden">Announcements</span></> },
+    { id: "announcements", label: "Announcements" },
   ];
   const add = tab === "announcements" ? null : tab === "guests" ? { label: "Ask for a guest", open: "guest" as const } : tab === "helpers" ? { label: "Add helpers", open: "helpers" as const } : event.visibility === "private" ? { label: "Add people", open: "people" as const } : null;
 
@@ -162,7 +154,7 @@ export function EventPage({ user }: { user: CurrentUser }) {
             )}
             {event.visibility === "public" && <ShareButton event={event} />}
             <button type="button" onClick={() => setOpen("event")} className={plainButton}>
-              Change
+              Edit
             </button>
             <MoreMenu
               items={[
@@ -179,7 +171,7 @@ export function EventPage({ user }: { user: CurrentUser }) {
       <dl className="mb-4 grid grid-cols-3 gap-3">
         <Sum label="Passes out" value={event.passes.toLocaleString("en-IN")} note={event.passLimit === null ? undefined : `of ${event.passLimit.toLocaleString("en-IN")}`} />
         <Sum label="Passes used" value={event.people.filter(({ checkedInAt }) => checkedInAt).length.toLocaleString("en-IN")} />
-        <Sum label="Money taken" value={formatRupees(event.takenPaise)} />
+        <Sum label="Pass sales" value={formatRupees(event.takenPaise)} />
       </dl>
       <div className={panel}>
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-6 border-b border-line px-4 text-sm font-medium">
@@ -208,17 +200,13 @@ export function EventPage({ user }: { user: CurrentUser }) {
           )}
         </div>
         <div>
-          {problem && (
-            <p role="alert" className="border-b border-line bg-danger-tint px-4 py-3 text-sm text-danger-ink">
-              {problem.message}
-            </p>
-          )}
+          <Problem error={problem} />
           {tab === "people" && <PassHolders event={event} onRemove={canChange ? askRemovePerson : undefined} isBusy={removePerson.isPending} />}
           {tab === "helpers" && <Helpers helpers={event.helpers} onRemove={canChange ? ({ id }) => removeHelper.mutate(id) : undefined} isBusy={removeHelper.isPending} />}
-          {tab === "announcements" && <AnnouncementList eventId={event.id} empty="Nothing yet. Tell everyone with a pass about a change, or what to bring." />}
+          {tab === "announcements" && <AnnouncementList eventId={event.id} empty="No announcements yet." />}
           {tab === "guests" && (
             <>
-              {event.guests.length === 0 && <p className="p-4 text-ink-soft">No guests yet. Ask for a guest or performer from outside, and an admin decides.</p>}
+              {event.guests.length === 0 && <p className="p-4 text-ink-soft">No guests yet.</p>}
               <ul className="divide-y divide-line">
                 {event.guests.map((guest) => (
                   <li key={guest.id} className="gap-4 px-4 py-3 text-sm sm:flex sm:items-start sm:justify-between">
@@ -231,7 +219,7 @@ export function EventPage({ user }: { user: CurrentUser }) {
                       {guest.rejectionReason && <p className="mt-1 text-danger-ink wrap-break-word">Rejected: {guest.rejectionReason}</p>}
                       {guest.arrivedAt && (
                         <p className="mt-1 text-ink-soft">
-                          At the main gate {formatDay(guest.arrivedAt)}, {formatTime(guest.arrivedAt)}
+                          At the main gate {formatMoment(guest.arrivedAt)}
                         </p>
                       )}
                     </div>
@@ -239,7 +227,7 @@ export function EventPage({ user }: { user: CurrentUser }) {
                       <div className="flex shrink-0 items-center gap-2 max-sm:mt-3">
                         {guest.status !== "approved" && (
                           <button type="button" onClick={() => setOpen(guest)} className={toolbarButton}>
-                            Change
+                            Edit
                           </button>
                         )}
                         <button type="button" aria-label={`Remove ${guest.name}`} disabled={removeGuest.isPending} onClick={() => askRemoveGuest(guest)} className={deleteButton}>
@@ -266,7 +254,7 @@ export function EventPage({ user }: { user: CurrentUser }) {
 }
 
 function Helpers({ helpers, onRemove, isBusy }: { helpers: EventHelper[]; onRemove?: (helper: EventHelper) => void; isBusy: boolean }) {
-  if (helpers.length === 0) return <p className="p-4 text-ink-soft">Only you can scan passes for this event. Add people who help at the gate.</p>;
+  if (helpers.length === 0) return <p className="p-4 text-ink-soft">No helpers yet. Only you can scan passes.</p>;
   return (
     <ul className="divide-y divide-line">
       {helpers.map((helper) => (
@@ -303,13 +291,13 @@ function Sum({ label, value, note }: { label: string; value: string; note?: stri
   );
 }
 
-// The same form as on the Venues page, with this event chosen.
+// The same form as on the calendar, with this event chosen.
 function RoomRequest({ user, event, onClose }: { user: CurrentUser; event: Event; onClose: () => void }) {
   const venues = useVenues();
   const bookings = useCalendar();
   const rules = useBookingWindow();
   if (!venues.data || !rules.data) return null;
-  const problem = !rules.data.accepting ? "Room requests are stopped right now." : Date.parse(rules.data.closesAt) <= Date.now() ? "The booking hours are over." : venues.data.length === 0 ? "No venues have been added yet." : null;
+  const problem = !rules.data.accepting ? "Room requests are stopped right now." : Date.parse(rules.data.closesAt) <= Date.now() ? "The booking hours are over." : venues.data.length === 0 ? "No rooms have been added yet." : null;
   if (problem) {
     return (
       <Dialog title="Request a room" onClose={onClose}>

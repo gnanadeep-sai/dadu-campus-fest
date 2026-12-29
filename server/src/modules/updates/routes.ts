@@ -3,7 +3,7 @@ import { Router } from "express";
 import { userOf } from "../../middleware/auth";
 import { listUpdates, markSeen } from "./updates";
 
-// Everyone who is signed in, and only their own. app.ts already checks the login.
+// Everyone who is signed in, and only their own.
 export const updatesRouter = Router();
 
 updatesRouter.get("/", async (req, res) => {

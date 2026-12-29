@@ -2,6 +2,7 @@ import { type CurrentUser, isAttendee, isGateOnly, isStallOnly } from "@fest/sha
 import { useState } from "react";
 import { Link } from "react-router";
 import { Box, OnNow, Row } from "../../components/Box";
+import { Loading } from "../../components/Loading";
 import { mainButton } from "../../components/styles";
 import { useWaitingRequests } from "../../lib/allotment";
 import { useBookings, useBookingWindow } from "../../lib/bookings";
@@ -63,8 +64,8 @@ export function HomePage({ user }: { user: CurrentUser }) {
 }
 
 // What a box says while it has nothing to list.
-const emptyText = ({ data, isError }: { data: unknown[] | undefined; isError: boolean }, nothing: string) =>
-  data ? data.length === 0 && nothing : isError ? "Could not load this. Please refresh the page." : "Loading…";
+const emptyText = ({ data, isError, refetch }: { data: unknown[] | undefined; isError: boolean; refetch: () => void }, nothing: string) =>
+  data ? data.length === 0 && nothing : <Loading what="this list" failed={isError} onRetry={refetch} />;
 
 function GatePass() {
   const { data: pass } = useAttendeePass(); // asks again every few seconds, so the open popup follows a scan
@@ -75,7 +76,7 @@ function GatePass() {
         <h2 className="flex items-center gap-2 text-base font-semibold">
           Main gate {pass && <InsideBadge isInside={pass.isInside} />}
         </h2>
-        {pass && <p className="mt-1 text-sm text-ink-soft">You can enter: {formatEntryTimes(pass)}</p>}
+        {pass && <p className="mt-1 text-sm text-ink-soft">Entry times: {formatEntryTimes(pass)}</p>}
       </div>
       <button type="button" disabled={!pass} onClick={() => setOpen(true)} className={mainButton}>
         Show gate pass
@@ -100,7 +101,7 @@ function Requests({ userId }: { userId: string }) {
   return (
     <Box title={list.length > 0 ? `Room requests (${list.length})` : "Room requests"} empty={emptyText(requests, "Nothing is waiting.")} link={list.length > 0 && { to: "/bookings/requests", label: "Review" }}>
       {list.slice(0, SHOWN).map(({ id, purpose, requestedBy, headcount }) => (
-        <Row key={id} name={purpose} to="/bookings/requests" details={requestedBy.id === userId ? "Your own, so someone else decides" : requestedBy.name} value={`${headcount.toLocaleString("en-IN")} pax`} />
+        <Row key={id} name={purpose} to="/bookings/requests" details={requestedBy.id === userId ? "Your own, so someone else decides" : requestedBy.name} value={`${headcount.toLocaleString("en-IN")} people`} />
       ))}
     </Box>
   );
@@ -121,7 +122,7 @@ function OwnEvents() {
   const events = useOwnEvents();
   const ahead = events.data?.filter((event) => !event.cancelled && !isOver(event));
   return (
-    <Box title="My events" empty={emptyText({ data: ahead, isError: events.isError }, "No events ahead.")} link={{ to: "/events/mine", label: ahead?.length === 0 ? "Add an event" : "All" }}>
+    <Box title="My events" empty={emptyText({ ...events, data: ahead }, "No events ahead.")} link={{ to: "/events/mine", label: ahead?.length === 0 ? "Add an event" : "All" }}>
       {ahead?.slice(0, SHOWN).map((event) => (
         <Row
           key={event.id}
@@ -162,7 +163,7 @@ function Passes() {
             </Link>
           </>
         ) : (
-          emptyText({ data: usable, isError: passes.isError }, "")
+          emptyText({ ...passes, data: usable }, "")
         )
       } link={{ to: "/events/passes", label: "All" }}>
       {usable?.slice(0, SHOWN).map(({ id, event, passes: mine }) => (

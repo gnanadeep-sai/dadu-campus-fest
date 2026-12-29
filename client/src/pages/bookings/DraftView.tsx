@@ -2,6 +2,8 @@ import type { CalendarBooking, Draft, Placed, Venue, WaitingRequest } from "@fes
 import { useRef, useState } from "react";
 import { useConfirm } from "../../components/ConfirmDialog";
 import { Dialog } from "../../components/Dialog";
+import { Loading } from "../../components/Loading";
+import { Problem } from "../../components/Problem";
 import { mainButton, panelScroll, plainButton, toolbarButton } from "../../components/styles";
 import { useConfirmPlan } from "../../lib/allotment";
 import { useBookingWindow, useCalendar } from "../../lib/bookings";
@@ -130,11 +132,7 @@ export function DraftView({ draft, requests, venues, onSearchAgain, onDiscard, o
           </button>
         </div>
       </div>
-      {confirm.error && (
-        <p role="alert" className="shrink-0 border-b border-line bg-danger-tint px-4 py-3 text-sm text-danger-ink">
-          {confirm.error.message}
-        </p>
-      )}
+      <Problem error={confirm.error} />
       <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-4 py-2 text-sm">
         <div role="group" aria-label="Show the draft as" className="flex gap-1">
           {views.map((name) => (
@@ -149,7 +147,7 @@ export function DraftView({ draft, requests, venues, onSearchAgain, onDiscard, o
             </button>
           ))}
         </div>
-        <p className="text-ink-soft">Click a new booking to change it.</p>
+        <p className="text-ink-soft">Click a new booking to edit it.</p>
         {view === "Rooms" && unplaced.length > 0 && (
           <button type="button" onClick={() => setView("List")} className="font-medium text-brand-ink hover:underline">
             {unplaced.length} without a room
@@ -167,14 +165,16 @@ export function DraftView({ draft, requests, venues, onSearchAgain, onDiscard, o
         )}
       </div>
       {view === "Rooms" &&
-        (calendar.isError || hours.isError ? (
-          <p role="alert" className="p-4">
-            Could not load the rooms.
-          </p>
-        ) : !calendar.data || !hours.data ? (
-          <p role="status" className="p-4">
-            Loading…
-          </p>
+        (!calendar.data || !hours.data ? (
+          <Loading
+            what="the rooms"
+            failed={calendar.isError || hours.isError}
+            onRetry={() => {
+              calendar.refetch();
+              hours.refetch();
+            }}
+            inPanel
+          />
         ) : usedRooms.length === 0 ? (
           <p className="p-4">No room gets a new booking.</p>
         ) : (
@@ -242,7 +242,7 @@ export function DraftView({ draft, requests, venues, onSearchAgain, onDiscard, o
         />
       )}
       {opened && !openedRequest && (
-        <Dialog title={`"${opened.purpose}" cannot be changed`} onClose={() => setChanging(null)}>
+        <Dialog title={`"${opened.purpose}" cannot be edited`} onClose={() => setChanging(null)}>
           {(close) => (
             <>
               <p className="mt-2 text-sm text-ink-soft">
@@ -289,9 +289,9 @@ function PlacedItem({ placed, checked, isChanged, usedBy, onToggle, onChange }: 
         <span className={`min-w-0 flex-1 wrap-break-word ${checked ? "" : "opacity-60"}`}>
           <span className="font-medium">{purpose}</span> · {requestedBy} ({headcount.toLocaleString("en-IN")} people)
           <span className="mt-0.5 block text-ink-soft">
-            {venue.name} ({venue.capacity.toLocaleString("en-IN")} pax) · {formatRange(startsAt, endsAt)}
+            {venue.name} ({venue.capacity.toLocaleString("en-IN")} people) · {formatRange(startsAt, endsAt)}
             {priority !== null && ` · priority ${priority}`}
-            {isChanged && " · set by you"}
+            {isChanged && " · set by hand"}
           </span>
           {usedBy !== null && <span className="mt-0.5 block">"{usedBy}" has this time now. Click to choose another.</span>}
         </span>

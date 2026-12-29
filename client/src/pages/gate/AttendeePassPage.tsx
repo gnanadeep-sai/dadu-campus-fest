@@ -1,25 +1,17 @@
 import { type AttendeePass, GATE_QR_PREFIX } from "@fest/shared";
 import { Dialog } from "../../components/Dialog";
+import { Loading } from "../../components/Loading";
 import { PassCode } from "../../components/PassCode";
 import { mainButton } from "../../components/styles";
 import { useAttendeePass } from "../../lib/main-gate";
-import { formatDay, formatEntryTimes, formatTime } from "../../lib/time";
+import { formatEntryTimes, formatMoment } from "../../lib/time";
 import { Badge } from "../bookings/Badge";
 
 // An attendee's own QR. The same one works every time they come and go.
 export function AttendeePassPage() {
   const { data: pass, isError, refetch } = useAttendeePass();
   if (!pass) {
-    return isError ? (
-      <div role="alert">
-        <p>Could not load your gate pass.</p>
-        <button type="button" onClick={() => refetch()} className={`${mainButton} mt-3`}>
-          Try again
-        </button>
-      </div>
-    ) : (
-      <p role="status">Loading…</p>
-    );
+    return <Loading what="your gate pass" failed={isError} onRetry={refetch} />;
   }
   return (
     <article className="mx-auto max-w-md rounded-xl border border-line-strong bg-surface p-5 sm:p-8">
@@ -65,7 +57,7 @@ function Details({ pass }: { pass: AttendeePass }) {
   return (
     <>
       <p className="mt-2 text-sm">
-        <span className="text-ink-soft">You can enter:</span> <span className="font-medium">{formatEntryTimes(pass)}</span>
+        <span className="text-ink-soft">Entry times:</span> <span className="font-medium">{formatEntryTimes(pass)}</span>
       </p>
       {isTooLate && <p className="mt-1 text-sm text-danger-ink">{isInside ? "If you leave now, you cannot come back in." : "Your time to enter is over."}</p>}
       <div className="mt-6 border-t border-line pt-6">
@@ -73,7 +65,7 @@ function Details({ pass }: { pass: AttendeePass }) {
       </div>
       {lastScanAt && (
         <p className="mt-4 text-center text-xs text-ink-soft">
-          Last scanned {isInside ? "in" : "out"} {formatDay(lastScanAt)}, {formatTime(lastScanAt)}
+          Last scanned {isInside ? "in" : "out"} {formatMoment(lastScanAt)}
         </p>
       )}
     </>

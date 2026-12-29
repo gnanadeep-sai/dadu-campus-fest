@@ -3,9 +3,10 @@ import { and, asc, desc, eq, gt, inArray, ne, type SQL } from "drizzle-orm";
 import { db } from "../../db";
 import { personName } from "../../db/person-name";
 import { flexibleChoices, flexibleRequests, users, venues } from "../../db/schema";
+import { type Outcome, refuse } from "../../outcome";
 import { timeRange } from "../../short-time";
 import { record } from "../activity/record";
-import { eventToBook, festTimes, type Outcome, refuse, refuseIfClosed } from "../bookings/bookings";
+import { eventToBook, festTimes, refuseIfClosed } from "../bookings/bookings";
 
 const MOST_SHOWN = 200;
 

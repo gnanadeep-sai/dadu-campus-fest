@@ -14,7 +14,7 @@ export interface Entry {
   changes?: ActivityChange[] | undefined;
 }
 
-// What belongs to the request that is being answered right now. Like Python's contextvars: every
+// What belongs to the request that is being answered right now. Every
 // request has its own, so functions deep inside can see who is asking without being told.
 interface Asking {
   userId: string | undefined;

@@ -1,6 +1,7 @@
 import { formatRupees, LIMITS, type ScheduleItem } from "@fest/shared";
 import { type ReactNode, useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import { Loading } from "../../components/Loading";
 import { mainButton, panelScroll, plainButton, rowOpener, toolbarButton, toolbarSearch } from "../../components/styles";
 import { useSchedule } from "../../lib/events";
 import { formatDay, formatTime } from "../../lib/time";
@@ -32,18 +33,7 @@ export function Schedule({ canGetPasses }: { canGetPasses: boolean }) {
   const [opened, setOpened] = useState(params.get("event"));
 
   if (!data) {
-    return isError ? (
-      <div role="alert" className="p-4">
-        <p>Could not load the events.</p>
-        <button type="button" onClick={() => refetch()} className={`${mainButton} mt-3`}>
-          Try again
-        </button>
-      </div>
-    ) : (
-      <p role="status" className="p-4">
-        Loading…
-      </p>
-    );
+    return <Loading what="the events" failed={isError} onRetry={refetch} inPanel />;
   }
   if (data.length === 0) return <p className="p-4 text-ink-soft">No events have been announced yet.</p>;
 

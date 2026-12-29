@@ -1,13 +1,11 @@
 import { approveGuestSchema, guestScanSchema, pageNumber, rejectGuestSchema } from "@fest/shared";
-import { type Request, type Response, Router } from "express";
+import { type Request, Router } from "express";
 import { z } from "zod";
 import { requirePermission, userOf } from "../../middleware/auth";
+import { badRequest, refused } from "../../outcome";
 import { isDemoAccount } from "../auth/demo";
-import type { Refusal } from "../bookings/bookings";
 import { approveGuest, listGuests, readPass, rejectGuest, sendPass } from "./admin";
 
-const badRequest = (res: Response, error: z.ZodError) => void res.status(400).json({ error: error.issues[0]?.message ?? "Check the details" });
-const refused = (res: Response, { status, error }: Refusal) => void res.status(status).json({ error });
 const madeUpOnly = (req: Request) => isDemoAccount(userOf(req).email);
 
 // app.ts already checks that the person is logged in. What a club does with its guests is in the

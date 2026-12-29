@@ -29,8 +29,10 @@ After changing `server/src/db/schema.ts`: `npm run db:generate`, read the SQL, t
 - Authorization is enforced on the server; frontend checks are only for display.
 - Colours: use the names in `client/src/index.css` (`bg-surface`, `text-ink`, ...), never fixed ones such as `bg-white`, so dark mode keeps working.
 - Font: Plus Jakarta Sans, stored in the project. Each weight has one job, listed in `client/src/index.css`.
-- Pages with lists use `fittedPage`, `pageTitle`, `panel` and `panelScroll` from `client/src/components/styles.ts`, so they share one layout. Tabs use `components/Tabs.tsx`; pages that compare many things get `data-wide`.
+- Pages with lists use `fittedPage`, `pageTitle`, `panel` and `panelScroll` from `client/src/components/styles.ts`, so they share one layout. Tabs use `components/Tabs.tsx`; data that is not there yet uses `components/Loading.tsx`; pages that compare many things get `data-wide`.
 - Text fields use `TextBox` with a limit from `LIMITS` (`shared/src/limits.ts`), and the same limit in the Zod schema.
+- Say "room" in everything people read; the code and table say `venue`. "Entry times", "Sign in", "Take payments" likewise have one name each.
+- A function that can refuse returns an `Outcome` from `server/src/outcome.ts`; routes send it with `refused` and `badRequest`.
 - Money is integer paise. Times are `timestamptz`, shown in IST.
 - Integrity rules live in PostgreSQL (constraints, conditional updates), not only in code.
 - Seed data is fictional: the rules forbid real personal data.
@@ -50,7 +52,7 @@ Learning matters as much as shipping. Keep replies calm and short, with one main
 ## Access decisions (details in `docs/architecture.md`)
 - Google login only, no passwords. One role per person, from the `roles` table. Built-in: student, attendee, club, vendor, admin. Also added: coordinator (approves bookings), security (only scans at the main gate). Admins can create more.
 - Nobody may approve or reject their own booking request.
-- Admin emails come from `.env`. Admins add other users by typing emails or by CSV (`mail,role`, and for attendees `earliest check-in,latest check-in`); Excel files and detailed upload error handling come later.
+- Admin emails come from `.env`. Admins add other users by typing emails or by CSV (`mail,role`, and for attendees `earliest entry,latest entry`); Excel files and detailed upload error handling come later.
 - Removing someone (their decision, 2026-12-30) sets `users.removed_at`: no access, but their history keeps their name with "(removed)". Adding them again brings them back. Any new query that lists or lets in people must leave out removed ones.
 - Admins can edit role permissions, within limits fixed in code.
 - `req.user` holds the logged-in person and permissions. Check permissions, never role names.

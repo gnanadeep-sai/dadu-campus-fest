@@ -1,9 +1,9 @@
 import { type CurrentUser, formatRupees, type Sale } from "@fest/shared";
 import { useConfirm } from "../../components/ConfirmDialog";
+import { Loading } from "../../components/Loading";
 import { fittedPage, pageTitle, panel, toolbarButton } from "../../components/styles";
 import { SectionTabs } from "../../components/Tabs";
 import { useEarnings, useRefund } from "../../lib/wallet";
-import { RefreshButton } from "./RefreshButton";
 import { SalesList } from "./SalesList";
 import { StallCode } from "./StallCode";
 
@@ -36,8 +36,7 @@ export function SalesPage({ user }: { user: CurrentUser }) {
           {user.permissions.canManageEvents && <p className="shrink-0 text-sm text-ink-soft">Only payments with your stall code. What event passes earned is on each event's page.</p>}
           <SalesList
             title="Received"
-            corner={(updatedAt) => <RefreshButton updatedAt={updatedAt} />}
-            problem={refund.error?.message}
+            problem={refund.error}
             action={(sale) => (
               <button type="button" disabled={refund.isPending} onClick={() => askRefund(sale)} className={toolbarButton}>
                 Refund
@@ -50,9 +49,9 @@ export function SalesPage({ user }: { user: CurrentUser }) {
   );
 }
 
-// The whole fest so far. Refunds are taken off the first two.
+// Refunds are taken off the first two.
 function Totals() {
-  const { data, isError } = useEarnings();
+  const { data, isError, refetch } = useEarnings();
   const sums = data && [
     { label: "Earned", value: formatRupees(data.totalPaise - data.refundedPaise) },
     { label: "Payments", value: (data.payments - data.refunds).toLocaleString("en-IN") },
@@ -70,9 +69,7 @@ function Totals() {
           ))}
         </dl>
       ) : (
-        <p role={isError ? "alert" : "status"} className="text-sm">
-          {isError ? "Could not load your earnings." : "Loading…"}
-        </p>
+        <Loading what="your earnings" failed={isError} onRetry={refetch} />
       )}
     </div>
   );

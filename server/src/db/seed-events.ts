@@ -3,6 +3,7 @@ import type { bookings, events, guests } from "./schema";
 
 const descriptions = ["Everyone is welcome. Come early for a good seat.", "Open to all, no experience needed.", null];
 const HOUR = 3_600_000;
+const withoutTopic = (name: string) => name.split(":")[0] ?? name; // "Coding contest: Graphs"
 
 // Private events are for getting ready; everything else is open to all.
 const forTheClubOnly = ["Rehearsal", "Dance practice"];
@@ -13,7 +14,7 @@ export function sampleEvents(rows: Omit<typeof bookings.$inferInsert, "eventId">
   const newEvents: (typeof events.$inferInsert & { id: string })[] = [];
   const newBookings = rows.map((row) => {
     const id = crypto.randomUUID();
-    newEvents.push({ id, organiserId: row.requestedBy, name: row.purpose, visibility: forTheClubOnly.includes(row.purpose) ? "private" : "public", cancelledAt: row.status === "rejected" ? new Date() : null, ...offerOf(row.purpose) });
+    newEvents.push({ id, organiserId: row.requestedBy, name: row.purpose, visibility: forTheClubOnly.includes(withoutTopic(row.purpose)) ? "private" : "public", cancelledAt: row.status === "rejected" ? new Date() : null, ...offerOf(row.purpose) });
     return { ...row, eventId: id };
   });
   const approved = newBookings.filter(({ status }) => status === "approved").sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
@@ -111,8 +112,8 @@ export const popular: Record<string, string> = {
 // What the schedule says about an event with this name.
 export const offerOf = (name: string) => ({
   description: popular[name] ?? null,
-  pricePaise: (tickets[name]?.rupees ?? 0) * 100,
-  peoplePerPass: tickets[name]?.people ?? 1,
+  pricePaise: (tickets[withoutTopic(name)]?.rupees ?? 0) * 100,
+  peoplePerPass: tickets[withoutTopic(name)]?.people ?? 1,
   passLimit: limits[name] ?? null,
   passesPerPerson: limitsPerPerson[name] ?? null,
 });

@@ -9,7 +9,7 @@ export const pageOf = {
 };
 
 // Which page to show. Past the end means the last one.
-export function pagesFor(total: number, asked: number) {
-  const pages = Math.max(1, Math.ceil(total / LINES_PER_PAGE));
+export function pagesFor(total: number, asked: number, perPage = LINES_PER_PAGE) {
+  const pages = Math.max(1, Math.ceil(total / perPage));
   return { page: Math.min(asked, pages), pages, total };
 }

@@ -21,7 +21,7 @@ export function ChooseNamePage({ user }: { user: CurrentUser }) {
   const confirm = useConfirm();
 
   async function handleSubmit(event: FormEvent) {
-    event.preventDefault(); // stop the browser from reloading the page
+    event.preventDefault();
     const name = displayNameSchema.safeParse(displayName);
     if (!name.success) return setProblem(name.error.issues[0]?.message);
     const question = {
@@ -70,12 +70,12 @@ export function ChooseNamePage({ user }: { user: CurrentUser }) {
           Signed in as <span className="wrap-anywhere text-ink">{user.email}</span>
         </p>
         <button type="button" onClick={() => logout.mutate()} disabled={logout.isPending} className={plainButton}>
-          Log out
+          Sign out
         </button>
       </div>
       {logout.isError && (
         <p role="alert" className="mt-2 text-sm text-danger-ink">
-          Could not log out. Please try again.
+          Could not sign out. Please try again.
         </p>
       )}
     </section>

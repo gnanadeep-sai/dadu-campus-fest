@@ -2,6 +2,7 @@ import { bookingWindowSchema, changeBookingSettingsSchema, newBlockSchema, newBo
 import { type Request, Router } from "express";
 import { z } from "zod";
 import { requirePermission, userOf } from "../../middleware/auth";
+import { badRequest, refused } from "../../outcome";
 import {
   addBooking,
   blockRooms,
@@ -18,7 +19,6 @@ import {
   unblockRoom,
 } from "./bookings";
 
-// app.ts already checks that the person is logged in before anything here runs.
 export const bookingsRouter = Router();
 
 const canRequest = requirePermission("canRequestRooms");
@@ -42,10 +42,7 @@ bookingsRouter.get("/window", async (_req, res) => {
 
 bookingsRouter.patch("/window", isAdmin, async (req, res) => {
   const body = bookingWindowSchema.safeParse(req.body);
-  if (!body.success) {
-    res.status(400).json({ error: body.error.issues[0]?.message ?? "Check the times" });
-    return;
-  }
+  if (!body.success) return badRequest(res, body.error);
   res.json({ bookingsOutside: await saveWindow(body.data) });
 });
 
@@ -55,35 +52,26 @@ bookingsRouter.get("/settings", isAdmin, async (_req, res) => {
 
 bookingsRouter.patch("/settings", isAdmin, async (req, res) => {
   const body = changeBookingSettingsSchema.safeParse(req.body);
-  if (!body.success) {
-    res.status(400).json({ error: body.error.issues[0]?.message ?? "Check the settings" });
-    return;
-  }
+  if (!body.success) return badRequest(res, body.error);
   const outcome = await saveSettings(body.data);
   if (outcome.ok) res.json(null);
-  else res.status(outcome.status).json({ error: outcome.error });
+  else refused(res, outcome);
 });
 
 bookingsRouter.post("/", canRequest, async (req, res) => {
   const body = newBookingSchema.safeParse(req.body);
-  if (!body.success) {
-    res.status(400).json({ error: body.error.issues[0]?.message ?? "Check the details" });
-    return;
-  }
+  if (!body.success) return badRequest(res, body.error);
   const outcome = await addBooking(userOf(req).id, body.data);
   if (outcome.ok) res.status(201).json({ id: outcome.id });
-  else res.status(outcome.status).json({ error: outcome.error });
+  else refused(res, outcome);
 });
 
 bookingsRouter.post("/blocks", isAdmin, async (req, res) => {
   const body = newBlockSchema.safeParse(req.body);
-  if (!body.success) {
-    res.status(400).json({ error: body.error.issues[0]?.message ?? "Check the details" });
-    return;
-  }
+  if (!body.success) return badRequest(res, body.error);
   const outcome = await blockRooms(userOf(req).id, body.data);
   if (outcome.ok) res.json({ blocked: outcome.blocked, inTheWay: outcome.inTheWay });
-  else res.status(outcome.status).json({ error: outcome.error });
+  else refused(res, outcome);
 });
 
 bookingsRouter.delete("/blocks/:id", isAdmin, async (req: Request<{ id: string }>, res) => {
@@ -106,24 +94,21 @@ bookingsRouter.get("/decided", canApprove, async (_req, res) => {
 bookingsRouter.post("/:id/approve", canApprove, async (req: Request<{ id: string }>, res) => {
   const outcome = await decideBooking(req.params.id, userOf(req as Request).id, { status: "approved" });
   if (outcome.ok) res.json(null);
-  else res.status(outcome.status).json({ error: outcome.error });
+  else refused(res, outcome);
 });
 
 bookingsRouter.post("/:id/reject", canApprove, async (req: Request<{ id: string }>, res) => {
   const body = rejectBookingSchema.safeParse(req.body);
-  if (!body.success) {
-    res.status(400).json({ error: body.error.issues[0]?.message ?? "Give a reason" });
-    return;
-  }
+  if (!body.success) return badRequest(res, body.error);
   const decision = { status: "rejected" as const, reason: body.data.reason };
   const outcome = await decideBooking(req.params.id, userOf(req as Request).id, decision);
   if (outcome.ok) res.json(null);
-  else res.status(outcome.status).json({ error: outcome.error });
+  else refused(res, outcome);
 });
 
 // No permission needed: someone who loses the permission can still give a room back.
 bookingsRouter.post("/:id/cancel", async (req, res) => {
   const outcome = await cancelBooking(req.params.id, userOf(req).id);
   if (outcome.ok) res.json(null);
-  else res.status(outcome.status).json({ error: outcome.error });
+  else refused(res, outcome);
 });

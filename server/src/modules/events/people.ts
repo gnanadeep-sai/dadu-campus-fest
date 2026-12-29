@@ -3,10 +3,10 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, type Transaction } from "../../db";
 import { eventHelpers, passes, roles, users } from "../../db/schema";
+import { type Outcome, type Refusal, refuse } from "../../outcome";
 import { randomCode } from "../../random-code";
 import { record, thisIsAbout } from "../activity/record";
 import { isDemoAccount, isMadeUp } from "../auth/demo";
-import { type Outcome, refuse, type Refusal } from "../bookings/bookings";
 import { refundPasses } from "../wallet/wallet";
 import { lockOwn } from "./events";
 

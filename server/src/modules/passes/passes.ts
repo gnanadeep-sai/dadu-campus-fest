@@ -2,9 +2,9 @@ import { formatRupees, type NewPasses, type Pass, passesText } from "@fest/share
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { bookings, events, passes, users, venues, wallets, walletTransactions } from "../../db/schema";
+import { type Outcome, refuse } from "../../outcome";
 import { randomCode } from "../../random-code";
 import { record } from "../activity/record";
-import { type Outcome, refuse } from "../bookings/bookings";
 import { eventColumns, NO_EVENT, roomOfEvent, withIsoTimes } from "../events/events";
 import { payForPasses } from "../wallet/wallet";
 

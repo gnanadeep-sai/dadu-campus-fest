@@ -4,7 +4,7 @@ import { readMoment } from "../main-gate/entry-times";
 import { listRoles } from "./roles";
 import { addPeople } from "./members";
 
-const TIME_HELP = 'Write check-in times like 2026-12-30 09:00, or leave them empty';
+const TIME_HELP = "Write entry times like 2026-12-30 09:00, or leave them empty";
 
 // Both empty means that the times stay as they are. If only one is empty, there is no limit on
 // that side.
@@ -13,11 +13,11 @@ function readTimes(from: string, until: string) {
   const earliest = from ? readMoment(from) : null;
   const latest = until ? readMoment(until) : null;
   if ((from && !earliest) || (until && !latest)) return { problem: TIME_HELP };
-  if (earliest && latest && earliest >= latest) return { problem: "The latest check-in must be after the earliest" };
+  if (earliest && latest && earliest >= latest) return { problem: "The latest entry must be after the earliest" };
   return { times: { earliest, latest } };
 }
 
-// Reads lines of "mail,role", which for attendees may also have the earliest and latest check-in.
+// Reads lines of "mail,role", which for attendees may also have the earliest and latest entry.
 // Each line succeeds or fails on its own.
 export async function importMembers(
   csv: string,
@@ -46,12 +46,12 @@ export async function importMembers(
   const checked = people.map(({ line, email, roleName, wrongShape, times, problem: wrongTimes }) => {
     const role = rolesByName.get(roleName);
     let problem: string | undefined;
-    if (wrongShape) problem = "Each line must be: mail,role,earliest check-in,latest check-in (the times are optional)";
+    if (wrongShape) problem = "Each line must be: mail,role,earliest entry,latest entry (the times are optional)";
     else if (!role) problem = `There is no role called "${roleName}"`;
     // Guessing which line is right could give someone the wrong access.
     else if ((asked.get(email)?.size ?? 0) > 1) problem = "This email is listed with different roles or times";
     else if (wrongTimes) problem = wrongTimes;
-    else if (times && !isAttendee(role.name)) problem = "Only attendees have check-in times";
+    else if (times && !isAttendee(role.name)) problem = "Only attendees have entry times";
     return { line, email, role, times, problem };
   });
 

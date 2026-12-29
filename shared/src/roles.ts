@@ -11,7 +11,7 @@ export const permissionLabels: Record<Permission, string> = {
   canUseWallet: "Use wallet",
   canRequestRooms: "Request rooms",
   canManageEvents: "Manage own events",
-  canRedeemCoupons: "Redeem coupons",
+  canRedeemCoupons: "Take payments",
   canApproveBookings: "Approve bookings",
   canCheckInGuests: "Scan at the main gate",
   canSeeGateHistory: "See the main gate history",

@@ -1,6 +1,7 @@
 import { type Member, type MemberList as MemberPage, MEMBERS_PER_PAGE } from "@fest/shared";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { type ReactNode, useRef } from "react";
+import { Loading } from "../../components/Loading";
 import { Pager } from "../../components/Pager";
 import { panelScroll } from "../../components/styles";
 
@@ -15,7 +16,7 @@ interface MemberListProps {
 
 // A list of people: a toolbar, the rows and the page arrows. Goes inside a panel.
 // On a computer only the rows scroll, so the toolbar always stays in view.
-// Used by the Members page and by Manage Members, so the two always look the same.
+// Used by the Members page and the Roles page, so the two always look the same.
 export function MemberList({ list, toolbar, acting = false, emptyText, onPage, children }: MemberListProps) {
   const top = useRef<HTMLDivElement>(null);
   const rows = useRef<HTMLDivElement>(null);
@@ -45,14 +46,8 @@ export function MemberList({ list, toolbar, acting = false, emptyText, onPage, c
         <div className={acting ? "hidden sm:block" : ""}>{pager("top")}</div>
       </div>
       <div ref={rows} className={panelScroll}>
-        {list.isPending ? (
-          <p role="status" className="p-4">
-            Loading members…
-          </p>
-        ) : list.isError ? (
-          <p role="alert" className="p-4 text-danger-ink">
-            {list.error.message}
-          </p>
+        {!list.data ? (
+          <Loading what="the people" failed={list.isError} onRetry={list.refetch} inPanel />
         ) : list.data.total === 0 ? (
           <p className="p-4 text-ink-soft">{emptyText}</p>
         ) : (

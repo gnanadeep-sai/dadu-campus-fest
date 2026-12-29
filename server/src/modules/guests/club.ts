@@ -4,9 +4,9 @@ import type { z } from "zod";
 import { db } from "../../db";
 import { dbErrorCode, UNIQUE_VIOLATION } from "../../db/errors";
 import { guests } from "../../db/schema";
+import { type Outcome, refuse } from "../../outcome";
 import { record } from "../activity/record";
 import { isDemoAccount, isMadeUp } from "../auth/demo";
-import { type Outcome, refuse } from "../bookings/bookings";
 import { lockOwn } from "../events/events";
 
 // What a club can do with the guests of its own event.

@@ -58,7 +58,7 @@ export function BuyCouponDialog({ onClose }: { onClose: () => void }) {
             />
           </label>
           <p className={`mt-2 text-sm ${valid || amount === "" ? "text-ink-soft" : "text-danger-ink"}`}>
-            From ₹1 to {formatRupees(MAX_COUPON_PAISE)}. It is pretend money, so nothing is really paid.
+            From ₹1 to {formatRupees(MAX_COUPON_PAISE)}. Demo money. You won't be charged.
           </p>
           {buy.isError && (
             <p role="alert" className="mt-3 text-sm text-danger-ink">

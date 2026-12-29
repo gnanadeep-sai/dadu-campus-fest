@@ -1,4 +1,5 @@
 export * from "./limits";
+export * from "./times";
 export * from "./pages";
 export * from "./phones";
 export * from "./venues";

@@ -1,10 +1,11 @@
 import { type CurrentUser, formatRupees, LINES_PER_PAGE, type WalletLine } from "@fest/shared";
 import { useState } from "react";
+import { Loading } from "../../components/Loading";
 import { Pager } from "../../components/Pager";
-import { fittedPage, mainButton, pageTitle, panel, panelScroll } from "../../components/styles";
+import { fittedPage, pageTitle, panel, panelScroll } from "../../components/styles";
 import { SectionTabs, tabLook, tabRow } from "../../components/Tabs";
 import { usePages } from "../../components/usePages";
-import { formatDay, formatTime } from "../../lib/time";
+import { formatMoment } from "../../lib/time";
 import { useWallet } from "../../lib/wallet";
 import { Balance } from "./Balance";
 import { StallList } from "./StallList";
@@ -19,17 +20,7 @@ export function WalletPage({ user }: { user: CurrentUser }) {
   const wallet = useWallet(page);
   const [tab, setTab] = useState<(typeof tabs)[number]["id"]>("stalls");
 
-  if (wallet.isPending) return <p role="status">Loading…</p>;
-  if (!wallet.data) {
-    return (
-      <div role="alert">
-        <p>Could not load your wallet.</p>
-        <button type="button" onClick={() => wallet.refetch()} className={`${mainButton} mt-3`}>
-          Try again
-        </button>
-      </div>
-    );
-  }
+  if (!wallet.data) return <Loading what="your wallet" failed={wallet.isError} onRetry={wallet.refetch} />;
   const { balancePaise, lines, pages, total } = wallet.data;
   return (
     <section data-own-scroll className={fittedPage}>
@@ -58,7 +49,7 @@ export function WalletPage({ user }: { user: CurrentUser }) {
             <StallList balancePaise={balancePaise} />
           ) : (
             <>
-              {lines.length === 0 && <p className="p-4 text-ink-soft">Buy a coupon to start. The money is pretend.</p>}
+              {lines.length === 0 && <p className="p-4 text-ink-soft">No payments yet. Buy a coupon to start.</p>}
               <ul className="divide-y divide-line">
                 {lines.map((line) => (
                   <Line key={line.id} line={line} />
@@ -85,7 +76,7 @@ function Line({ line }: { line: WalletLine }) {
         <p className="font-medium wrap-break-word">{title}</p>
         <p className="text-ink-soft wrap-break-word">
           {line.note && `${line.note} · `}
-          {formatDay(line.createdAt)}, {formatTime(line.createdAt)}
+          {formatMoment(line.createdAt)}
         </p>
       </div>
       <div className="shrink-0 text-right tabular-nums">

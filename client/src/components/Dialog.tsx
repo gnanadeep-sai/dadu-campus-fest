@@ -1,5 +1,5 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef } from "react";
-import { useConfirm } from "./ConfirmDialog";
+import { type Question, useConfirm } from "./ConfirmDialog";
 import { useOutsideClick } from "./useOutsideClick";
 
 interface DialogProps {
@@ -7,6 +7,8 @@ interface DialogProps {
   wide?: boolean; // for long forms: on a computer there is room for two columns
   around?: ReactNode; // see SideArrows. On a phone the popup leaves room for them below it
   nothingToLose?: boolean; // close without asking, because it is saved or was only a word to type again
+  leaving?: Question | false; // asked before closing, whatever was typed
+  locked?: boolean; // cannot be closed right now
   onClose: () => void;
   // "close" just closes, for example after saving. "cancel" asks first if something was typed.
   children: (close: () => void, cancel: () => void) => ReactNode;
@@ -14,7 +16,7 @@ interface DialogProps {
 
 // A popup for a form. The browser dims the page, keeps the keyboard inside and closes it on Escape.
 // Clicking outside closes it too. Once something was typed or chosen, all of these ask first.
-export function Dialog({ title, wide, around, nothingToLose, onClose, children }: DialogProps) {
+export function Dialog({ title, wide, around, nothingToLose, leaving, locked, onClose, children }: DialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => {
@@ -37,9 +39,10 @@ export function Dialog({ title, wide, around, nothingToLose, onClose, children }
   }
   const changed = useRef(false);
   const confirm = useConfirm();
-  const mustAsk = () => changed.current && !nothingToLose;
+  const mustAsk = () => locked || !!leaving || (changed.current && !nothingToLose);
   async function cancel() {
-    const question = { title: "Discard your changes?", action: "Discard", dismiss: "Keep editing", danger: true };
+    if (locked) return;
+    const question = leaving || { title: "Discard your changes?", action: "Discard", dismiss: "Keep editing", danger: true };
     if (!mustAsk() || (await confirm(question))) close();
   }
   const outsideClick = useOutsideClick(cancel);

@@ -61,7 +61,7 @@ export function NormalForm({ events, eventId, venues, bookings, wanted, startsAt
             <select value={venueId} onChange={(event) => setVenueId(event.target.value)} className={`${field} font-normal`}>
               {venues.map(({ id, name, capacity }) => (
                 <option key={id} value={id}>
-                  {name} ({capacity.toLocaleString("en-IN")} pax)
+                  {name} ({capacity.toLocaleString("en-IN")} people)
                 </option>
               ))}
             </select>

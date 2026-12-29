@@ -65,7 +65,7 @@ describe("the dashboard", () => {
   it("works while nothing has happened yet", async () => {
     const page = await load();
     expect(page.approvals).toEqual({ waiting: 0, oldest: [] });
-    expect(page.bookings).toEqual({ approved: 0, rooms: 2, roomsInUse: 0, next: [] });
+    expect(page.bookings).toEqual({ approved: 0, rooms: 2, roomsInUse: 0 });
     expect(page.sales).toEqual({ todayPaise: 0, totalPaise: 0, couponsPaise: 0, topStalls: [] });
     expect(page.footfall).toEqual({ today: 0, total: 0, events: [] });
   });
@@ -90,7 +90,6 @@ describe("the dashboard", () => {
     await book("approved", -4, -3);
     const page = await load();
     expect(page.bookings).toMatchObject({ approved: 2, rooms: 2, roomsInUse: 1 });
-    expect(page.bookings.next.map(({ purpose }) => purpose)).toEqual(["approved -1", "approved 3"]);
   });
 
   it("takes refunds off the sales, and keeps today apart from earlier days", async () => {

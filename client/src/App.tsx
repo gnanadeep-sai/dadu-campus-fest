@@ -1,6 +1,7 @@
 import { type CurrentUser, isAttendee } from "@fest/shared";
 import { Navigate, Route, Routes, useLocation } from "react-router";
 import { BottomBar } from "./components/BottomBar";
+import { Loading } from "./components/Loading";
 import { TopBar } from "./components/TopBar";
 import { useCurrentUser } from "./lib/auth";
 import { ActivityPage } from "./pages/activity/ActivityPage";
@@ -45,10 +46,8 @@ export function App() {
         <div className="mx-auto max-w-4xl px-4 py-5 has-data-wide:max-w-324 md:py-8 md:has-data-own-scroll:h-full">
           {section === "guest" ? (
             <GuestPassPage /> // for guests, who have no account
-          ) : me.isPending ? (
-            <p role="status">Loading…</p>
-          ) : me.isError ? (
-            <p role="alert">Could not reach the server. Please refresh the page.</p>
+          ) : me.isPending || me.isError ? (
+            <Loading what="Campus Fest" failed={me.isError} onRetry={me.refetch} />
           ) : me.data?.needsName ? (
             <ChooseNamePage user={me.data} />
           ) : section === "e" ? (

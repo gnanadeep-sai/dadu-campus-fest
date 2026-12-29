@@ -99,7 +99,7 @@ function inWords(line: Line, { id, role, permissions }: CurrentUser): Pick<Updat
     case "people.role":
       return { title: `Your role is now ${change?.after}`, text: null, to: "/" };
     case "people.times":
-      return { title: "Your main gate times changed", text: details, to: isAttendee(role) ? "/gate-pass" : null };
+      return { title: "Your entry times changed", text: details, to: isAttendee(role) ? "/gate-pass" : null };
     default:
       return { title: `Your name is now ${change?.after}`, text: "An admin corrected it.", to: "/profile" };
   }

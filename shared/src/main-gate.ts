@@ -11,7 +11,7 @@ export const isAttendee = (roleName: string) => roleName === "attendee";
 // always possible.
 export const entryTimesSchema = z
   .object({ earliest: z.iso.datetime({ offset: true }).nullable(), latest: z.iso.datetime({ offset: true }).nullable() })
-  .refine(({ earliest, latest }) => !earliest || !latest || Date.parse(earliest) < Date.parse(latest), "The latest check-in must be after the earliest");
+  .refine(({ earliest, latest }) => !earliest || !latest || Date.parse(earliest) < Date.parse(latest), "The latest entry must be after the earliest");
 export type EntryTimes = z.infer<typeof entryTimesSchema>;
 
 // What an attendee sees about their own QR.

@@ -1,8 +1,9 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { HoldButton } from "./HoldButton";
+import { mainButton, plainButton } from "./styles";
 import { useOutsideClick } from "./useOutsideClick";
 
-interface Question {
+export interface Question {
   title: string;
   details?: string[];
   action: string; // the word on the button, such as "Remove"
@@ -26,7 +27,6 @@ export function useConfirm() {
 export function ConfirmProvider({ children }: { children: ReactNode }) {
   const [asking, setAsking] = useState<{ id: string; question: Question; answer: (yes: boolean) => void } | null>(null);
 
-  // The promise finishes when the popup is answered, which is what "await" waits for.
   const confirm = useCallback<Confirm>(
     (question) => new Promise((resolve) => setAsking({ id: crypto.randomUUID(), question, answer: resolve })),
     [],
@@ -52,7 +52,6 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
 function ConfirmDialog({ question, onAnswer }: { question: Question; onAnswer: (yes: boolean) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
 
-  // The browser's own popup: it dims the page, keeps the keyboard inside and closes on Escape.
   useEffect(() => dialog.current?.showModal(), []);
   // The browser reports the closing a moment late, so our buttons answer at once and only once.
   // Otherwise a late report could answer the next question.
@@ -89,7 +88,7 @@ function ConfirmDialog({ question, onAnswer }: { question: Question; onAnswer: (
         <button
           type="button"
           onClick={() => answer(false)}
-          className="rounded-md border border-line-strong px-4 py-2 font-semibold hover:bg-subtle"
+          className={plainButton}
         >
           {question.dismiss ?? "Cancel"}
         </button>
@@ -99,9 +98,7 @@ function ConfirmDialog({ question, onAnswer }: { question: Question; onAnswer: (
           <button
             type="button"
             onClick={() => answer(true)}
-            className={`rounded-md px-4 py-2 font-semibold text-white ${
-              question.danger ? "bg-danger hover:bg-danger-hover" : "bg-brand hover:bg-brand-hover"
-            }`}
+            className={question.danger ? "shrink-0 rounded-md bg-danger px-4 py-2 font-semibold text-white hover:bg-danger-hover" : mainButton}
           >
             {question.action}
           </button>

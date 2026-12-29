@@ -6,8 +6,8 @@ export function ImportVenuesDialog({ onClose }: { onClose: () => void }) {
   const upload = useImportVenues();
   return (
     <CsvDialog
-      title="Upload venues"
-      hint={`One venue per line, up to ${MAX_VENUES}, with how many people fit. Venues that already exist get the number in the file.`}
+      title="Upload rooms"
+      hint={`One room per line, up to ${MAX_VENUES}, with how many people fit. Rooms that already exist get the number in the file.`}
       example={"name,capacity\nSeminar Hall,120\nF105,60"}
       totals={[
         { label: "Added", status: "added" },

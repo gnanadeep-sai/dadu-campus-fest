@@ -17,18 +17,18 @@ export function MoreFilters({ filter, names, onChange }: MoreFiltersProps) {
   return (
     <div className="grid shrink-0 gap-x-4 gap-y-3 border-b border-line p-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
       <FindBox label="Person" kind="person" chosen={names.person} onChange={(person) => onChange({ person, part: person && filter.part })} />
-      <Choice label="Their part" value={filter.part} disabled={!filter.person} onChange={(part) => onChange({ part })}>
+      <Choice label="Involvement" value={filter.part} disabled={!filter.person} onChange={(part) => onChange({ part })}>
         <option value="any">Either</option>
-        <option value="actor">They did it</option>
-        <option value="person">It happened to them</option>
+        <option value="actor">Did it</option>
+        <option value="person">Affected</option>
       </Choice>
       <FindBox label="Event" kind="event" chosen={names.event} onChange={(event) => onChange({ event })} />
-      <FindBox label="Venue" kind="venue" chosen={names.venue} onChange={(venue) => onChange({ venue })} />
+      <FindBox label="Room" kind="venue" chosen={names.venue} onChange={(venue) => onChange({ venue })} />
       <MomentBox label="From" value={filter.from} onChange={(from) => onChange({ from })} />
       <MomentBox label="Until" value={filter.until} onChange={(until) => onChange({ until })} />
-      <AmountBox label="Least amount in ₹" value={filter.least} onChange={(least) => onChange({ least })} />
-      <AmountBox label="Most amount in ₹" value={filter.most} onChange={(most) => onChange({ most })} />
-      <Choice label="Role of who did it" value={filter.role ?? ""} onChange={(role) => onChange({ role })}>
+      <AmountBox label="Min amount in ₹" value={filter.least} onChange={(least) => onChange({ least })} />
+      <AmountBox label="Max amount in ₹" value={filter.most} onChange={(most) => onChange({ most })} />
+      <Choice label="Done by role" value={filter.role ?? ""} onChange={(role) => onChange({ role })}>
         <option value="">Any role</option>
         {roles.map(({ id, name }) => (
           <option key={id} value={name}>
@@ -37,7 +37,7 @@ export function MoreFilters({ filter, names, onChange }: MoreFiltersProps) {
         ))}
       </Choice>
       <Choice label="Result" value={filter.outcome ?? ""} onChange={(outcome) => onChange({ outcome })}>
-        <option value="">Done and refused</option>
+        <option value="">All</option>
         <option value="done">Done</option>
         <option value="refused">Refused</option>
       </Choice>

@@ -1,6 +1,7 @@
 import { type CurrentUser, formatRupees, type OwnEvent } from "@fest/shared";
 import { useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
+import { Loading } from "../../components/Loading";
 import { fittedPage, mainButton, pageTitle, panel, panelScroll } from "../../components/styles";
 import { LinkTabs } from "../../components/Tabs";
 import { useOwnEvents } from "../../lib/events";
@@ -60,24 +61,9 @@ export function EventsPage({ user }: { user: CurrentUser }) {
   );
 }
 
-function Status({ isError, retry }: { isError: boolean; retry: () => void }) {
-  return isError ? (
-    <div role="alert" className="p-4">
-      <p>Could not load the events.</p>
-      <button type="button" onClick={retry} className={`${mainButton} mt-3`}>
-        Try again
-      </button>
-    </div>
-  ) : (
-    <p role="status" className="p-4">
-      Loading…
-    </p>
-  );
-}
-
 function OwnEvents() {
   const { data, isError, refetch } = useOwnEvents();
-  if (!data) return <Status isError={isError} retry={refetch} />;
+  if (!data) return <Loading what="the events" failed={isError} onRetry={refetch} inPanel />;
   if (data.length === 0) return <p className="p-4 text-ink-soft">No events yet. Add one, then ask for a room for it.</p>;
   return (
     <ul className="divide-y divide-line">

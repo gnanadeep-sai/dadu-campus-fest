@@ -3,10 +3,10 @@ import { and, desc, eq, ilike, isNull, lte, gte, or, sql } from "drizzle-orm";
 import { db, type Transaction } from "../../db";
 import { personName } from "../../db/person-name";
 import { attendeePasses, gateScans, roles, users } from "../../db/schema";
+import { type Refusal, refuse } from "../../outcome";
 import { randomCode } from "../../random-code";
 import { shortTime } from "../../short-time";
 import { record, thisIsAbout } from "../activity/record";
-import { refuse, type Refusal } from "../bookings/bookings";
 
 export type Scanned = { ok: true; movement: GateMovement } | Refusal;
 
@@ -22,7 +22,7 @@ export async function readOwnPass(userId: string): Promise<AttendeePass> {
   return { code, isInside, earliest: earliestEntry?.toISOString() ?? null, latest: latestEntry?.toISOString() ?? null, lastScanAt: last?.at.toISOString() ?? null };
 }
 
-export interface PersonTimes {
+interface PersonTimes {
   userId: string;
   earliest: Date | null;
   latest: Date | null;

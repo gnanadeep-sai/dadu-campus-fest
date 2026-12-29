@@ -10,7 +10,7 @@ interface FindBoxProps {
   onChange: (id: string | undefined) => void;
 }
 
-// Finds one person, event or venue while typing. Once chosen, it shows the name with a × to clear it.
+// Finds one person, event or room while typing. Once chosen, it shows the name with a × to clear it.
 export function FindBox({ label, kind, chosen, onChange }: FindBoxProps) {
   const id = useId();
   const [text, setText] = useState("");

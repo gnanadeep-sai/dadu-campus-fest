@@ -93,8 +93,8 @@ interface TimelineProps {
   onChange?: (booking: TimelineBooking) => void; // makes this a draft, where new bookings can be changed
 }
 
-// Venues go down, time goes sideways. One box scrolls both ways: the hours stay at the top
-// and the venue names stay on the left.
+// Rooms go down, time goes sideways. One box scrolls both ways: the hours stay at the top
+// and the room names stay on the left.
 export function Timeline({ venues, bookings, times, scroller, onRequest, onUnblock, onEdit, onChange }: TimelineProps) {
   const width = placeOf(Date.parse(times.closesAt), times);
   const lines = lineTimes(times);
@@ -107,7 +107,7 @@ export function Timeline({ venues, bookings, times, scroller, onRequest, onUnblo
     <div
       ref={scroller}
       role="region"
-      aria-label="Bookings by venue and time"
+      aria-label="Bookings by room and time"
       tabIndex={0} // so the arrow keys can scroll it
       className="relative overflow-auto rounded-b-xl -outline-offset-2 max-md:max-h-[70dvh] md:min-h-0 md:flex-1"
     >
@@ -189,7 +189,7 @@ function VenueRow({ venue, bookings, times, width, firstLine, onRequest, onUnblo
   const name = (
     <span className="wrap-break-word">
       <span className="font-medium">{venue.name}</span>{" "}
-      <span className="whitespace-nowrap text-ink-soft">({venue.capacity.toLocaleString("en-IN")} pax)</span>
+      <span className="whitespace-nowrap text-ink-soft">({venue.capacity.toLocaleString("en-IN")} people)</span>
     </span>
   );
 
@@ -252,7 +252,7 @@ function VenueRow({ venue, bookings, times, width, firstLine, onRequest, onUnblo
               return (
                 <span
                   key={booking.id}
-                  title={`${formatRange(booking.startsAt, booking.endsAt)}: ${describe(booking)}${booking.isNew ? ". Click to change" : ""}`}
+                  title={`${formatRange(booking.startsAt, booking.endsAt)}: ${describe(booking)}${booking.isNew ? ". Click to edit" : ""}`}
                   onClick={(event) => {
                     event.stopPropagation(); // this time is not free, so do not open the request form
                     if (booking.isNew && onChange) onChange(booking);

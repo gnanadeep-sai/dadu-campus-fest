@@ -43,7 +43,7 @@ export function RequestDialog({ user, event, onClose, onSent, bookings, ...form 
           return (
             <>
               <p role="status" className="mt-3 text-sm">
-                {events ? "A room is always for one of your events, and none of them needs a room. Add an event first, then go on with the room." : own.isError ? "Could not load your events. Please try again." : "Loading…"}
+                {events ? "None of your events needs a room. Add an event first." : own.isError ? "Could not load your events. Please try again." : "Loading…"}
               </p>
               <div className="mt-5 flex justify-end gap-2">
                 <button type="button" onClick={close} className={plainButton}>
@@ -63,8 +63,8 @@ export function RequestDialog({ user, event, onClose, onSent, bookings, ...form 
           <>
             <p className="mt-1 text-sm text-ink-soft">
               {flexible
-                ? "Say what works for you, and a coordinator finds you a room and a time."
-                : "Choose a room and a time, and a coordinator approves or rejects your request."}
+                ? "A coordinator finds you a room and a time that fit."
+                : "A coordinator approves or rejects your request."}
             </p>
             {flexible ? <RequestForm {...shared} /> : <NormalForm {...shared} bookings={bookings} />}
           </>

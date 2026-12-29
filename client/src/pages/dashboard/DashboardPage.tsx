@@ -2,7 +2,8 @@ import { type CurrentUser, type Dashboard, formatRupees } from "@fest/shared";
 import { useState } from "react";
 import { Link } from "react-router";
 import { Box, OnNow, Row } from "../../components/Box";
-import { mainButton, pageTitle, plainButton, rowOpener } from "../../components/styles";
+import { Loading } from "../../components/Loading";
+import { pageTitle, plainButton, rowOpener } from "../../components/styles";
 import { AnnouncementDialog } from "../announcements/AnnouncementDialog";
 import { LatestAnnouncements } from "../announcements/LatestAnnouncements";
 import { useDashboard } from "../../lib/dashboard";
@@ -33,15 +34,8 @@ export function DashboardPage({ user }: { user: CurrentUser }) {
       </div>
       {data ? (
         <Numbers data={data} user={user} />
-      ) : isError ? (
-        <div role="alert">
-          <p>Could not load the dashboard.</p>
-          <button type="button" onClick={() => refetch()} className={`${mainButton} mt-3`}>
-            Try again
-          </button>
-        </div>
       ) : (
-        <p role="status">Loading…</p>
+        <Loading what="the dashboard" failed={isError} onRetry={refetch} />
       )}
       {posting && <AnnouncementDialog onClose={() => setPosting(false)} />}
     </section>
@@ -112,27 +106,19 @@ function Numbers({ data: { approvals, bookings, sales, guests, footfall }, user 
       </dl>
 
       <div className="mt-3 grid gap-3 md:grid-cols-2">
-        <Box title="Footfall, now and next" empty={footfall.events.length === 0 && "No events are coming up."} link={{ to: "/events", label: "Schedule" }}>
+        <Box title="Now and next" empty={footfall.events.length === 0 && "No events are coming up."} link={{ to: "/events", label: "Schedule" }}>
           {footfall.events.map((event) => (
             <Row
               key={event.id}
               name={event.name}
               to={`/events?event=${event.id}`}
-              details={`${event.venue} · ${formatRange(event.startsAt, event.endsAt)}`}
+              details={
+                <>
+                  <OnNow startsAt={event.startsAt} /> {event.venue} · {formatRange(event.startsAt, event.endsAt)}
+                </>
+              }
               value={event.expected > 0 ? `${number.format(event.admitted)} of ${number.format(event.expected)} let in` : "No passes yet"}
               share={event.expected > 0 ? event.admitted / event.expected : 0}
-            />
-          ))}
-        </Box>
-
-        <Box title="Rooms, now and next" empty={bookings.next.length === 0 && "No bookings are coming up."} link={{ to: "/venues", label: "Calendar" }}>
-          {bookings.next.map((booking) => (
-            <Row
-              key={booking.id}
-              name={booking.purpose}
-              to={`/venues?find=${encodeURIComponent(booking.venue)}`}
-              details={`${booking.venue} · ${formatRange(booking.startsAt, booking.endsAt)}`}
-              value={<OnNow startsAt={booking.startsAt} />}
             />
           ))}
         </Box>

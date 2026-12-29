@@ -14,7 +14,6 @@ export const dashboardSchema = z.object({
     approved: count, // for now or later
     rooms: count,
     roomsInUse: count,
-    next: z.array(z.object({ id: z.uuid(), purpose: z.string(), venue: z.string(), startsAt: z.string(), endsAt: z.string() })),
   }),
   // Refunds are already taken off.
   sales: z.object({

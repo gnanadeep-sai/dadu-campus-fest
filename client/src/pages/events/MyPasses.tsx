@@ -1,6 +1,7 @@
 import { formatRupees } from "@fest/shared";
 import { useState } from "react";
 import { Link } from "react-router";
+import { Loading } from "../../components/Loading";
 import { mainButton, rowOpener, toolbarButton } from "../../components/styles";
 import { byEvent, usePasses } from "../../lib/passes";
 import { formatPlace } from "../../lib/time";
@@ -14,18 +15,7 @@ export function MyPasses() {
   const [opened, setOpened] = useState<string | null>(null);
 
   if (!data) {
-    return isError ? (
-      <div role="alert" className="p-4">
-        <p>Could not load your passes.</p>
-        <button type="button" onClick={() => refetch()} className={`${mainButton} mt-3`}>
-          Try again
-        </button>
-      </div>
-    ) : (
-      <p role="status" className="p-4">
-        Loading…
-      </p>
-    );
+    return <Loading what="your passes" failed={isError} onRetry={refetch} inPanel />;
   }
   if (data.length === 0) {
     return (

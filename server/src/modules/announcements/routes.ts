@@ -2,9 +2,10 @@ import { newAnnouncementSchema } from "@fest/shared";
 import { type Request, Router } from "express";
 import { z } from "zod";
 import { userOf } from "../../middleware/auth";
+import { badRequest, refused } from "../../outcome";
 import { listAnnouncements, post, remove } from "./announcements";
 
-// app.ts already checks the login. Who may post what is checked in announcements.ts.
+// Who may post what is checked in announcements.ts.
 export const announcementsRouter = Router();
 const uuid = z.uuid().optional().catch(undefined);
 
@@ -14,10 +15,10 @@ announcementsRouter.get("/", async (req, res) => {
 
 announcementsRouter.post("/", async (req, res) => {
   const body = newAnnouncementSchema.safeParse(req.body);
-  if (!body.success) return void res.status(400).json({ error: body.error.issues[0]?.message ?? "Check the details" });
+  if (!body.success) return badRequest(res, body.error);
   const outcome = await post(userOf(req), body.data);
   if (outcome.ok) res.status(201).json({ id: outcome.id });
-  else res.status(outcome.status).json({ error: outcome.error });
+  else refused(res, outcome);
 });
 
 announcementsRouter.delete("/:id", async (req: Request<{ id: string }>, res) => {

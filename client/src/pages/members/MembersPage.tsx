@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useConfirm } from "../../components/ConfirmDialog";
 import { fittedPage, mainButton, pageTitle, panel, toolbarButton, toolbarSearch } from "../../components/styles";
 import { SectionTabs } from "../../components/Tabs";
+import { dash } from "../../components/Tick";
 import { type MemberAction, useMemberAction, useMembers, useRoles } from "../../lib/roles";
 import { ActionResults } from "../roles/ActionResults";
 import { ImportButton } from "../roles/ImportDialog";
@@ -78,10 +79,7 @@ export function MembersPage({ user }: { user: CurrentUser }) {
                 aria-label={pageSelected ? "Deselect all" : "Select all"}
                 title={pageSelected ? "Deselect all" : "Select all"}
                 checked={pageSelected}
-                // The dash shown when only some are ticked can be set only from code, not in HTML.
-                ref={(box) => {
-                  if (box) box.indeterminate = selected.length > 0 && !pageSelected;
-                }}
+                ref={dash(selected.length > 0 && !pageSelected)}
                 disabled={selectable.length === 0 || action.isPending}
                 onChange={togglePage}
                 className="size-5 shrink-0 accent-tick disabled:opacity-40"

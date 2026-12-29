@@ -94,7 +94,7 @@ export function BlockDialog({ venues, startsAt, times, onClose }: BlockDialogPro
                         className="size-4 shrink-0 accent-tick"
                       />
                       <span>
-                        {name} <span className="text-ink-soft">({capacity.toLocaleString("en-IN")} pax)</span>
+                        {name} <span className="text-ink-soft">({capacity.toLocaleString("en-IN")} people)</span>
                       </span>
                     </label>
                   ))}

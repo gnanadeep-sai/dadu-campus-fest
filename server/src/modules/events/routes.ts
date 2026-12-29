@@ -1,15 +1,11 @@
 import { emailsSchema, eventDetailsSchema, guestDetailsSchema, passesOpenSchema } from "@fest/shared";
-import { type Request, type Response, Router } from "express";
+import { type Request, Router } from "express";
 import { z } from "zod";
 import { requirePermission, userOf } from "../../middleware/auth";
-import type { Refusal } from "../bookings/bookings";
+import { badRequest, refused } from "../../outcome";
 import { addEvent, cancelEvent, changeEvent, getEvent, getPublicEvent, listOwn, listSchedule, listWithoutRoom, NO_EVENT, setPassesOpen } from "./events";
 import { addGuest, changeGuest, removeGuest } from "../guests/club";
 import { addHelpers, addPeople, removeHelper, removePerson } from "./people";
-
-const badRequest = (res: Response, error: z.ZodError) =>
-  void res.status(400).json({ error: error.issues[0]?.message ?? "Check the details" });
-const refused = (res: Response, { status, error }: Refusal) => void res.status(status).json({ error });
 
 // The page behind a shared link. No login needed.
 export const publicEventRouter = Router();
@@ -20,7 +16,6 @@ publicEventRouter.get("/:id", async (req, res) => {
   else res.status(404).json({ error: NO_EVENT });
 });
 
-// app.ts already checks that the person is logged in before anything in this router runs.
 export const eventsRouter = Router();
 const canManage = requirePermission("canManageEvents");
 

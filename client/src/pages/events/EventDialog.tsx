@@ -1,4 +1,4 @@
-import { type CurrentUser, formatRupees, LIMITS, MAX_CLUB_PHONES, MAX_EVENT_PHONES, MAX_PASS_LIMIT, MAX_PEOPLE_PER_PASS, MAX_PRICE_PAISE, type OwnEvent, type Visibility } from "@fest/shared";
+import { type CurrentUser, LIMITS, MAX_CLUB_PHONES, MAX_EVENT_PHONES, MAX_PASS_LIMIT, MAX_PEOPLE_PER_PASS, MAX_PRICE_PAISE, type OwnEvent, type Visibility } from "@fest/shared";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { useNavigate } from "react-router";
 import { Dialog } from "../../components/Dialog";
@@ -65,7 +65,7 @@ export function EventDialog({ user, event, onAdded, onClose }: EventDialogProps)
   }
 
   return (
-    <Dialog title={event ? "Change the event" : "Add an event"} wide onClose={onClose}>
+    <Dialog title={event ? "Edit the event" : "Add an event"} wide onClose={onClose}>
       {(close, cancel) => (
         <form onSubmit={(submitted) => submit(submitted, close)} className="mt-4 space-y-4 text-sm">
           <div className="grid gap-x-8 gap-y-6 md:grid-cols-2">
@@ -112,7 +112,7 @@ export function EventDialog({ user, event, onAdded, onClose }: EventDialogProps)
                       className={`${field} font-normal`}
                     />
                     {event && event.takenPaise > 0 && (
-                      <span className="mt-1 block font-normal text-ink-soft">People who already paid keep their pass. They paid {formatRupees(event.takenPaise)} altogether.</span>
+                      <span className="mt-1 block font-normal text-ink-soft">People who already paid keep their pass.</span>
                     )}
                   </label>
                 )}

@@ -1,6 +1,6 @@
 import { type AddMemberResult, LIMITS, type Role } from "@fest/shared";
 import { type FormEvent, useState } from "react";
-import { toolbarButton, toolbarSearch } from "../../components/styles";
+import { mainButton, toolbarButton, toolbarSearch } from "../../components/styles";
 import { useAddMembers, useMemberAction, useMembers, useRoles } from "../../lib/roles";
 import { ActionResults } from "./ActionResults";
 import { BroughtBack } from "./BroughtBack";
@@ -125,7 +125,7 @@ export function AddMembersForm({ role, onAdded }: { role: Role; onAdded?: () => 
       <button
         type="submit"
         disabled={add.isPending}
-        className="mt-2 rounded-md bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
+        className={`${mainButton} mt-2`}
       >
         {add.isPending ? "Adding…" : "Add"}
       </button>

@@ -1,6 +1,7 @@
 import type { CurrentUser, PublicEvent, ScheduleItem } from "@fest/shared";
 import { useState } from "react";
 import { Link, useLocation } from "react-router";
+import { Loading } from "../../components/Loading";
 import { mainButton, plainButton } from "../../components/styles";
 import { isNotFound } from "../../lib/api";
 import { usePublicEvent, useSchedule } from "../../lib/events";
@@ -22,16 +23,7 @@ export function PublicEventPage({ user }: { user: CurrentUser | null }) {
 
   if (!event) {
     if (isNotFound(error)) return <NotFoundPage />;
-    return error ? (
-      <div role="alert">
-        <p>Could not load this event.</p>
-        <button type="button" onClick={() => refetch()} className={`${mainButton} mt-3`}>
-          Try again
-        </button>
-      </div>
-    ) : (
-      <p role="status">Loading…</p>
-    );
+    return <Loading what="this event" failed={error !== null} onRetry={refetch} />;
   }
   const isOver = event.endsAt !== null && Date.parse(event.endsAt) <= Date.now();
   const isOn = !event.cancelled && !isOver;

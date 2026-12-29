@@ -1,6 +1,6 @@
-import { type DragEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import { useConfirm } from "./ConfirmDialog";
-import { useOutsideClick } from "./useOutsideClick";
+import { type ReactNode, useEffect, useState } from "react";
+import { Dialog } from "./Dialog";
+import { mainButton, plainButton } from "./styles";
 
 interface CsvResult {
   line: number;
@@ -21,27 +21,14 @@ interface CsvDialogProps {
 
 // A popup to drop or choose a CSV file, which then shows what happened to each line.
 export function CsvDialog({ title, hint, example, totals, upload, note, onClose }: CsvDialogProps) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [problem, setProblem] = useState("");
-  const [dragging, setDragging] = useState(false);
-
-  // The browser's own popup: it dims the page, keeps the keyboard inside and closes on Escape.
-  useEffect(() => dialog.current?.showModal(), []);
-  const confirm = useConfirm();
   const isWaiting = file !== null && !upload.data;
-  async function cancel() {
-    if (upload.isPending) return;
-    const question = {
-      title: "Cancel the upload?",
-      details: [`${file?.name} has not been uploaded yet.`],
-      action: "Cancel upload",
-      dismiss: "Keep the file",
-      danger: true,
-    };
-    if (!isWaiting || (await confirm(question))) dialog.current?.close();
+
+  function clear() {
+    setFile(null);
+    upload.reset();
   }
-  const outsideClick = useOutsideClick(cancel);
 
   function choose(files: FileList | null) {
     const [first, ...others] = files ?? [];
@@ -53,129 +40,106 @@ export function CsvDialog({ title, hint, example, totals, upload, note, onClose 
     else if (!isCsv) setProblem(`${first.name} is not a CSV file. In Excel, use Save As and pick CSV.`);
     else setProblem("");
   }
-
-  function handleDrop(event: DragEvent) {
-    event.preventDefault(); // otherwise the browser opens the file and leaves our page
-    setDragging(false);
-    choose(event.dataTransfer.files);
-  }
+  const dragging = useFileDrop(choose);
 
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby="csv-title"
+    <Dialog
+      title={title}
+      nothingToLose
+      leaving={isWaiting && { title: "Cancel the upload?", details: [`${file.name} has not been uploaded yet.`], action: "Cancel upload", dismiss: "Keep the file", danger: true }}
+      locked={upload.isPending}
       onClose={onClose}
-      {...outsideClick}
-      // Stopped at the key, as in Dialog. onCancel is for the "back" gesture on a phone.
-      onKeyDown={(event) => {
-        if (event.key !== "Escape" || !isWaiting) return;
-        event.preventDefault();
-        cancel();
-      }}
-      onCancel={(event) => {
-        if (event.target !== event.currentTarget || !isWaiting) return; // the file box has a "cancel" of its own
-        event.preventDefault();
-        cancel();
-      }}
-      // These are on the whole popup, so a file dropped a little outside the box still counts.
-      onDragOver={(event) => {
-        event.preventDefault();
-        setDragging(true);
-      }}
-      onDragLeave={(event) => {
-        if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) {
-          setDragging(false);
-        }
-      }}
-      onDrop={handleDrop}
-      className="m-auto max-h-[90dvh] w-[min(32rem,calc(100%-2rem))] overflow-y-auto rounded-xl bg-raised p-5 text-left text-ink shadow-xl backdrop:bg-black/50"
     >
-      <div className="flex items-center justify-between">
-        <h2 id="csv-title" className="text-lg font-semibold">
-          {title}
-        </h2>
-        <button
-          type="button"
-          aria-label="Close"
-          disabled={upload.isPending}
-          onClick={cancel}
-          className="flex size-9 items-center justify-center rounded-full text-xl text-ink-faint hover:bg-subtle disabled:opacity-50"
-        >
-          ×
-        </button>
-      </div>
-
-      {upload.data ? (
+      {(close, cancel) => (
         <>
-          <ImportSummary fileName={file?.name ?? ""} results={upload.data} totals={totals} />
-          {note}
-        </>
-      ) : (
-        <>
-          <DropZone dragging={dragging} disabled={upload.isPending} onFiles={choose} />
-          <p className="mt-3 text-sm text-ink-soft">{hint}</p>
-          <pre className="mt-2 overflow-x-auto rounded-md bg-subtle p-3 text-xs">{example}</pre>
-        </>
-      )}
+          {upload.data ? (
+            <>
+              <ImportSummary fileName={file?.name ?? ""} results={upload.data} totals={totals} />
+              {note}
+            </>
+          ) : (
+            <>
+              <DropZone dragging={dragging} disabled={upload.isPending} onFiles={choose} />
+              <p className="mt-3 text-sm text-ink-soft">{hint}</p>
+              <pre className="mt-2 overflow-x-auto rounded-md bg-subtle p-3 text-xs">{example}</pre>
+            </>
+          )}
 
-      {file && !upload.data && (
-        <div className="mt-3 flex items-center gap-3 rounded-md border border-line px-3 py-2 text-sm">
-          <span className="min-w-0 flex-1 truncate font-medium">{file.name}</span>
-          <span className="shrink-0 text-ink-faint">{Math.max(1, Math.round(file.size / 1024))} KB</span>
-          <button
-            type="button"
-            aria-label={`Do not upload ${file.name}`}
-            disabled={upload.isPending}
-            onClick={() => {
-              setFile(null);
-              upload.reset();
-            }}
-            className="flex size-7 shrink-0 items-center justify-center rounded-full text-lg text-ink-faint hover:bg-subtle disabled:opacity-50"
-          >
-            ×
-          </button>
-        </div>
-      )}
-      {(problem || upload.isError) && (
-        <p role="alert" className="mt-3 text-sm text-danger-ink">
-          {problem || upload.error?.message}
-        </p>
-      )}
+          {isWaiting && (
+            <div className="mt-3 flex items-center gap-3 rounded-md border border-line px-3 py-2 text-sm">
+              <span className="min-w-0 flex-1 truncate font-medium">{file.name}</span>
+              <span className="shrink-0 text-ink-faint">{Math.max(1, Math.round(file.size / 1024))} KB</span>
+              <button
+                type="button"
+                aria-label={`Do not upload ${file.name}`}
+                disabled={upload.isPending}
+                onClick={clear}
+                className="flex size-7 shrink-0 items-center justify-center rounded-full text-lg text-ink-faint hover:bg-subtle disabled:opacity-50"
+              >
+                ×
+              </button>
+            </div>
+          )}
+          {(problem || upload.isError) && (
+            <p role="alert" className="mt-3 text-sm text-danger-ink">
+              {problem || upload.error?.message}
+            </p>
+          )}
 
-      <div className="mt-5 flex justify-end gap-2">
-        {upload.data ? (
-          <>
-            <button
-              type="button"
-              onClick={() => {
-                setFile(null);
-                upload.reset();
-              }}
-              className="rounded-md border border-line-strong px-4 py-2 font-semibold hover:bg-subtle"
-            >
-              Upload another
-            </button>
-            <button
-              type="button"
-              onClick={() => dialog.current?.close()}
-              className="rounded-md bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-hover"
-            >
-              Done
-            </button>
-          </>
-        ) : (
-          <button
-            type="button"
-            disabled={!file || upload.isPending}
-            onClick={() => file && upload.mutate(file)}
-            className="rounded-md bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
-          >
-            {upload.isPending ? "Uploading…" : "Upload"}
-          </button>
-        )}
-      </div>
-    </dialog>
+          <div className="mt-5 flex justify-end gap-2">
+            {upload.data ? (
+              <>
+                <button type="button" onClick={clear} className={plainButton}>
+                  Upload another
+                </button>
+                <button type="button" onClick={close} className={mainButton}>
+                  Done
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" disabled={upload.isPending} onClick={cancel} className={plainButton}>
+                  Cancel
+                </button>
+                <button type="button" disabled={!file || upload.isPending} onClick={() => file && upload.mutate(file)} className={mainButton}>
+                  {upload.isPending ? "Uploading…" : "Upload"}
+                </button>
+              </>
+            )}
+          </div>
+        </>
+      )}
+    </Dialog>
   );
+}
+
+// Takes a file dropped anywhere on the page. One that lands beside the popup would otherwise make the
+// browser open it and leave the app. Says whether a file is being dragged right now.
+function useFileDrop(onFiles: (files: FileList | null) => void) {
+  const [dragging, setDragging] = useState(false);
+  useEffect(() => {
+    function over(event: DragEvent) {
+      event.preventDefault();
+      setDragging(true);
+    }
+    function leave(event: DragEvent) {
+      if (event.relatedTarget === null) setDragging(false);
+    }
+    function drop(event: DragEvent) {
+      event.preventDefault();
+      setDragging(false);
+      onFiles(event.dataTransfer?.files ?? null);
+    }
+    window.addEventListener("dragover", over);
+    window.addEventListener("dragleave", leave);
+    window.addEventListener("drop", drop);
+    return () => {
+      window.removeEventListener("dragover", over);
+      window.removeEventListener("dragleave", leave);
+      window.removeEventListener("drop", drop);
+    };
+  });
+  return dragging;
 }
 
 interface DropZoneProps {
@@ -223,14 +187,17 @@ type ImportSummaryProps = Pick<CsvDialogProps, "totals"> & { fileName: string; r
 
 function ImportSummary({ fileName, results, totals }: ImportSummaryProps) {
   const failed = results.filter(({ status }) => status === "failed");
+  const counts = [...totals, { label: "Not added", status: "failed" }]
+    .map(({ label, status }) => ({ label, total: results.filter((result) => result.status === status).length }))
+    .filter(({ total }) => total > 0);
   return (
     <div role="status" className="mt-3">
       <p className="truncate text-sm text-ink-soft">{fileName}</p>
       <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {[...totals, { label: "Not added", status: "failed" }].map(({ label, status }) => (
-          <div key={label} className="flex flex-col-reverse rounded-md bg-subtle px-3 py-2">
+        {counts.map(({ label, total }) => (
+          <div key={label} className="flex flex-col-reverse justify-end rounded-md bg-subtle px-3 py-2">
             <dt className="text-xs text-ink-soft">{label}</dt>
-            <dd className="text-xl font-bold">{results.filter((result) => result.status === status).length}</dd>
+            <dd className="text-xl font-bold">{total}</dd>
           </div>
         ))}
       </dl>

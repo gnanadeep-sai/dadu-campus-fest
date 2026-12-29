@@ -488,5 +488,13 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **Tested by the AI:** all tests; removing, uploading an old list, and undoing it in the browser.
 - **Developer review:** pending.
 
+### 2026-12-30: Wording and code clean-up
+- **Prompts:** 317 to 319. A review of everything that felt artificial (no code changed), then its sections 1 to 5 and `architecture.md`.
+- **AI produced:** one name for each thing people read ("room", "entry times", "Take payments"), shorter texts, one way to show loading, errors and dates, the upload popup built on the shared one, filters that work alike, a shorter log line, one list instead of two on the dashboard, sample events with different names, one way for the server to refuse (`server/src/outcome.ts`), and two long functions split into parts.
+- **AI choices to review:** the names it settled on; the refresh button on the Sales page now really asks for new payments.
+- **Not done:** an automatic formatter, because it would hide these changes among thousands of others.
+- **Tested by the AI:** all tests; the changed pages in the browser as the demo admin, some at phone size.
+- **Developer review:** pending.
+
 ## Chat links
 To be added by the developer.

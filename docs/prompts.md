@@ -2195,6 +2195,184 @@ what if 100 removed ppl came back? you cant name everyone
 yea build it gangalanagnaganaganag
 ```
 
+**316.** 01:02
+```text
+I've committed it
+```
+
+**317.** 01:03
+```text
+Past payments, passes and bookings keep their name.
+
+Adding them again brings everything back.
+
+u dont need to say this omg
+```
+
+**318.** 01:05
+```text
+Human Authenticity & Codebase Polish Audit
+I want you to thoroughly inspect the entire application and identify anything that feels unnecessarily AI-generated, artificial, generic, awkward, verbose, unnatural or inconsistent.
+The objective is to make the application feel like a thoughtfully designed and professionally developed product, rather than something assembled through iterative AI prompting.
+You already know the project context and architecture. Explore the entire codebase and actual running application.
+1. User-facing text and copywriting
+Go through every piece of text visible to users across the application.
+This includes:
+
+* Page titles and headings.
+* Section headings and descriptions.
+* Button labels.
+* Navigation labels.
+* Form labels and placeholders.
+* Helper text and tooltips.
+* Empty states.
+* Error and success messages.
+* Notifications and confirmation dialogs.
+* Dashboard descriptions and statistics labels.
+* Modal content.
+* Onboarding instructions.
+* Validation messages.
+* Any other user-facing text.
+
+Look for:
+
+* Generic AI-sounding language.
+* Unnecessarily verbose explanations.
+* Repetitive descriptions.
+* Awkward or unnatural phrasing.
+* Overly formal or robotic language.
+* Unnecessary introductory sentences.
+* Text that explains obvious functionality.
+* Headings that add no meaningful information.
+* Inconsistent terminology for the same concept.
+* Unnatural capitalization and punctuation.
+* Placeholder or demo text that looks unfinished.
+* Text that doesn't match the context in which it appears.
+
+Rewrite or recommend wording that feels natural, concise and appropriate for the specific user and situation.
+Avoid making everything excessively casual. The language should feel like it belongs to a professional campus fest platform.
+2. Code comments and documentation
+Inspect all source-code comments and documentation.
+Identify:
+
+* Comments that explain obvious code.
+* Comments that simply repeat the implementation.
+* Excessively verbose AI-generated explanations.
+* Comments that describe an earlier implementation.
+* Outdated TODOs and FIXMEs.
+* Redundant section separators and decorative comment blocks.
+* Unnecessary comments explaining basic React, JavaScript or TypeScript concepts.
+* Inconsistent commenting styles.
+* Documentation that no longer matches the implementation.
+* Comments that make the code harder to read rather than easier.
+
+Prefer concise comments that explain intent, non-obvious decisions, constraints and important edge cases.
+Do not remove comments that provide genuinely useful architectural or business context.
+3. Code quality and AI-generated patterns
+Inspect the actual implementation for patterns that make the codebase feel unnecessarily generated or overengineered.
+Look for:
+
+* Unnecessary abstractions and layers.
+* Excessive component fragmentation.
+* Wrappers that add no meaningful value.
+* Overly generic utilities for simple operations.
+* Redundant state and derived state stored unnecessarily.
+* Unnecessary useEffect hooks.
+* Excessive prop drilling or unnecessarily complicated state management.
+* Overly defensive programming without a real justification.
+* Repeated validation and checks.
+* Excessive conditional logic.
+* Unnecessarily complicated expressions.
+* Redundant interfaces, types and schemas.
+* Unnecessary configuration.
+* Duplicated business logic.
+* Inconsistent naming conventions.
+* Functions that do too many things.
+* Functions or components that are abstracted despite having only one simple use.
+* Patterns that introduce complexity without providing meaningful benefits.
+
+Pay attention to code that appears to have been repeatedly modified by AI without reconsidering the overall implementation.
+Do not equate professional code with maximum abstraction or minimum line count. Preserve appropriate separation of concerns, type safety, maintainability and architectural discipline.
+4. Visual and interaction authenticity
+Inspect the actual UI for characteristics that make it feel like a generic AI-generated template.
+Look for:
+
+* Generic and repetitive section descriptions.
+* Excessive use of cards when other layouts would be more appropriate.
+* Unnecessary badges and labels.
+* Redundant information.
+* Repetitive page structures without a functional reason.
+* Decorative elements that don't communicate anything.
+* Unnecessary icons.
+* Excessive empty space or visual clutter.
+* Generic dashboard metrics.
+* Placeholder content and unrealistic demo data.
+* Inconsistent terminology and interaction patterns.
+
+The objective isn't to remove all visual decoration or make everything minimal. It is to ensure that every element feels intentional and serves a purpose.
+5. Consistency and coherence
+Look across the entire project for inconsistencies that may have accumulated during iterative development.
+Check:
+
+* Naming conventions.
+* Terminology.
+* Text tone.
+* Component APIs.
+* Code organisation.
+* Error-handling patterns.
+* Validation conventions.
+* UI interaction patterns.
+* Data formatting.
+* Date, currency and number formatting.
+* API response handling.
+* Comments and documentation.
+
+Identify places where two parts of the application solve the same problem in noticeably different ways without a good reason.
+6. How to approach the audit
+Do not assume something is AI-generated merely because it looks unusual.
+Judge everything based on whether it is necessary, natural, maintainable and appropriate for the application.
+Distinguish between:
+
+* Genuinely unnecessary code.
+* Useful complexity that serves a purpose.
+* Awkward wording.
+* Legitimate technical explanations.
+* Inconsistent implementation.
+* Intentional design choices.
+
+Inspect the actual source code and rendered UI rather than relying on assumptions.
+7. Final report
+Provide a prioritised report covering:
+
+1. User-facing text that feels unnatural or generic.
+2. Unnecessary and outdated code comments.
+3. AI-like implementation patterns and overengineering.
+4. UI elements and content that feel template-generated.
+5. Inconsistencies across the codebase.
+6. Documentation and naming improvements.
+7. Specific recommendations with affected file paths and components.
+
+For each finding, explain what feels wrong and what a better alternative would look like.
+Prioritise changes based on their impact on product quality and maintainability.
+Important constraints
+
+* This is an audit ONLY. Do not modify files.
+* Do not rewrite working code just to make it look different.
+* Do not blindly remove comments.
+* Do not simplify code at the expense of type safety, correctness or maintainability.
+* Do not replace specific language with generic minimal wording.
+* Do not introduce new abstractions.
+* Do not change the application's established personality without reason.
+
+The ultimate goal is to remove the artificial feel that can accumulate in AI-assisted development and make the entire project feel cohesive, intentional, naturally written and professionally engineered.
+Be thorough and honest. Wait for my approval before making any changes.
+```
+
+**319.** 02:04
+```text
+do the 5 sections and architecture.md
+```
+
 ## Side chat, 2026-12-25
 
 A side chat split off from the main session.

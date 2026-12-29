@@ -8,7 +8,7 @@ export const activityGroups = {
     "auth.sign-in": "Sign in",
     "auth.sign-out": "Sign out",
     "auth.name": "Choose a name",
-    "auth.profile": "Change own profile",
+    "auth.profile": "Edit own profile",
   },
   Passes: {
     "passes.get": "Get passes",
@@ -28,7 +28,7 @@ export const activityGroups = {
   },
   Events: {
     "events.add": "Add an event",
-    "events.change": "Change an event",
+    "events.change": "Edit an event",
     "events.cancel": "Cancel an event",
     "events.passes-open": "Stop or start passes",
     "events.helper-add": "Add a helper",
@@ -40,7 +40,7 @@ export const activityGroups = {
   },
   Guests: {
     "guests.ask": "Ask for a guest",
-    "guests.change": "Change a guest",
+    "guests.change": "Edit a guest request",
     "guests.remove": "Remove a guest",
     "guests.approve": "Approve a guest",
     "guests.reject": "Reject a guest",
@@ -48,17 +48,15 @@ export const activityGroups = {
   },
   Rooms: {
     "rooms.request": "Request a room",
-    "rooms.withdraw": "Take back a room request",
+    "rooms.withdraw": "Cancel a room request",
     "rooms.preset": "Set a request by hand",
     "rooms.approve": "Approve a room",
     "rooms.reject": "Reject a room request",
     "rooms.cancel": "Cancel a room",
     "rooms.block": "Block a room",
     "rooms.unblock": "Unblock a room",
-  },
-  Venues: {
-    "venues.add": "Add a venue",
-    "venues.change": "Change a venue",
+    "venues.add": "Add a room",
+    "venues.change": "Edit a room",
   },
   "People and roles": {
     "people.add": "Add a person",
@@ -66,17 +64,17 @@ export const activityGroups = {
     "people.remove": "Remove a person",
     "people.return": "Bring back a person",
     "people.rename": "Rename a person",
-    "people.times": "Change gate times",
+    "people.times": "Edit entry times",
     "roles.add": "Add a role",
     "roles.permission": "Change a permission",
     "roles.delete": "Delete a role",
   },
   Settings: {
-    "settings.hours": "Change the booking hours",
-    "settings.requests": "Change the booking settings",
+    "settings.hours": "Edit the booking hours",
+    "settings.requests": "Edit the booking settings",
   },
   Other: {
-    "other.refused": "Something without permission",
+    "other.refused": "No permission",
   },
 } as const;
 
@@ -87,7 +85,7 @@ export const activityLabels = Object.assign({}, ...Object.values(activityGroups)
 export const activityActions = Object.keys(activityLabels) as [Action, ...Action[]];
 const actionSchema = z.enum(activityActions);
 
-export const outcomeSchema = z.enum(["done", "refused"]);
+const outcomeSchema = z.enum(["done", "refused"]);
 
 const named = z.object({ id: z.uuid(), name: z.string() });
 export type Named = z.infer<typeof named>;
@@ -96,7 +94,7 @@ const changeSchema = z.object({ what: z.string(), before: z.string(), after: z.s
 export type ActivityChange = z.infer<typeof changeSchema>;
 
 // Names are as they were at that moment, so a line stays true when something is renamed or removed.
-export const activityLineSchema = z.object({
+const activityLineSchema = z.object({
   id: z.number().int(),
   at: z.string(),
   action: actionSchema,

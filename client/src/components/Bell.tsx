@@ -1,7 +1,7 @@
 import type { Update } from "@fest/shared";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { formatDay, formatTime } from "../lib/time";
+import { formatMoment } from "../lib/time";
 import { useMarkSeen, useUpdates } from "../lib/updates";
 import { BellIcon } from "./icons";
 import { Popover } from "./Popover";
@@ -61,7 +61,7 @@ function List({ updates, seen, onOpen }: { updates: Update[]; seen: number; onOp
             </span>
             {text && <span className="block wrap-break-word text-ink-soft">{text}</span>}
             <span className="block text-xs text-ink-faint">
-              {formatDay(at)}, {formatTime(at)}
+              {formatMoment(at)}
             </span>
           </>
         );

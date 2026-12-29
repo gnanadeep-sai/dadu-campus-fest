@@ -61,7 +61,7 @@ export function ByHandDialog({ request, venues, onClose }: ByHandDialogProps) {
               <option value={OPEN}>Leave open</option>
               {rooms.map((room) => (
                 <option key={room.id} value={room.id}>
-                  {room.name} ({room.capacity.toLocaleString("en-IN")} pax)
+                  {room.name} ({room.capacity.toLocaleString("en-IN")} people)
                 </option>
               ))}
             </select>

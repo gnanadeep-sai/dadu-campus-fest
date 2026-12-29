@@ -1,9 +1,11 @@
 import type { Announcement } from "@fest/shared";
 import { useConfirm } from "../../components/ConfirmDialog";
 import { DeleteIcon } from "../../components/icons";
-import { deleteButton, mainButton } from "../../components/styles";
+import { Loading } from "../../components/Loading";
+import { Problem } from "../../components/Problem";
+import { deleteButton } from "../../components/styles";
 import { useAnnouncements, useRemoveAnnouncement } from "../../lib/announcements";
-import { formatDay, formatTime } from "../../lib/time";
+import { formatMoment } from "../../lib/time";
 
 // Every announcement this person gets, or those of one event.
 export function AnnouncementList({ eventId, empty }: { eventId?: string; empty: string }) {
@@ -17,26 +19,11 @@ export function AnnouncementList({ eventId, empty }: { eventId?: string; empty: 
   }
 
   if (!data) {
-    return isError ? (
-      <div role="alert" className="p-4">
-        <p>Could not load the announcements.</p>
-        <button type="button" onClick={() => refetch()} className={`${mainButton} mt-3`}>
-          Try again
-        </button>
-      </div>
-    ) : (
-      <p role="status" className="p-4">
-        Loading…
-      </p>
-    );
+    return <Loading what="the announcements" failed={isError} onRetry={refetch} inPanel />;
   }
   return (
     <>
-      {remove.isError && (
-        <p role="alert" className="border-b border-line bg-danger-tint px-4 py-3 text-sm text-danger-ink">
-          {remove.error.message}
-        </p>
-      )}
+      <Problem error={remove.error} />
       {data.length === 0 && <p className="p-4 text-ink-soft">{empty}</p>}
       <ul className="divide-y divide-line">
         {data.map((one) => (
@@ -45,7 +32,7 @@ export function AnnouncementList({ eventId, empty }: { eventId?: string; empty: 
               <h2 className="text-base font-semibold wrap-break-word">{one.title}</h2>
               {one.text && <p className="whitespace-pre-line wrap-break-word">{one.text}</p>}
               <p className="mt-1 text-xs text-ink-soft wrap-break-word">
-                {one.from} · {formatDay(one.at)}, {formatTime(one.at)}
+                {one.from} · {formatMoment(one.at)}
               </p>
               {one.audience && (
                 <p className="text-xs text-ink-soft wrap-break-word">To: {one.audience}</p>

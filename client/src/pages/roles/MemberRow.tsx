@@ -21,7 +21,7 @@ interface MemberRowProps {
 }
 
 // Also for several people at once, on the Members page.
-export const REMOVAL_EFFECT = ["They are signed out and can no longer sign in.", "Past payments, passes and bookings keep their name.", "Adding them again brings everything back."];
+export const REMOVAL_EFFECT = ["They are signed out and can no longer sign in."];
 
 const roleBox = "flex h-9 w-32 items-center gap-1.5 rounded-md px-2 text-sm sm:w-40 sm:gap-2 sm:px-3";
 
@@ -85,13 +85,13 @@ export function MemberRow({ member, busy, otherRoles, onChangeRole, onRemove, se
           {member.entryTimes && (
             <button
               type="button"
-              aria-label={`Change the check-in times of ${name}`}
-              title="Change the check-in times"
+              aria-label={`Edit the entry times of ${name}`}
+              title="Edit the entry times"
               disabled={busy}
               onClick={() => setTiming(true)}
               className="block max-w-full text-left text-sm text-ink-soft enabled:hover:text-ink enabled:hover:underline"
             >
-              Main gate: {formatEntryTimes(member.entryTimes)}
+              Entry: {formatEntryTimes(member.entryTimes)}
             </button>
           )}
         </div>

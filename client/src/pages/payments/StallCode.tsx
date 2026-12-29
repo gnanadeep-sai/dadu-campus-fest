@@ -1,5 +1,6 @@
 import { PAY_QR_PREFIX } from "@fest/shared";
 import { PrintIcon } from "../../components/icons";
+import { Loading } from "../../components/Loading";
 import { QrCode } from "../../components/QrCode";
 import { mainButton, panel, plainButton } from "../../components/styles";
 import { useOwnStall, useSetStallOpen } from "../../lib/wallet";
@@ -40,15 +41,8 @@ export function StallCode() {
             {stall.open ? "Stop payments" : "Start payments"}
           </button>
         </>
-      ) : isError ? (
-        <div role="alert">
-          <p>Could not load your stall code.</p>
-          <button type="button" onClick={() => refetch()} className={`${mainButton} mt-3`}>
-            Try again
-          </button>
-        </div>
       ) : (
-        <p role="status">Loading…</p>
+        <Loading what="your stall code" failed={isError} onRetry={refetch} />
       )}
     </div>
   );

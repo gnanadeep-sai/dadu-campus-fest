@@ -1,6 +1,6 @@
 import { Box } from "../../components/Box";
 import { useAnnouncements } from "../../lib/announcements";
-import { formatDay, formatTime } from "../../lib/time";
+import { formatMoment } from "../../lib/time";
 
 // The newest ones, on the home pages. Nothing at all while there are none.
 export function LatestAnnouncements({ shown = 2, className = "mb-4" }: { shown?: number; className?: string }) {
@@ -14,7 +14,7 @@ export function LatestAnnouncements({ shown = 2, className = "mb-4" }: { shown?:
             <p className="font-medium wrap-break-word">{title}</p>
             {text && <p className="line-clamp-3 whitespace-pre-line wrap-break-word">{text}</p>}
             <p className="text-xs text-ink-soft wrap-break-word">
-              {from} · {formatDay(at)}, {formatTime(at)}
+              {from} · {formatMoment(at)}
             </p>
           </li>
         ))}

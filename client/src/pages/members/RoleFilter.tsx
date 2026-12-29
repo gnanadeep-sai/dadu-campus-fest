@@ -2,6 +2,7 @@ import { LIMITS, type Role } from "@fest/shared";
 import { useState } from "react";
 import { FilterIcon } from "../../components/icons";
 import { Popover } from "../../components/Popover";
+import { FilterButtons, Tick } from "../../components/Tick";
 import { RoleDot } from "../roles/RoleDot";
 import { searchRoles } from "../roles/RolePicker";
 
@@ -94,7 +95,7 @@ function FilterMenu({ roles, chosen, onCancel, onApply }: FilterMenuProps) {
         {visible.length === 0 ? (
           <p className="p-1 text-ink-soft">No matching roles</p>
         ) : (
-          <FilterOption
+          <Tick
             label={`(${allTicked ? "Deselect" : "Select"} all${search.trim() ? " search results" : ""})`}
             ticked={allTicked}
             partly={visibleTicked.length > 0 && !allTicked}
@@ -102,61 +103,21 @@ function FilterMenu({ roles, chosen, onCancel, onApply }: FilterMenuProps) {
           />
         )}
         {visible.map(({ id, name, memberCount }) => (
-          <FilterOption
+          <Tick
             key={id}
-            roleId={id}
-            label={name}
-            count={memberCount}
+            label={
+              <>
+                <RoleDot roleId={id} />
+                <span className="truncate">{name}</span>
+                <span className="ml-auto text-ink-faint">{memberCount}</span>
+              </>
+            }
             ticked={ticked.includes(id)}
             onToggle={() => toggle(id)}
           />
         ))}
       </div>
-      <div className="mt-3 flex justify-end gap-2">
-        <button
-          type="submit"
-          disabled={visibleTicked.length === 0}
-          className="rounded-md bg-brand px-4 py-1.5 font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
-        >
-          OK
-        </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded-md border border-line-strong px-3 py-1.5 hover:bg-subtle"
-        >
-          Cancel
-        </button>
-      </div>
+      <FilterButtons disabled={visibleTicked.length === 0} onCancel={onCancel} />
     </form>
-  );
-}
-
-interface FilterOptionProps {
-  label: string;
-  roleId?: string;
-  count?: number;
-  ticked: boolean;
-  partly?: boolean;
-  onToggle: () => void;
-}
-
-function FilterOption({ label, roleId, count, ticked, partly = false, onToggle }: FilterOptionProps) {
-  return (
-    <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 hover:bg-subtle">
-      <input
-        type="checkbox"
-        checked={ticked}
-        // The dash shown when only some are ticked can be set only from code, not in HTML.
-        ref={(box) => {
-          if (box) box.indeterminate = partly;
-        }}
-        onChange={onToggle}
-        className="size-4 shrink-0 accent-tick"
-      />
-      {roleId && <RoleDot roleId={roleId} />}
-      <span className="truncate">{label}</span>
-      {count !== undefined && <span className="ml-auto text-ink-faint">{count}</span>}
-    </label>
   );
 }

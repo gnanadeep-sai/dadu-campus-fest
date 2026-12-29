@@ -45,7 +45,7 @@ export const guestCardSchema = z.object({
 });
 
 // For admins.
-export const guestRequestSchema = guestSchema.extend({
+const guestRequestSchema = guestSchema.extend({
   ...guestCardSchema.shape,
   askedAt: z.string(),
   code: z.string().nullable(), // once approved, for copying the link to the pass

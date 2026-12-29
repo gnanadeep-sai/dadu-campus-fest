@@ -3,6 +3,7 @@ import { type CookieOptions, type Request, type Response, Router } from "express
 import { db } from "../../db";
 import { env } from "../../env";
 import { readSessionToken, requireLogin, SESSION_COOKIE } from "../../middleware/auth";
+import { badRequest } from "../../outcome";
 import { record, recordStranger } from "../activity/record";
 import { listDemoRoles, openDemoAccount } from "./demo";
 import { checkGoogleNote } from "./google";
@@ -79,7 +80,7 @@ authRouter.post("/name", async (req, res) => {
   const user = req.user;
   if (!user) return void res.status(401).json({ error: "Please sign in first" });
   const body = chooseNameSchema.safeParse(req.body);
-  if (!body.success) return void res.status(400).json({ error: body.error.issues[0]?.message ?? "Check the name" });
+  if (!body.success) return badRequest(res, body.error);
 
   const { displayName } = body.data;
   if (await chooseFirstName(user.id, displayName)) res.json({ ...user, displayName, needsName: false });
@@ -89,10 +90,7 @@ authRouter.post("/name", async (req, res) => {
 // People can only change their own details: the id comes from the session, not from the request.
 authRouter.patch("/me", requireLogin, async (req, res) => {
   const body = profileSchema.safeParse(req.body);
-  if (!body.success) {
-    res.status(400).json({ error: body.error.issues[0]?.message ?? "Check the details" });
-    return;
-  }
+  if (!body.success) return badRequest(res, body.error);
   const user = req.user!; // requireLogin made sure of this
   // Nobody else's number is shown anywhere, so there is no reason to store it.
   if (body.data.phones?.length && !user.permissions.canManageEvents) {

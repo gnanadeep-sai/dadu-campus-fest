@@ -258,7 +258,10 @@ A concept counts as **demonstrated** only after the developer explained it, pred
 - **Request context** (introduced 2026-12-29): `AsyncLocalStorage`, like Python's `contextvars`, remembers who is asking. See `server/src/modules/activity/record.ts`.
 - **Reading instead of copying** (introduced 2026-12-29): the bell chooses lines from the activity log when someone looks, instead of saving a copy for each person. See `server/src/modules/updates/updates.ts`.
 - **Soft delete** (introduced 2026-12-30, their own idea): marking a row as removed instead of deleting it, so rows that point to it stay valid. See `removePeople` in `server/src/modules/roles/members.ts`.
-- Generics (`apiGet<T>`)
+- **Generics** (`apiGet<T>` in `client/src/lib/api.ts`): `T` is worked out from the schema that is passed in, so the result has the right type without writing it.
+- **Adding to a library's type**: `middleware/auth.ts` tells TypeScript that every Express request may carry `user`.
+- **Waiting for an answer from a popup**: `useConfirm` gives back a promise that finishes when someone presses a button.
+- **Money as whole paise**: decimals such as 80.10 are not exact, in JavaScript or in Python.
 - Environment settings (`env.ts`), the connection pool, Docker, Tailwind
 
 ## Next

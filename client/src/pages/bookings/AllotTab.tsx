@@ -1,5 +1,7 @@
 import { type AllotOrder, MAX_PRIORITY, type Venue, type WaitingRequest } from "@fest/shared";
 import { useState } from "react";
+import { Loading } from "../../components/Loading";
+import { Problem } from "../../components/Problem";
 import { field, mainButton, panelScroll, plainButton, toolbarButton } from "../../components/styles";
 import { useFlexibleAction, useSearchPlan, useSetByHand, useWaitingRequests } from "../../lib/allotment";
 import { formatDay, formatMinutes, formatTime } from "../../lib/time";
@@ -67,29 +69,12 @@ export function AllotTab({ userId }: { userId: string }) {
       />
     );
   }
-  if (requests.isPending || venues.isPending) {
-    return (
-      <p role="status" className="p-4">
-        Loading…
-      </p>
-    );
-  }
-  if (requests.isError || venues.isError) {
-    return (
-      <div role="alert" className="p-4">
-        <p>Could not load the requests.</p>
-        <button
-          type="button"
-          onClick={() => {
-            requests.refetch();
-            venues.refetch();
-          }}
-          className={`${mainButton} mt-3`}
-        >
-          Try again
-        </button>
-      </div>
-    );
+  if (!requests.data || !venues.data) {
+    const retry = () => {
+      requests.refetch();
+      venues.refetch();
+    };
+    return <Loading what="the requests" failed={requests.isError || venues.isError} onRetry={retry} inPanel />;
   }
 
   const next = steps[steps.indexOf(step) + 1];
@@ -160,7 +145,7 @@ function ReviewStep({ requests, venues, userId }: StepProps) {
       <p className="border-b border-line p-4 text-sm text-ink-soft">
         {requests.length === 0
           ? "No requests are waiting."
-          : "Reject what should not happen, set anything you want to decide yourself, and give important ones a priority: 1 is served first, and equal numbers are equals. Requests you leave alone take part too."}
+          : "Priority 1 is placed first. Requests without a priority are placed last."}
       </p>
       <ul className="divide-y divide-line">
         {requests.map((request) => {
@@ -174,14 +159,14 @@ function ReviewStep({ requests, venues, userId }: StepProps) {
                 <>
                   {isSet && <p className="basis-full text-brand-ink wrap-break-word">Set by hand: {describe(request, venues)}</p>}
                   <button type="button" onClick={() => setSetting(request)} className={toolbarButton}>
-                    {isSet ? "Change" : "Set by hand"}
+                    {isSet ? "Edit" : "Set by hand"}
                   </button>
                   <button type="button" disabled={action.isPending} onClick={() => setRejecting(request)} className={toolbarButton}>
                     Reject
                   </button>
                   {isSettled(request) ? (
-                    <span className="flex h-10 items-center px-2 text-ink-soft" title="Its room and start are set, so it goes before everything else">
-                      Goes first
+                    <span className="flex h-10 items-center px-2 text-ink-soft" title="Its room and start are set by hand">
+                      Placed first
                     </span>
                   ) : (
                     <select
@@ -237,7 +222,7 @@ function SearchStep({ requests, venues, order, onOrder, respectOrder, onRespectO
     .filter(({ byHand }) => byHand.priority !== null)
     .sort((a, b) => Number(isSettled(b)) - Number(isSettled(a)) || (a.byHand.priority ?? 0) - (b.byHand.priority ?? 0));
   const parts = [
-    { total: settled, label: "settled by hand" },
+    { total: settled, label: "with a room and time set by hand" },
     { total: priority, label: "with a priority" },
     { total: rest, label: rest === 1 ? "other request" : "other requests" },
   ].filter(({ total }) => total > 0);
@@ -258,11 +243,11 @@ function SearchStep({ requests, venues, order, onOrder, respectOrder, onRespectO
         )}
         {first.length > 0 && (
           <section>
-            <h3 className="font-medium">Served first</h3>
+            <h3 className="font-medium">Placed first</h3>
             <ul className="mt-1 space-y-1 text-ink-soft">
               {first.map((request) => (
                 <li key={request.id} className="wrap-break-word">
-                  {isSettled(request) ? "Settled" : `Priority ${request.byHand.priority}`}: <span className="text-ink">{request.purpose}</span>
+                  {isSettled(request) ? "Set by hand" : `Priority ${request.byHand.priority}`}: <span className="text-ink">{request.purpose}</span>
                   {isSetByHand(request) && ` · ${describe(request, venues)}`}
                 </li>
               ))}
@@ -282,10 +267,10 @@ function SearchStep({ requests, venues, order, onOrder, respectOrder, onRespectO
         <div>
           <label className="flex cursor-pointer items-center gap-2">
             <input type="checkbox" checked={respectOrder} onChange={(event) => onRespectOrder(event.target.checked)} className="size-4 accent-tick" />
-            Keep strictly to this order
+            Follow this order strictly
           </label>
           <p className="mt-1 text-ink-soft">
-            {respectOrder ? "Nobody loses out to help someone later in the order." : "Fits in as many requests as possible."} You see a draft first.
+            {respectOrder ? "Earlier requests never give way to later ones." : "Fits in as many requests as possible."} You see a draft first.
           </p>
         </div>
         <button type="button" disabled={parts.length === 0} onClick={onSearch} className={mainButton}>
@@ -296,14 +281,6 @@ function SearchStep({ requests, venues, order, onOrder, respectOrder, onRespectO
   );
 }
 
-function Problem({ error }: { error: Error | null }) {
-  if (!error) return null;
-  return (
-    <p role="alert" className="border-b border-line bg-danger-tint px-4 py-3 text-sm text-danger-ink">
-      {error.message}
-    </p>
-  );
-}
 
 const isSetByHand = ({ byHand }: WaitingRequest) => (byHand.venueId ?? byHand.startsAt ?? byHand.minutes) !== null;
 // With a room and a start there is nothing left to compete for.

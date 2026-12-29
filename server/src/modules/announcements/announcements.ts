@@ -3,9 +3,9 @@ import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { db } from "../../db";
 import { announcements, eventHelpers, events, passes, roles, users } from "../../db/schema";
+import { type Outcome, refuse } from "../../outcome";
 import { record } from "../activity/record";
 import { isDemoAccount, isMadeUp } from "../auth/demo";
-import { type Outcome, refuse } from "../bookings/bookings";
 import { NO_EVENT } from "../events/events";
 
 const MOST_SHOWN = 100;

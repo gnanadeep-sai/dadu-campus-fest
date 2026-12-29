@@ -7,7 +7,6 @@ import { shortTime } from "../../short-time";
 
 const MOST_FOUND = 8;
 const allWords = (text: string) => text.split(/\s+/).filter(Boolean);
-// % and _ mean "anything" in a search, so mark typed ones as ordinary characters.
 const containing = (word: string) => `%${word.replace(/[\\%_]/g, "\\$&")}%`;
 
 // Every word has to be somewhere in the line, so "drama refund" finds refunds of the Drama Club.

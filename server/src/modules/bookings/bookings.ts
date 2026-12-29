@@ -4,14 +4,10 @@ import { alias } from "drizzle-orm/pg-core";
 import { db, type Transaction } from "../../db";
 import { dbErrorCode, OVERLAP } from "../../db/errors";
 import { personName } from "../../db/person-name";
+import { type Outcome, type Refusal, refuse } from "../../outcome";
 import { shortTime, timeRange } from "../../short-time";
 import { changesBetween, record } from "../activity/record";
 import { bookings, events, festSettings, flexibleRequests, users, venues } from "../../db/schema";
-
-// Either it worked, or the reason it did not, with the HTTP status to send.
-export type Refusal = { ok: false; status: 400 | 403 | 404 | 409; error: string };
-export type Outcome = { ok: true; id: string } | Refusal;
-export const refuse = (status: Refusal["status"], error: string): Refusal => ({ ok: false, status, error });
 
 const MOST_SHOWN = 200;
 const REASON_BREAK = "; "; // between the reasons of blocks that were merged
@@ -109,7 +105,7 @@ export function saveSettings({ flexible, accepting }: ChangeBookingSettings): Pr
     }
     const next = { flexibleBookings: flexible ?? now.flexibleBookings, acceptingRequests: accepting ?? now.acceptingRequests };
     await tx.update(festSettings).set(next);
-    const readable = (settings: typeof next) => ({ "Kind of request": settings.flexibleBookings ? "Flexible" : "Normal", "New requests": settings.acceptingRequests ? "Accepted" : "Stopped" });
+    const readable = (settings: typeof next) => ({ "Request type": settings.flexibleBookings ? "Flexible" : "Normal", "New requests": settings.acceptingRequests ? "Accepted" : "Stopped" });
     const changes = changesBetween(readable(now), readable(next));
     if (changes.length > 0) await record(tx, { action: "settings.requests", changes });
     return { ok: true };

@@ -4,7 +4,6 @@ import { findSessionUser } from "../modules/auth/sessions";
 
 export const SESSION_COOKIE = "session";
 
-// Tells TypeScript that our requests may carry the logged-in user.
 declare global {
   namespace Express {
     interface Request {

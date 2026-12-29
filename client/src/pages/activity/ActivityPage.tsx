@@ -1,16 +1,16 @@
 import { type ActivityLine, activityLabels, formatRupees, LIMITS, LINES_PER_PAGE, type Named } from "@fest/shared";
 import { useEffect, useRef, useState } from "react";
 import { ArrowIcon } from "../../components/icons";
+import { Loading } from "../../components/Loading";
 import { Pager } from "../../components/Pager";
-import { fittedPage, mainButton, pageTitle, panel, panelScroll, toolbarButton, toolbarSearch } from "../../components/styles";
+import { fittedPage, pageTitle, panel, panelScroll, toolbarButton, toolbarSearch } from "../../components/styles";
 import { type FilterChanges, useActivity, useActivityFilter, useSettled } from "../../lib/activity";
-import { formatDay, formatTime } from "../../lib/time";
+import { formatMoment } from "../../lib/time";
 import { ActionFilter } from "./ActionFilter";
 import { ActivityLineItem } from "./ActivityLineItem";
 import { MoreFilters } from "./MoreFilters";
 
 const parts = { any: "Person", actor: "Done by", person: "Happened to" };
-const moment = (iso: string) => `${formatDay(iso)}, ${formatTime(iso)}`;
 
 // Everything anyone did. Only for admins.
 export function ActivityPage() {
@@ -29,11 +29,11 @@ export function ActivityPage() {
     ...filter.actions.map((action) => ({ text: activityLabels[action], without: { actions: filter.actions.filter((one) => one !== action).join(",") } })),
     ...(filter.person ? [{ text: `${parts[filter.part]}: ${names.person?.name}`, without: { person: undefined, part: undefined } }] : []),
     ...(filter.event ? [{ text: `Event: ${names.event?.name}`, without: { event: undefined } }] : []),
-    ...(filter.venue ? [{ text: `Venue: ${names.venue?.name}`, without: { venue: undefined } }] : []),
+    ...(filter.venue ? [{ text: `Room: ${names.venue?.name}`, without: { venue: undefined } }] : []),
     ...(filter.role ? [{ text: `Role: ${filter.role}`, without: { role: undefined } }] : []),
     ...(filter.outcome ? [{ text: filter.outcome === "done" ? "Done" : "Refused", without: { outcome: undefined } }] : []),
-    ...(filter.from ? [{ text: `From ${moment(filter.from)}`, without: { from: undefined } }] : []),
-    ...(filter.until ? [{ text: `Until ${moment(filter.until)}`, without: { until: undefined } }] : []),
+    ...(filter.from ? [{ text: `From ${formatMoment(filter.from)}`, without: { from: undefined } }] : []),
+    ...(filter.until ? [{ text: `Until ${formatMoment(filter.until)}`, without: { until: undefined } }] : []),
     ...(filter.least !== undefined ? [{ text: `At least ${formatRupees(filter.least)}`, without: { least: undefined } }] : []),
     ...(filter.most !== undefined ? [{ text: `At most ${formatRupees(filter.most)}`, without: { most: undefined } }] : []),
   ];
@@ -98,17 +98,8 @@ export function ActivityPage() {
               </div>
             )}
           </>
-        ) : isError ? (
-          <div role="alert" className="p-4">
-            <p>Could not load the log.</p>
-            <button type="button" onClick={() => refetch()} className={`${mainButton} mt-3`}>
-              Try again
-            </button>
-          </div>
         ) : (
-          <p role="status" className="p-4">
-            Loading…
-          </p>
+          <Loading what="the log" failed={isError} onRetry={refetch} inPanel />
         )}
       </div>
     </section>
@@ -141,5 +132,5 @@ function useNames(lines: ActivityLine[], { person, event, venue }: { person?: st
   const known = useRef(new Map<string, string>());
   for (const line of lines) for (const one of [line.actor, line.person, line.event, line.venue]) if (one && !known.current.has(one.id)) known.current.set(one.id, one.name);
   const named = (id: string | undefined, unknown: string): Named | undefined => (id ? { id, name: known.current.get(id) ?? unknown } : undefined);
-  return { person: named(person, "one person"), event: named(event, "one event"), venue: named(venue, "one venue") };
+  return { person: named(person, "one person"), event: named(event, "one event"), venue: named(venue, "one room") };
 }

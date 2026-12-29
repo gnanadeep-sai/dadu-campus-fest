@@ -6,27 +6,15 @@ import { db, type Transaction } from "../../db";
 import { dbErrorCode, UNIQUE_VIOLATION } from "../../db/errors";
 import { personName } from "../../db/person-name";
 import { type events, passes, users, wallets, walletTransactions } from "../../db/schema";
+import { type Outcome, refuse, Refused } from "../../outcome";
 import { record, thisIsAbout } from "../activity/record";
 import { findStall, stallClosed } from "./stalls";
 
-export type Refusal = { ok: false; status: 404 | 409; error: string };
-export type Outcome<T> = { ok: true; value: T } | Refusal;
-
-// Thrown inside a transaction, because throwing is what makes PostgreSQL undo everything in it.
-class Refused extends Error {
-  constructor(
-    readonly status: Refusal["status"],
-    message: string,
-  ) {
-    super(message);
-  }
-}
-
-async function attempt<T>(work: (tx: Transaction) => Promise<T>): Promise<Outcome<T>> {
+async function attempt<T>(work: (tx: Transaction) => Promise<T>): Promise<Outcome<{ value: T }>> {
   try {
     return { ok: true, value: await db.transaction(work) };
   } catch (err) {
-    if (err instanceof Refused) return { ok: false, status: err.status, error: err.message };
+    if (err instanceof Refused) return err.refusal;
     throw err;
   }
 }
@@ -67,7 +55,7 @@ export async function getWallet(userId: string, askedPage: number): Promise<Wall
 }
 
 // Adds the coupon's value to the balance. Returns the new balance.
-export function buyCoupon(userId: string, { amountPaise, requestKey }: BuyCoupon): Promise<Outcome<number>> {
+export function buyCoupon(userId: string, { amountPaise, requestKey }: BuyCoupon): Promise<Outcome<{ value: number }>> {
   return attempt(async (tx) => {
     await tx.insert(wallets).values({ userId }).onConflictDoNothing();
     // Locks this wallet: a second purchase for the same person waits here until we finish.
@@ -98,7 +86,7 @@ export function buyCoupon(userId: string, { amountPaise, requestKey }: BuyCoupon
 
 // Pays a stall. All of it happens or none of it does. Only the buyer's own request can do this, so
 // a stall can never take money by itself.
-export function payStall(userId: string, { code, amountPaise, note, requestKey }: z.output<typeof payStallSchema>): Promise<Outcome<Payment>> {
+export function payStall(userId: string, { code, amountPaise, note, requestKey }: z.output<typeof payStallSchema>): Promise<Outcome<{ value: Payment }>> {
   return attempt(async (tx) => {
     const stall = await findStall(code, tx);
     if (!stall) throw new Refused(404, "No stall has this code");
@@ -192,7 +180,7 @@ export async function refundPasses(tx: Transaction, which: SQL | undefined): Pro
 
 // Gives back the whole amount of one of the seller's own payments at the stall. Event passes are
 // refunded from the event instead, so that the pass goes too.
-export async function refund(sellerId: string, paymentId: string): Promise<Outcome<null>> {
+export async function refund(sellerId: string, paymentId: string): Promise<Outcome<{ value: null }>> {
   try {
     return await attempt(async (tx) => {
       const [payment] = await tx
@@ -230,7 +218,7 @@ export async function refund(sellerId: string, paymentId: string): Promise<Outco
     });
   } catch (err) {
     // The unique rule on refund_of refused a second refund, which also undid the balance.
-    if (dbErrorCode(err) === UNIQUE_VIOLATION) return { ok: false, status: 409, error: "This payment was already refunded" };
+    if (dbErrorCode(err) === UNIQUE_VIOLATION) return refuse(409, "This payment was already refunded");
     throw err;
   }
 }

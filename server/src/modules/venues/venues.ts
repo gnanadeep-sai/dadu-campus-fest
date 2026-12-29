@@ -4,14 +4,14 @@ import { readCsv } from "../../csv";
 import { db } from "../../db";
 import { dbErrorCode, UNIQUE_VIOLATION } from "../../db/errors";
 import { bookings, venues } from "../../db/schema";
+import { type Outcome, type Refusal, refuse } from "../../outcome";
 import { changesBetween, record } from "../activity/record";
-import { type Outcome, refuse, type Refusal } from "../bookings/bookings";
 
 export const listVenues = () => db.select().from(venues).orderBy(asc(venues.name));
 
 const readable = ({ name, capacity }: NewVenue) => ({ Name: name, Capacity: String(capacity) });
 
-const nameTaken = (name: string) => refuse(409, `There is already a venue called ${name}`);
+const nameTaken = (name: string) => refuse(409, `There is already a room called ${name}`);
 
 export async function addVenue(wanted: NewVenue): Promise<Outcome> {
   return db.transaction(async (tx) => {
@@ -33,7 +33,7 @@ export async function changeVenue(id: string, wanted: NewVenue): Promise<{ ok: t
       if (changes.length > 0) await record(tx, { action: "venues.change", venueId: id, changes });
       return true;
     });
-    if (!found) return refuse(404, "This venue no longer exists");
+    if (!found) return refuse(404, "This room no longer exists");
   } catch (err) {
     if (dbErrorCode(err) === UNIQUE_VIOLATION) return nameTaken(wanted.name);
     throw err;
@@ -50,7 +50,7 @@ export async function changeVenue(id: string, wanted: NewVenue): Promise<{ ok: t
 export async function importVenues(csv: string): Promise<{ results: VenueResult[] } | { error: string }> {
   const rows = readCsv(csv);
   if (/^(name|venue|room)$/i.test(rows[0]?.cells[0] ?? "")) rows.shift(); // the heading line
-  if (rows.length === 0) return { error: "This file has no venues in it" };
+  if (rows.length === 0) return { error: "This file has no rooms in it" };
   if (rows.length > MAX_VENUES) return { error: TOO_MANY_VENUES };
 
   const timesListed = new Map<string, number>();
@@ -88,7 +88,7 @@ export async function importVenues(csv: string): Promise<{ results: VenueResult[
         continue;
       }
       if ((timesListed.get(name.toLowerCase()) ?? 0) > 1) {
-        say("failed", "This venue is listed more than once");
+        say("failed", "This room is listed more than once");
         continue;
       }
       const venue = existing.get(name.toLowerCase());
@@ -98,12 +98,12 @@ export async function importVenues(csv: string): Promise<{ results: VenueResult[
           await record(tx, { action: "venues.add", venueId: added.id, details: `${read.data.capacity} people, from a file` });
           say("added", "Added");
         }
-        else say("failed", "Someone else just added this venue");
+        else say("failed", "Someone else just added this room");
       } else if (venue.capacity === read.data.capacity) {
         say("unchanged", "Already correct");
       } else if ((largest.get(venue.id) ?? 0) > read.data.capacity) {
         // Nobody reads 500 lines for this, so it is not done silently.
-        say("failed", `A booking for ${largest.get(venue.id)} people would no longer fit. Edit this room by hand to change it anyway`);
+        say("failed", `A booking for ${largest.get(venue.id)} people would no longer fit. Edit the room itself to change it anyway`);
       } else {
         await tx.update(venues).set({ capacity: read.data.capacity }).where(eq(venues.id, venue.id));
         await record(tx, { action: "venues.change", venueId: venue.id, details: "From a file", changes: changesBetween(readable(venue), readable({ ...venue, capacity: read.data.capacity })) });

@@ -253,5 +253,5 @@ if ((await db.$count(attendeePasses, isNotNull(attendeePasses.earliestEntry))) =
 
 const addedToLog = await fillActivity();
 
-console.log(`Seed complete: added ${addedVenues.length} venues, ${addedPeople} made-up people, ${addedBookings} bookings, ${requests.length} flexible requests, ${addedLines} wallet lines, ${addedEvents} events, ${addedPasses} passes, ${addedGuests} guests, check-in times for ${addedTimes} attendees, ${addedToLog} lines in the activity log`);
+console.log(`Seed complete: added ${addedVenues.length} rooms, ${addedPeople} made-up people, ${addedBookings} bookings, ${requests.length} flexible requests, ${addedLines} wallet lines, ${addedEvents} events, ${addedPasses} passes, ${addedGuests} guests, check-in times for ${addedTimes} attendees, ${addedToLog} lines in the activity log`);
 await pool.end();
