@@ -1,4 +1,4 @@
-import type { CalendarBooking, Placed, Venue, WaitingRequest } from "@fest/shared";
+import type { CalendarBooking, ClubWishes as Wishes, Placed, Venue } from "@fest/shared";
 import { type FormEvent, useState } from "react";
 import { Dialog } from "../../components/Dialog";
 import { field, mainButton, plainButton } from "../../components/styles";
@@ -9,7 +9,7 @@ export type Place = Pick<Placed, "venue" | "startsAt" | "endsAt">;
 
 interface ChangeDialogProps {
   place?: Place; // missing for a request that has no room yet
-  request: WaitingRequest;
+  request: Wishes;
   venues: Venue[];
   others: CalendarBooking[]; // everything that takes a room: booked, blocked, or in the draft
   onSave: (place: Place) => void;
@@ -17,7 +17,7 @@ interface ChangeDialogProps {
   onClose: () => void;
 }
 
-// Moves one booking of the draft, or gives a room to a request that got none. Nothing is saved on the server until the draft is approved.
+// Picks a room and time the club accepts: for a booking of the draft, a request that got no room, or an approved booking.
 export function ChangeDialog({ place, request, venues, others, onSave, onLeaveOut, onClose }: ChangeDialogProps) {
   const { minMinutes, maxMinutes, earliestStart, latestEnd, choices, anyRoom } = request;
   const rooms = roomsFor(request, venues);

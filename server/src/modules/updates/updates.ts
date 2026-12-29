@@ -9,10 +9,10 @@ const MOST_SHOWN = 50;
 // Worth telling the person it happened to.
 const personal: Action[] = [
   "passes.give", "passes.remove", "wallet.refund", "events.helper-add", "events.helper-remove", "guests.approve", "guests.reject",
-  "rooms.approve", "rooms.reject", "rooms.cancel", "people.role", "people.times", "people.rename",
+  "rooms.approve", "rooms.reject", "rooms.move", "rooms.cancel", "people.role", "people.times", "people.rename",
 ];
 // Worth telling everyone with a pass for the event, and its helpers.
-const aboutEvent: Action[] = ["events.cancel", "rooms.approve", "rooms.cancel"];
+const aboutEvent: Action[] = ["events.cancel", "rooms.approve", "rooms.move", "rooms.cancel"];
 
 // Nothing is stored for this: the updates are lines of the activity log, chosen for one person. So
 // cancelling an event for 2000 people writes one line, not 2000.
@@ -63,6 +63,8 @@ function inWords(line: Line, { id, role, permissions }: CurrentUser): Pick<Updat
   const event = eventName ?? "An event";
   const [change] = changes;
   const eventPage = permissions.canManageEvents ? `/event/${line.eventId}` : null;
+  // Where and when it is after a move.
+  const moved = changes.map(({ what, after }) => `New ${what.toLowerCase()}: ${after}`).join(" · ");
   const room = eventPage ?? (permissions.canRequestRooms ? "/bookings/mine" : null);
 
   // They only have a pass or help there. The details were written for the club, so they stay out.
@@ -70,6 +72,7 @@ function inWords(line: Line, { id, role, permissions }: CurrentUser): Pick<Updat
     const to = "/events/passes";
     if (action === "events.cancel") return { title: `${event} was cancelled`, text: "If you paid for your pass, the money is back in your wallet.", to };
     if (action === "rooms.approve") return { title: `${event} has a room`, text: [venueName, details?.split(" · ")[0]].filter(Boolean).join(", "), to };
+    if (action === "rooms.move") return { title: `${event} was moved`, text: moved, to };
     if (action === "rooms.cancel") return { title: `${event} lost its room`, text: "Your pass stays valid. A new room and time will be announced.", to };
     const renamed = changes.find(({ what }) => what === "Name");
     return { title: `${renamed?.before} has a new name`, text: `It is now called ${renamed?.after}.`, to };
@@ -94,6 +97,8 @@ function inWords(line: Line, { id, role, permissions }: CurrentUser): Pick<Updat
       return { title: `Room approved for ${event}`, text: [venueName, details].filter(Boolean).join(" · "), to: room };
     case "rooms.reject":
       return { title: `Room request rejected for ${event}`, text: [venueName, details].filter(Boolean).join(" · "), to: room };
+    case "rooms.move":
+      return { title: `${event} was moved`, text: moved, to: room };
     case "rooms.cancel":
       return { title: `${event} lost its room`, text: [venueName, details].filter(Boolean).join(" · "), to: room };
     case "people.role":

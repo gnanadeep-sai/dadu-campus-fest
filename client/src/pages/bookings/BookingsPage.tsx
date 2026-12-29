@@ -6,14 +6,15 @@ import { Loading } from "../../components/Loading";
 import { Problem } from "../../components/Problem";
 import { fittedPage, mainButton, pageTitle, panel, panelScroll, toolbarButton } from "../../components/styles";
 import { SectionTabs } from "../../components/Tabs";
-import { useFlexibleAction, useOwnRequests } from "../../lib/allotment";
+import { useFlexibleAction, useMoveBooking, useOwnRequests } from "../../lib/allotment";
 import { type BookingList, useBookingAction, useBookings, useBookingWindow } from "../../lib/bookings";
 import { formatRange } from "../../lib/time";
 import { NoRoomList } from "./NoRoomList";
 import { AllotTab } from "./AllotTab";
 import { Badge } from "./Badge";
 import { FlexibleItem } from "./FlexibleItem";
-import { RejectDialog } from "./RejectDialog";
+import { MoveDialog } from "./MoveDialog";
+import { ReasonDialog } from "./ReasonDialog";
 
 const emptyText: Record<BookingList, string> = {
   mine: "You have not requested a room yet.",
@@ -51,8 +52,10 @@ function BookingItems({ list, userId }: { list: BookingList; userId: string }) {
   const flexible = useOwnRequests(list === "mine");
   const action = useBookingAction();
   const flexibleAction = useFlexibleAction();
+  const move = useMoveBooking();
   const confirm = useConfirm();
-  const [rejecting, setRejecting] = useState<Booking | null>(null);
+  const [rejecting, setRejecting] = useState<Booking | null>(null); // or deleting, in the decided list
+  const [moving, setMoving] = useState<Booking | null>(null);
 
   async function cancel(booking: Booking) {
     const question = {
@@ -86,7 +89,7 @@ function BookingItems({ list, userId }: { list: BookingList; userId: string }) {
     return <Loading what="the bookings" failed={isError} onRetry={retry} inPanel />;
   }
   const own = flexible.data ?? [];
-  const problem = action.error ?? flexibleAction.error;
+  const problem = action.error ?? flexibleAction.error ?? move.error;
   return (
     <div className={panelScroll}>
       <Problem error={problem} />
@@ -113,6 +116,18 @@ function BookingItems({ list, userId }: { list: BookingList; userId: string }) {
                 Cancel booking
               </button>
             )}
+            {list === "decided" && booking.status === "approved" && canCancel(booking) && booking.requestedBy.id !== userId && (
+              <>
+                {booking.flexible && (
+                  <button type="button" disabled={move.isPending} onClick={() => setMoving(booking)} className={toolbarButton}>
+                    Edit
+                  </button>
+                )}
+                <button type="button" disabled={action.isPending} onClick={() => setRejecting(booking)} className={toolbarButton}>
+                  Delete
+                </button>
+              </>
+            )}
             {list === "waiting" &&
               (booking.requestedBy.id === userId ? (
                 <p className="text-ink-soft">Someone else has to decide your own request.</p>
@@ -135,11 +150,19 @@ function BookingItems({ list, userId }: { list: BookingList; userId: string }) {
         ))}
       </ul>
       {rejecting && (
-        <RejectDialog
+        <ReasonDialog
+          action={list === "decided" ? "Delete" : "Reject"}
           purpose={rejecting.purpose}
           requester={rejecting.requestedBy.name}
           onClose={() => setRejecting(null)}
-          onReject={(reason) => action.mutate({ id: rejecting.id, type: "reject", reason })}
+          onAgree={(reason) => action.mutate({ id: rejecting.id, type: list === "decided" ? "delete" : "reject", reason })}
+        />
+      )}
+      {moving && (
+        <MoveDialog
+          booking={moving}
+          onClose={() => setMoving(null)}
+          onSave={({ venue, startsAt, endsAt }) => move.mutate({ id: moving.id, venueId: venue.id, startsAt, endsAt })}
         />
       )}
     </div>
@@ -189,7 +212,7 @@ function BookingItem({ booking, showRequester, children }: BookingItemProps) {
           </p>
         )}
         {booking.cancellationReason && (
-          <p className="mt-1 text-danger-ink wrap-break-word">Cancelled by an admin: {booking.cancellationReason}</p>
+          <p className="mt-1 text-danger-ink wrap-break-word">Reason: {booking.cancellationReason}</p>
         )}
       </div>
       <div className="flex flex-wrap items-start gap-2 empty:hidden max-lg:mt-3">{children}</div>

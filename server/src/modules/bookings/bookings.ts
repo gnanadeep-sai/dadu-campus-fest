@@ -32,6 +32,7 @@ async function findBookings(where: SQL | undefined, order: SQL): Promise<Booking
       requestedBy: { id: requester.id, name: personName(requester) },
       decidedBy: sql<string | null>`${personName(decider)}`,
       clashes,
+      flexible: sql<boolean>`exists (select 1 from ${flexibleRequests} where ${flexibleRequests.bookingId} = ${bookings.id})`,
     })
     .from(bookings)
     .innerJoin(venues, eq(venues.id, bookings.venueId))
@@ -41,7 +42,7 @@ async function findBookings(where: SQL | undefined, order: SQL): Promise<Booking
     .orderBy(order, bookings.id)
     .limit(MOST_SHOWN);
 
-  return rows.map(({ booking, venue, requestedBy, decidedBy, clashes }) => ({
+  return rows.map(({ booking, venue, requestedBy, decidedBy, clashes, flexible }) => ({
     id: booking.id,
     venue,
     requestedBy,
@@ -55,6 +56,7 @@ async function findBookings(where: SQL | undefined, order: SQL): Promise<Booking
     rejectionReason: booking.rejectionReason,
     cancellationReason: booking.cancellationReason,
     clashes,
+    flexible,
   }));
 }
 
@@ -314,6 +316,29 @@ export async function cancelBooking(id: string, userId: string): Promise<Outcome
   if (booking.status === "rejected" || booking.status === "cancelled") {
     return refuse(409, `This booking was already ${booking.status}`);
   }
+  return refuse(409, "This booking has already started");
+}
+
+// A coordinator or admin takes back an approved booking. It is kept as cancelled, with the reason.
+export async function deleteBooking(id: string, deciderId: string, reason: string): Promise<Outcome> {
+  const deleted = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(bookings)
+      .set({ status: "cancelled", cancellationReason: reason })
+      .where(and(eq(bookings.id, id), eq(bookings.status, "approved"), ne(bookings.requestedBy, deciderId), gt(bookings.startsAt, new Date())))
+      .returning();
+    if (row) {
+      const details = `${timeRange(row.startsAt, row.endsAt)} · ${reason}`;
+      await record(tx, { action: "rooms.cancel", personId: row.requestedBy, eventId: row.eventId, venueId: row.venueId, details });
+    }
+    return row;
+  });
+  if (deleted) return { ok: true, id };
+
+  const [booking] = await db.select().from(bookings).where(eq(bookings.id, id));
+  if (!booking || booking.status === "blocked") return refuse(404, "This booking no longer exists");
+  if (booking.requestedBy === deciderId) return refuse(403, "Cancel your own booking under My requests");
+  if (booking.status !== "approved") return refuse(409, `This booking is ${booking.status}`);
   return refuse(409, "This booking has already started");
 }
 

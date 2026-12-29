@@ -69,6 +69,9 @@ Learning matters as much as shipping. Keep replies calm and short, with one main
 - [x] Booking: request, approve or reject with a reason, cancel, no-overlap rule in PostgreSQL, one scrollable timeline of all venues, booking hours set by an admin (`fest_settings`), rooms blocked by an admin (status `blocked`)
 - [x] Flexible booking: clubs give durations, cutoffs and preferences, and a coordinator reviews, sets things by hand, orders priorities and allots everyone together (`docs/flexible-booking.md`). Built before the wallet at the developer's request
 - [x] Wallet: buy coupons of any amount into one balance (their decision, 2026-12-27), pay a stall by scanning its permanent QR or typing its 4-digit code (their decision, 2026-12-29), stalls see payments live and refund them. Rules in `docs/architecture.md`. Still to try with a real camera
+- [x] Changing approved bookings (their request, 2026-12-30): coordinators and admins move one within what the club asked for, or delete it with a reason. The club and people with a pass are told
+- [ ] Approve a room request with an optional note for the club (their request, 2026-12-30)
+- [ ] Revoke the QR of an approved guest (their request, 2026-12-30)
 - [x] Booking settings (their decision, 2026-12-28): an admin chooses flexible or normal requests for the whole fest, and can only switch once every waiting request is decided. An admin can also stop and start new requests
 - [x] Venues: an admin adds and edits them, one by one or by CSV (`name,capacity`), and deletes them (their request, 2026-12-30). This sets `venues.deleted_at`: any new query that offers rooms must leave out deleted ones
 - [ ] Rest of the booking additions: clubs can edit a waiting request; the flexible form warns about small or taken rooms; requests whose time has passed stop saying "Waiting"; clubs are told about decisions
@@ -98,7 +101,7 @@ Learning matters as much as shipping. Keep replies calm and short, with one main
 3. **Activity graph** (their idea, 2026-12-27): activity over about the last 6 hours, counting coupon redemptions and QR scans. Needs the wallet and check-in first; fits next to Fest Pulse.
 
 ## Known issues
-- With demo login on, the demo admin and coordinator can decide, cancel and block real people's bookings, and change the booking hours. Decide before going online.
+- With demo login on, the demo admin and coordinator can decide, move, delete and block real people's bookings, and the demo admin can change the booking hours and delete rooms. Decide before going online.
 - `bookings_no_overlap` exists only in the migrations (`0010`, changed in `0012`), not in `schema.ts`: Drizzle cannot describe it.
 - `npm audit` reports 4 moderate warnings from drizzle-kit's old esbuild dependency. Development-only; the suggested fix is a breaking downgrade.
 - Locally the API port is `API_PORT`, because preview tools set `PORT` for the Vite page. Hosts set `PORT`.

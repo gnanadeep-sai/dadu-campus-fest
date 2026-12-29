@@ -9,7 +9,7 @@ import { useVenues } from "../../lib/venues";
 import { ByHandDialog } from "./ByHandDialog";
 import { DraftView } from "./DraftView";
 import { FlexibleItem } from "./FlexibleItem";
-import { RejectDialog } from "./RejectDialog";
+import { ReasonDialog } from "./ReasonDialog";
 
 const orders: { value: AllotOrder; label: string }[] = [
   { value: "first", label: "First come, first served" },
@@ -193,11 +193,12 @@ function ReviewStep({ requests, venues, userId }: StepProps) {
       </ul>
       {setting && <ByHandDialog request={setting} venues={venues} onClose={() => setSetting(null)} />}
       {rejecting && (
-        <RejectDialog
+        <ReasonDialog
+          action="Reject"
           purpose={rejecting.purpose}
           requester={rejecting.requestedBy.name}
           onClose={() => setRejecting(null)}
-          onReject={(reason) => action.mutate({ id: rejecting.id, type: "reject", reason })}
+          onAgree={(reason) => action.mutate({ id: rejecting.id, type: "reject", reason })}
         />
       )}
     </>

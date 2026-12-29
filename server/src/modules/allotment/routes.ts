@@ -1,10 +1,11 @@
-import { byHandSchema, confirmPlanSchema, newFlexibleRequestSchema, rejectBookingSchema, type SearchLine, searchPlanSchema } from "@fest/shared";
+import { byHandSchema, confirmPlanSchema, moveBookingSchema, newFlexibleRequestSchema, rejectBookingSchema, type SearchLine, searchPlanSchema } from "@fest/shared";
 import { type Request, Router } from "express";
 import { z } from "zod";
 import { requirePermission, userOf } from "../../middleware/auth";
 import { badRequest, refused } from "../../outcome";
+import { moveBooking } from "./move";
 import { confirmPlan, makeDraft, setByHand } from "./plan";
-import { addRequest, listOwnRequests, listWaitingRequests, rejectRequest, withdrawRequest } from "./requests";
+import { addRequest, listOwnRequests, listWaitingRequests, rejectRequest, wishesOf, withdrawRequest } from "./requests";
 
 export const allotmentRouter = Router();
 
@@ -14,6 +15,21 @@ const canApprove = requirePermission("canApproveBookings");
 allotmentRouter.param("id", (_req, res, next, id) => {
   if (z.uuid().safeParse(id).success) return next();
   res.status(404).json({ error: "This request no longer exists" });
+});
+
+// The id is that of the booking.
+allotmentRouter.get("/bookings/:id/wishes", canApprove, async (req: Request<{ id: string }>, res) => {
+  const wishes = await wishesOf(req.params.id);
+  if (wishes) res.json(wishes);
+  else res.status(404).json({ error: "The club asked for exactly this room and time" });
+});
+
+allotmentRouter.post("/bookings/:id/move", canApprove, async (req: Request<{ id: string }>, res) => {
+  const body = moveBookingSchema.safeParse(req.body);
+  if (!body.success) return badRequest(res, body.error);
+  const outcome = await moveBooking(req.params.id, userOf(req as Request).id, body.data);
+  if (outcome.ok) res.json(null);
+  else refused(res, outcome);
 });
 
 allotmentRouter.get("/requests/mine", canRequest, async (req, res) => {

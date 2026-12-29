@@ -404,3 +404,101 @@ it("no longer gives out a room that was deleted", async () => {
   const [waiting] = (await get(coordinator, "/requests/waiting").expect(200)).body;
   expect(waiting.choices[0].venue).toBe("Hall (deleted)");
 });
+
+describe("changing an approved booking", () => {
+  // Allots everything that waits, and returns the only booking.
+  const allot = async (extra: object = {}) => {
+    await ask(extra);
+    await post(coordinator, "/confirm", planOf(await draftFor())).expect(200);
+    const [booking] = await bookingsNow();
+    if (!booking) throw new Error("Nothing was allotted");
+    return booking;
+  };
+  const move = (id: string, from: string, to: string, cookie = coordinator, venueId = hall) =>
+    post(cookie, `/bookings/${id}/move`, { venueId, startsAt: at(from), endsAt: at(to) });
+  const remove = (id: string, cookie = coordinator, reason = "Water leak") =>
+    request(app).post(`/api/bookings/${id}/delete`).set("Cookie", cookie).send({ reason });
+
+  it("moves it within what the club asked for, and tells the club", async () => {
+    const { id } = await allot({ headcount: 50, choices: [{ venueId: hall, startsAt: null }] });
+    expect((await get(coordinator, `/bookings/${id}/wishes`).expect(200)).body).toMatchObject({ minMinutes: 120, anyRoom: true });
+    await move(id, "17:00", "19:00", coordinator, studio).expect(200);
+    expect((await bookingsNow())[0]).toMatchObject({ venueId: studio, startsAt: new Date(at("17:00")), status: "approved" });
+    const [update] = (await request(app).get("/api/updates").set("Cookie", club).expect(200)).body.updates;
+    expect(update.title).toBe("Dance practice was moved");
+    expect(update.text).toContain("New room: Studio");
+    expect(update.text).toContain("New time: ");
+  });
+
+  it("refuses anything the club did not accept", async () => {
+    const { id } = await allot({ choices: [{ venueId: hall, startsAt: null }], anyRoom: false, headcount: 50 });
+    await move(id, "13:00", "15:00").expect(400); // too early
+    await move(id, "19:00", "21:00").expect(400); // too late
+    await move(id, "15:00", "18:00").expect(400); // too long
+    await move(id, "15:00", "17:00", coordinator, studio).expect(400); // another room
+    await move(id, "15:10", "17:10").expect(400); // not on the half hour
+    await move(id, "15:00", "17:00").expect(200);
+  });
+
+  it("refuses a room that is too small, taken or deleted", async () => {
+    const { id } = await allot({ latestEnd: at("16:00") });
+    await move(id, "14:00", "16:00", coordinator, studio).expect(400); // 80 people, 60 fit
+    await db.update(flexibleRequests).set({ headcount: 10, latestEnd: new Date(at("20:00")) });
+    const other = await askExact("17:00", "18:00");
+    await request(app).post(`/api/bookings/${other}/approve`).set("Cookie", coordinator).expect(200);
+    await move(id, "16:30", "18:30").expect(409);
+    await move(id, "15:00", "17:00").expect(200); // overlaps only itself
+    await db.update(venues).set({ deletedAt: new Date() }).where(eq(venues.id, studio));
+    await move(id, "14:00", "16:00", coordinator, studio).expect(404);
+  });
+
+  it("is for others with the permission, and only before the start", async () => {
+    const { id } = await allot();
+    for (const cookie of [club, otherClub]) {
+      await get(cookie, `/bookings/${id}/wishes`).expect(403);
+      await move(id, "15:00", "17:00", cookie).expect(403);
+      await remove(id, cookie).expect(403);
+    }
+    // Nobody changes their own, whatever their role.
+    const own = await askExact("09:00", "10:00", coordinator);
+    const second = await loginAs("coordinator", "second@example.com");
+    await request(app).post(`/api/bookings/${own}/approve`).set("Cookie", second).expect(200);
+    await move(own, "15:00", "17:00").expect(403);
+    await remove(own).expect(403);
+    await db.update(bookings).set({ startsAt: new Date(Date.now() - 60_000), endsAt: new Date(Date.now() + 60_000) }).where(eq(bookings.id, id));
+    await move(id, "15:00", "17:00").expect(409);
+    await remove(id).expect(409);
+  });
+
+  it("cannot move a normal booking, but can delete it", async () => {
+    const id = await askExact("10:00", "11:00");
+    await move(id, "15:00", "17:00").expect(409); // still waiting
+    await remove(id).expect(409);
+    await request(app).post(`/api/bookings/${id}/approve`).set("Cookie", coordinator).expect(200);
+    await get(coordinator, `/bookings/${id}/wishes`).expect(404);
+    await move(id, "15:00", "17:00").expect(409);
+    await remove(id, coordinator, "").expect(400);
+    await remove(id).expect(200);
+    await remove(id).expect(409);
+    expect((await bookingsNow())[0]).toMatchObject({ status: "cancelled", cancellationReason: "Water leak" });
+  });
+
+  it("frees the event for a new request after deleting", async () => {
+    const { id, eventId } = await allot();
+    await remove(id).expect(200);
+    await post(club, "/requests", { ...details(), eventId }).expect(201);
+    const [update] = (await request(app).get("/api/updates").set("Cookie", club).expect(200)).body.updates;
+    expect(update).toMatchObject({ title: "Dance practice lost its room" });
+    expect(update.text).toContain("Water leak");
+  });
+
+  it("never ends up in two rooms' way when two people move at once", async () => {
+    const { id } = await allot({ headcount: 50 });
+    const other = await askExact("09:00", "10:00", otherClub);
+    await request(app).post(`/api/bookings/${other}/approve`).set("Cookie", coordinator).expect(200);
+    const replies = await Promise.all([move(id, "14:00", "16:00", coordinator, studio), move(id, "16:00", "18:00", coordinator, studio), remove(id)]);
+    expect(replies.every(({ status }) => status === 200 || status === 409)).toBe(true);
+    const mine = (await bookingsNow()).filter((one) => one.id === id);
+    expect(mine[0]?.status).toBe("cancelled");
+  });
+});

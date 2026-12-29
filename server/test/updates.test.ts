@@ -4,7 +4,7 @@ import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { app } from "../src/app";
 import { db, pool } from "../src/db";
-import { bookings, passes, users, venues, wallets } from "../src/db/schema";
+import { bookings, festSettings, flexibleRequests, passes, users, venues, wallets } from "../src/db/schema";
 import { addEventFor, addExactRequest, clearEvents, idOf, loginAs } from "./helpers";
 
 const get = (cookie: string, path: string) => request(app).get(`/api${path}`).set("Cookie", cookie);
@@ -140,5 +140,31 @@ describe("the number on the bell", () => {
   it("needs a login", async () => {
     await request(app).get("/api/updates").expect(401);
     await request(app).post("/api/updates/seen").send({ upTo: 1 }).expect(401);
+  });
+});
+
+describe("a booking changed by a coordinator", () => {
+  it("tells people with a pass about a move and about losing the room", async () => {
+    const booking = await requestRoom();
+    const event = await eventOf(booking);
+    await post(coordinator, `/bookings/${booking}/approve`).expect(200);
+    await take(student, event);
+    const [small] = await db.insert(venues).values({ name: "Small Hall", capacity: 20 }).returning();
+    await db.insert(flexibleRequests).values({
+      requestedBy: await idOf(club), eventId: event, purpose: "Star Night", headcount: 5, minMinutes: 60, maxMinutes: 60,
+      earliestStart: inHours(1), latestEnd: inHours(12), anyRoom: true, status: "placed", bookingId: booking,
+    });
+    const start = Math.ceil(inHours(7).getTime() / 1_800_000) * 1_800_000;
+    const place = { venueId: small?.id, startsAt: new Date(start).toISOString(), endsAt: new Date(start + 3_600_000).toISOString() };
+    await db.update(festSettings).set({ bookingsOpenAt: inHours(-24), bookingsCloseAt: inHours(48) });
+    await post(coordinator, `/allotment/bookings/${booking}/move`, place).expect(200);
+    const [moved] = (await load(student)).updates;
+    expect(moved).toMatchObject({ title: "Star Night was moved", to: "/events/passes" });
+    expect(moved?.text).toContain("New room: Small Hall");
+    await post(coordinator, `/bookings/${booking}/delete`, { reason: "Water leak" }).expect(200);
+    const [lost] = (await load(student)).updates;
+    expect(lost?.title).toBe("Star Night lost its room");
+    expect(lost?.text).not.toContain("Water leak"); // written for the club
+    expect(await titles(other)).toEqual([]);
   });
 });

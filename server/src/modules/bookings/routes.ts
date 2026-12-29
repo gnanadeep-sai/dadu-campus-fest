@@ -1,4 +1,4 @@
-import { bookingWindowSchema, changeBookingSettingsSchema, newBlockSchema, newBookingSchema, rejectBookingSchema } from "@fest/shared";
+import { bookingWindowSchema, changeBookingSettingsSchema, deleteBookingSchema, newBlockSchema, newBookingSchema, rejectBookingSchema } from "@fest/shared";
 import { type Request, Router } from "express";
 import { z } from "zod";
 import { requirePermission, userOf } from "../../middleware/auth";
@@ -8,6 +8,7 @@ import {
   blockRooms,
   cancelBooking,
   decideBooking,
+  deleteBooking,
   getRules,
   getSettings,
   listCalendar,
@@ -102,6 +103,15 @@ bookingsRouter.post("/:id/reject", canApprove, async (req: Request<{ id: string 
   if (!body.success) return badRequest(res, body.error);
   const decision = { status: "rejected" as const, reason: body.data.reason };
   const outcome = await decideBooking(req.params.id, userOf(req as Request).id, decision);
+  if (outcome.ok) res.json(null);
+  else refused(res, outcome);
+});
+
+// An approved booking of someone else. Its event stays, without a room.
+bookingsRouter.post("/:id/delete", canApprove, async (req: Request<{ id: string }>, res) => {
+  const body = deleteBookingSchema.safeParse(req.body);
+  if (!body.success) return badRequest(res, body.error);
+  const outcome = await deleteBooking(req.params.id, userOf(req as Request).id, body.data.reason);
   if (outcome.ok) res.json(null);
   else refused(res, outcome);
 });

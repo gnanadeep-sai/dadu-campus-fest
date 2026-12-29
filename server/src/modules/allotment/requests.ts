@@ -1,4 +1,4 @@
-import type { FlexibleRequest, NewFlexibleRequest, WaitingRequest } from "@fest/shared";
+import type { ClubWishes, FlexibleRequest, NewFlexibleRequest, WaitingRequest } from "@fest/shared";
 import { and, asc, desc, eq, gt, inArray, isNull, ne, type SQL } from "drizzle-orm";
 import { db } from "../../db";
 import { personName } from "../../db/person-name";
@@ -11,7 +11,7 @@ import { eventToBook, festTimes, refuseIfClosed } from "../bookings/bookings";
 
 const MOST_SHOWN = 200;
 
-async function findRequests(where: SQL | undefined, order: SQL): Promise<WaitingRequest[]> {
+async function findRequests(where: SQL | undefined, order: SQL) {
   const rows = await db
     .select({
       request: flexibleRequests,
@@ -31,9 +31,8 @@ async function findRequests(where: SQL | undefined, order: SQL): Promise<Waiting
     .where(inArray(flexibleChoices.requestId, ids))
     .orderBy(flexibleChoices.rank);
 
-  return rows.flatMap(({ request, requestedBy }) => {
+  return rows.map(({ request, requestedBy }) => {
     const { id, purpose, headcount, requirements, minMinutes, maxMinutes, anyRoom, status, rejectionReason } = request;
-    if (status === "placed") return []; // it is a booking now, and shown as one
     return {
       id,
       requestedBy,
@@ -60,8 +59,21 @@ async function findRequests(where: SQL | undefined, order: SQL): Promise<Waiting
   });
 }
 
+// The ones that got a room are bookings now, and shown as such.
+async function findUnplaced(where: SQL | undefined, order: SQL): Promise<WaitingRequest[]> {
+  return (await findRequests(where, order)).flatMap(({ status, ...request }) => (status === "placed" ? [] : [{ ...request, status }]));
+}
+
+// What the club of an approved booking asked for. Nothing for a normal booking.
+export async function wishesOf(bookingId: string): Promise<ClubWishes | undefined> {
+  const [request] = await findRequests(eq(flexibleRequests.bookingId, bookingId), asc(flexibleRequests.createdAt));
+  if (!request) return undefined;
+  const { status: _status, rejectionReason: _reason, byHand: _byHand, ...wishes } = request;
+  return wishes;
+}
+
 export async function listOwnRequests(userId: string): Promise<FlexibleRequest[]> {
-  const own = await findRequests(
+  const own = await findUnplaced(
     and(eq(flexibleRequests.requestedBy, userId), ne(flexibleRequests.status, "placed")),
     desc(flexibleRequests.createdAt),
   );
@@ -79,7 +91,7 @@ export function closeGaps(requests: { id: string; priority: number | null; isSet
 }
 
 export async function listWaitingRequests(): Promise<WaitingRequest[]> {
-  const waiting = await findRequests(
+  const waiting = await findUnplaced(
     and(eq(flexibleRequests.status, "waiting"), gt(flexibleRequests.latestEnd, new Date())),
     asc(flexibleRequests.createdAt),
   );

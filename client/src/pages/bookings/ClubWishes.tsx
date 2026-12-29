@@ -1,14 +1,14 @@
-import type { Venue, WaitingRequest } from "@fest/shared";
+import type { ClubWishes as Wishes, Venue } from "@fest/shared";
 import { formatDay, formatMinutes, formatRange, formatTime } from "../../lib/time";
 
-type Choice = WaitingRequest["choices"][number];
+type Choice = Wishes["choices"][number];
 
 // The rooms a club can use: big enough, and one it listed unless any room is fine.
-export const roomsFor = ({ headcount, anyRoom, choices }: WaitingRequest, venues: Venue[]) =>
+export const roomsFor = ({ headcount, anyRoom, choices }: Wishes, venues: Venue[]) =>
   venues.filter(({ id, capacity }) => capacity >= headcount && (anyRoom || choices.some(({ venueId }) => venueId === id)));
 
 // What the club asked for, above the fields where a coordinator decides something else.
-export function ClubWishes({ request, onUse }: { request: WaitingRequest; onUse: (choice: Choice) => void }) {
+export function ClubWishes({ request, onUse }: { request: Wishes; onUse: (choice: Choice) => void }) {
   const { minMinutes, maxMinutes, earliestStart, latestEnd, choices, anyRoom } = request;
   return (
     <section className="rounded-lg border border-line p-3">

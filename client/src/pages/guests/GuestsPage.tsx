@@ -11,7 +11,7 @@ import { usePages } from "../../components/usePages";
 import { guestLink, useApproveGuest, useGuests, useRejectGuest, useSendPass } from "../../lib/guests";
 import { formatMoment } from "../../lib/time";
 import { Badge } from "../bookings/Badge";
-import { RejectDialog } from "../bookings/RejectDialog";
+import { ReasonDialog } from "../bookings/ReasonDialog";
 import { GuestFacts } from "./GuestFacts";
 
 const lists = [
@@ -124,11 +124,12 @@ function GuestRequests({ list, empty }: (typeof lists)[number]) {
         </div>
       )}
       {rejecting && (
-        <RejectDialog
+        <ReasonDialog
+          action="Reject"
           purpose={rejecting.name}
           requester={rejecting.club}
           onClose={() => setRejecting(null)}
-          onReject={(reason) => {
+          onAgree={(reason) => {
             setNote(null);
             reject.mutate({ guest: rejecting, reason });
           }}

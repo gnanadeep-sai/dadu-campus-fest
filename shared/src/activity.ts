@@ -52,6 +52,7 @@ export const activityGroups = {
     "rooms.preset": "Set a request by hand",
     "rooms.approve": "Approve a room",
     "rooms.reject": "Reject a room request",
+    "rooms.move": "Move a booking",
     "rooms.cancel": "Cancel a room",
     "rooms.block": "Block a room",
     "rooms.unblock": "Unblock a room",

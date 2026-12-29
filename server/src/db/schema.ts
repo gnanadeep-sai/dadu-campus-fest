@@ -183,7 +183,7 @@ export const bookings = pgTable(
     decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "restrict" }),
     decidedAt: timestamp("decided_at", { withTimezone: true }),
     rejectionReason: text("rejection_reason"),
-    cancellationReason: text("cancellation_reason"), // only when an admin cancelled it to block the room
+    cancellationReason: text("cancellation_reason"), // only when someone other than the club cancelled it
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   // "blocked" is not a booking: an admin closed the room for that time. Keeping it in this table

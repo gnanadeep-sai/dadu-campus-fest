@@ -1,8 +1,10 @@
 import {
   type ByHand,
+  clubWishesSchema,
   type ConfirmPlan,
   type Draft,
   flexibleRequestSchema,
+  type MoveBooking,
   type NewFlexibleRequest,
   searchLineSchema,
   type SearchPlan,
@@ -30,6 +32,21 @@ export function useWaitingRequests(enabled = true) {
     queryFn: () => apiGet("/allotment/requests/waiting", z.array(waitingRequestSchema)),
     refetchInterval: HALF_A_MINUTE,
     enabled,
+  });
+}
+
+// What the club of an approved booking asked for.
+export function useWishes(bookingId: string) {
+  return useQuery({
+    queryKey: [...BOOKINGS, "wishes", bookingId],
+    queryFn: () => apiGet(`/allotment/bookings/${bookingId}/wishes`, clubWishesSchema),
+  });
+}
+
+export function useMoveBooking() {
+  return useMutation({
+    mutationFn: ({ id, ...place }: MoveBooking & { id: string }) => apiPost(`/allotment/bookings/${id}/move`, place, z.null()),
+    onSettled: useRefreshBookings(),
   });
 }
 

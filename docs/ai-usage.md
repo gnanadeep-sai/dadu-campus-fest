@@ -491,7 +491,7 @@ Full prompts, word for word: [prompts.md](prompts.md).
 ### 2026-12-30: Wording and code clean-up
 - **Prompts:** 317 to 319. A review of everything that felt artificial (no code changed), then its sections 1 to 5 and `architecture.md`.
 - **AI produced:** one name for each thing people read ("room", "entry times", "Take payments"), shorter texts, one way to show loading, errors and dates, the upload popup built on the shared one, filters that work alike, a shorter log line, one list instead of two on the dashboard, sample events with different names, one way for the server to refuse (`server/src/outcome.ts`), and two long functions split into parts.
-- **AI choices to review:** the names it settled on; the refresh button on the Sales page now really asks for new payments.
+- **AI choices to review:** the names it settled on.
 - **Not done:** an automatic formatter, because it would hide these changes among thousands of others.
 - **Tested by the AI:** all tests; the changed pages in the browser as the demo admin, some at phone size.
 - **Developer review:** pending.
@@ -501,6 +501,13 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **AI produced:** migration `0037`, the rules, the Delete button in the edit popup with the list of what gets cancelled, and tests.
 - **AI choices to review:** a room with bookings can be deleted after the admin agrees to cancel them; past bookings keep its name; a room added later with the same name is a new one.
 - **Tested by the AI:** all tests; in the browser, deleting an empty room, and the list for a booked one without going through with it.
+- **Developer review:** pending.
+
+### 2026-12-30: Changing approved bookings
+- **Prompt:** "add an ability for them to modify (as long as it is within what club selected) and delete the bookings. the club will be notified of the same and so will its pass buyers."
+- **AI produced:** moving and deleting on the server, the Edit and Delete buttons in the Decided list, the news in the bell, and tests.
+- **AI choices to review:** a normal booking can be deleted but not moved; deleting needs a reason; nobody can change their own booking this way; nothing can be changed after the start.
+- **Tested by the AI:** all tests, and moving and deleting a temporary booking in the browser.
 - **Developer review:** pending.
 
 ## Chat links

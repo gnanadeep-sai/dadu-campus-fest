@@ -2395,6 +2395,26 @@ do admins or coordinators have ability to modify or delete approved bookings?
 if someone buys a pass of a tba event, are they notified when the room is booked
 ```
 
+**324.** 02:47
+```text
+add an ability for them to modify (as long as it is within what club selected) and delete the bookings. the club will be notified of the same and so will its pass buyers.
+```
+
+**325.** 02:56
+```text
+I've committed it
+```
+
+**326.** 02:57
+```text
+add an option to approve with a note
+```
+
+**327.** 03:00
+```text
+add an option to revoke qr of an approved guest
+```
+
 ## Side chat, 2026-12-25
 
 A side chat split off from the main session.

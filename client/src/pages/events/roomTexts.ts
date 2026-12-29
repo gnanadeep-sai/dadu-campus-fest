@@ -7,5 +7,5 @@ export const roomTexts: Record<RoomState["state"], string> = {
   booked: "Room confirmed",
   rejected: "Room request rejected",
   late: "Room request not decided in time",
-  cancelled: "Room taken back by an admin",
+  cancelled: "Room taken back",
 };

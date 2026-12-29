@@ -65,6 +65,13 @@ export const flexibleRequestSchema = z.object({
 });
 export type FlexibleRequest = z.infer<typeof flexibleRequestSchema>;
 
+// What a club accepts, for whoever moves its approved booking.
+export const clubWishesSchema = flexibleRequestSchema.omit({ status: true, rejectionReason: true });
+export type ClubWishes = z.infer<typeof clubWishesSchema>;
+
+export const moveBookingSchema = z.object({ venueId: z.uuid("Choose a room"), startsAt: halfHour, endsAt: halfHour });
+export type MoveBooking = z.infer<typeof moveBookingSchema>;
+
 export const MAX_PRIORITY = 9;
 
 // What a coordinator decides about a request before the allotment. Empty parts are left to it.

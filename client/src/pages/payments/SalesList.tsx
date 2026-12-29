@@ -22,13 +22,13 @@ interface SalesListProps {
 // What a stall took in, the newest first. Shown on the Sales page.
 export function SalesList({ title, problem, action }: SalesListProps) {
   const { page, openPage, top, rows } = usePages();
-  const { data, isError, refetch } = useSales(page);
+  const { data, isError, refetch, dataUpdatedAt, errorUpdatedAt } = useSales(page);
 
   return (
     <div ref={top} className={`${panel} min-w-0 scroll-mt-4 md:flex md:flex-1`}>
       <div className="flex min-h-14 shrink-0 items-center justify-between gap-4 border-b border-line py-2 pr-3 pl-4">
         <h2 className="font-semibold">{title}</h2>
-        <RefreshButton onRefresh={refetch} />
+        <RefreshButton updatedAt={Math.max(dataUpdatedAt, errorUpdatedAt)} />
       </div>
       <div ref={rows} className={panelScroll}>
         <Problem error={problem} />

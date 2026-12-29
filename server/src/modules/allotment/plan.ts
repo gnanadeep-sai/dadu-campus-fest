@@ -9,6 +9,7 @@ import { shortTime, timeRange } from "../../short-time";
 import { record } from "../activity/record";
 import { festTimes, takesRoom } from "../bookings/bookings";
 import { Allotment, countPlaced, type Problem, type Progress, search, SETTLED, type Wish } from "./allot";
+import { fitsWishes } from "./fits";
 import { closeGaps, GONE, notWaiting } from "./requests";
 
 const MINUTE = 60_000;
@@ -247,22 +248,8 @@ export async function confirmPlan(coordinatorId: string, { placed }: ConfirmPlan
         ) {
           throw changed();
         }
-        const roomAccepted =
-          request.anyRoom ||
-          choices.some(
-            (choice) =>
-              choice.requestId === id &&
-              choice.venueId === venueId &&
-              (choice.startsAt === null || choice.startsAt.getTime() === startsAt.getTime()),
-          );
-        const fits =
-          roomAccepted &&
-          room.capacity >= request.headcount &&
-          startsAt >= request.earliestStart &&
-          endsAt <= request.latestEnd &&
-          length >= request.minMinutes &&
-          length <= request.maxMinutes;
-        if (!fits) throw new Refused(400, `"${request.purpose}" does not fit what the club asked for`);
+        const own = choices.filter(({ requestId }) => requestId === id);
+        if (!fitsWishes(request, own, room, startsAt, endsAt)) throw new Refused(400, `"${request.purpose}" does not fit what the club asked for`);
 
         const [booking] = await tx
           .insert(bookings)

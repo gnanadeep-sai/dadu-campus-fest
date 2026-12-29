@@ -4,22 +4,24 @@ import { Dialog } from "../../components/Dialog";
 import { plainButton } from "../../components/styles";
 import { TextBox } from "../../components/TextBox";
 
-interface RejectDialogProps {
+interface ReasonDialogProps {
+  action: "Reject" | "Delete";
   purpose: string;
   requester: string;
   onClose: () => void;
-  onReject: (reason: string) => void;
+  onAgree: (reason: string) => void;
 }
 
-export function RejectDialog({ purpose, requester, onClose, onReject }: RejectDialogProps) {
+// Asks for the reason before rejecting a request or deleting an approved booking.
+export function ReasonDialog({ action, purpose, requester, onClose, onAgree }: ReasonDialogProps) {
   const [reason, setReason] = useState("");
   return (
-    <Dialog title={`Reject "${purpose}"?`} onClose={onClose}>
+    <Dialog title={action === "Delete" ? `Delete the booking for "${purpose}"?` : `Reject "${purpose}"?`} onClose={onClose}>
       {(close, cancel) => (
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            onReject(reason);
+            onAgree(reason);
             close();
           }}
           className="mt-3"
@@ -37,7 +39,7 @@ export function RejectDialog({ purpose, requester, onClose, onReject }: RejectDi
               disabled={reason.trim().length < 3}
               className="rounded-md bg-danger px-4 py-2 font-semibold text-white hover:bg-danger-hover disabled:opacity-50"
             >
-              Reject
+              {action}
             </button>
           </div>
         </form>
