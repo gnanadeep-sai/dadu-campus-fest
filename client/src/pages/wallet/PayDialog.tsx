@@ -9,9 +9,10 @@ import { TextBox } from "../../components/TextBox";
 import { readRupees } from "../../lib/money";
 import { useFindStall, usePayStall } from "../../lib/wallet";
 
-// Three steps in one popup: whose stall, how much, paid.
-export function PayDialog({ balancePaise, onClose }: { balancePaise: number; onClose: () => void }) {
-  const [stall, setStall] = useState<Stall | null>(null);
+// Three steps in one popup: whose stall, how much, paid. The first is skipped when the stall was
+// chosen from the list.
+export function PayDialog({ stall: chosen, balancePaise, onClose }: { stall?: Stall; balancePaise: number; onClose: () => void }) {
+  const [stall, setStall] = useState<Stall | null>(chosen ?? null);
   const pay = usePayStall();
   const paid = pay.data;
   return (

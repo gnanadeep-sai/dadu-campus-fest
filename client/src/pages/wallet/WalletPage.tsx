@@ -1,14 +1,22 @@
 import { formatRupees, LINES_PER_PAGE, type WalletLine } from "@fest/shared";
+import { useState } from "react";
 import { Pager } from "../../components/Pager";
 import { fittedPage, mainButton, pageTitle, panel, panelScroll } from "../../components/styles";
 import { usePages } from "../../components/usePages";
 import { formatDay, formatTime } from "../../lib/time";
 import { useWallet } from "../../lib/wallet";
 import { Balance } from "./Balance";
+import { StallList } from "./StallList";
+
+const tabs = [
+  { id: "history", label: "History" },
+  { id: "stalls", label: "Stalls" },
+] as const;
 
 export function WalletPage() {
   const { page, openPage, top, rows } = usePages();
   const wallet = useWallet(page);
+  const [tab, setTab] = useState<(typeof tabs)[number]["id"]>("history");
 
   if (wallet.isPending) return <p role="status">Loading…</p>;
   if (!wallet.data) {
@@ -29,16 +37,35 @@ export function WalletPage() {
       </div>
       <Balance balancePaise={balancePaise} />
       <div ref={top} className={`${panel} scroll-mt-4 md:flex md:flex-1`}>
-        <h2 className="shrink-0 border-b border-line px-4 py-3 font-semibold">History</h2>
-        <div ref={rows} className={panelScroll}>
-          {lines.length === 0 && <p className="p-4 text-ink-soft">Buy a coupon to start. The money is pretend.</p>}
-          <ul className="divide-y divide-line">
-            {lines.map((line) => (
-              <Line key={line.id} line={line} />
-            ))}
-          </ul>
+        <div className="flex shrink-0 gap-6 border-b border-line px-4 text-sm font-medium">
+          {tabs.map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={tab === id}
+              onClick={() => setTab(id)}
+              className={`flex h-11 items-center border-b-2 -outline-offset-2 ${tab === id ? "border-brand-ink text-brand-ink" : "border-transparent text-ink-soft hover:text-ink"}`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
-        {pages > 1 && (
+        {/* The key starts each list at its top */}
+        <div key={tab} ref={rows} className={panelScroll}>
+          {tab === "stalls" ? (
+            <StallList balancePaise={balancePaise} />
+          ) : (
+            <>
+              {lines.length === 0 && <p className="p-4 text-ink-soft">Buy a coupon to start. The money is pretend.</p>}
+              <ul className="divide-y divide-line">
+                {lines.map((line) => (
+                  <Line key={line.id} line={line} />
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+        {tab === "history" && pages > 1 && (
           <div className="flex shrink-0 justify-end border-t border-line px-3 py-1.5 text-sm">
             <Pager page={wallet.data.page} pages={pages} total={total} perPage={LINES_PER_PAGE} onPage={openPage} />
           </div>

@@ -6,6 +6,7 @@ import {
   paymentSchema,
   salesSchema,
   stallSchema,
+  stallsSchema,
   walletSchema,
 } from "@fest/shared";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -21,6 +22,14 @@ export function useWallet(page: number) {
     queryKey: [...WALLET, "mine", page],
     queryFn: () => apiGet(`/wallet?page=${page}`, walletSchema),
     placeholderData: keepPreviousData, // keep showing the old page while the next one loads
+    refetchInterval: HALF_A_MINUTE,
+  });
+}
+
+export function useStalls() {
+  return useQuery({
+    queryKey: [...WALLET, "stalls"],
+    queryFn: () => apiGet("/wallet/stalls", stallsSchema),
     refetchInterval: HALF_A_MINUTE,
   });
 }

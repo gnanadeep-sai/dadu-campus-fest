@@ -126,6 +126,7 @@ The money is pretend. A coupon is any amount from ₹1 to ₹5,000, and a wallet
 
 - Every change is one transaction, so a failure leaves no half payment.
 - **Stopping payments:** whoever has a stall can stop new payments and start them again (`stalls.open`). Refunds still work, and the code stays the same.
+- **The stall list:** the Stalls tab in the wallet shows every stall by name, open ones first. Pressing an open one goes straight to the price, without the QR or code. Closed ones cannot be pressed. Admins are left out, and a stall appears once it has a code, so after its owner first opens Payments. It shows no items or prices.
 - A stall can refund only its own payments, and nobody can pay themselves.
 - The buyer types the price, so a wrong price is possible. The stall sees the amount before handing anything over, and can refund it.
 - The camera needs https or localhost. The code can also be typed.
@@ -232,7 +233,7 @@ club asks for a guest ──> admin approves ──> QR by email ──> scanned
 ## Announcements
 
 - People who manage users post to the whole fest: to everyone, or to chosen roles. A club posts on the page of its event, to everyone with a pass and its helpers, also after the event is cancelled or over.
-- The sender chooses whether it is also in the bell. It is always on the home page (the newest) and on the Announcements page (the latest 100).
+- Every one is in the bell, on the home page (the newest) and on the Announcements page (the latest 100).
 - Announcements ring through the activity log: `rings_as` is the number of the line that says it was posted. So the bell has one list and one count for everything.
 - Someone who gets a pass later also sees the earlier announcements of that event.
 - Removing one hides it everywhere, also in the bell. The log keeps that it was posted and removed. There is no editing: remove it and post again.

@@ -9,7 +9,7 @@ import { addEventFor, clearEvents, idOf, loginAs, roleNamed } from "./helpers";
 
 const get = (cookie: string, path: string) => request(app).get(`/api${path}`).set("Cookie", cookie);
 const send = (cookie: string, details: object = {}) =>
-  request(app).post("/api/announcements").set("Cookie", cookie).send({ eventId: null, roleIds: [], title: "Gates close at 9", text: "", rings: true, ...details });
+  request(app).post("/api/announcements").set("Cookie", cookie).send({ eventId: null, roleIds: [], title: "Gates close at 9", text: "", ...details });
 const remove = (cookie: string, id: string) => request(app).delete(`/api/announcements/${id}`).set("Cookie", cookie);
 const list = async (cookie: string, query = ""): Promise<Announcement[]> => (await get(cookie, `/announcements${query}`).expect(200)).body;
 const titles = async (cookie: string) => (await list(cookie)).map(({ title }) => title);
@@ -54,12 +54,6 @@ describe("for the fest", () => {
     expect([await titles(student), await bell(student), await titles(club)]).toEqual([[], [], []]);
     expect(await list(admin)).toMatchObject([{ audience: "vendor" }]);
     await send(admin, { roleIds: [crypto.randomUUID()] }).expect(404);
-  });
-
-  it("stays out of the bell when the sender says so", async () => {
-    await send(admin, { rings: false }).expect(201);
-    expect(await titles(student)).toHaveLength(1);
-    expect(await bell(student)).toEqual([]);
   });
 
   it("needs a title", async () => {

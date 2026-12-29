@@ -1950,6 +1950,21 @@ add an ability to whether or not choose to notify? whatcha think
 done
 ```
 
+**303.** 23:28
+```text
+who can post announcements? also remove the also post to bell thing. it will go there.
+```
+
+**304.** 23:32
+```text
+next
+```
+
+**305.** 23:32
+```text
+we are not adding a whole ass menu
+```
+
 ## Side chat, 2026-12-25
 
 A side chat split off from the main session.

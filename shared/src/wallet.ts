@@ -31,6 +31,7 @@ export type Stall = z.infer<typeof stallSchema>;
 // The stall as its owner sees it. While it is not open, nobody can pay it.
 export const ownStallSchema = stallSchema.extend({ open: z.boolean() });
 export type OwnStall = z.infer<typeof ownStallSchema>;
+export const stallsSchema = z.array(ownStallSchema); // the list for buyers
 export const stallOpenSchema = z.object({ open: z.boolean() });
 
 export const payStallSchema = z.object({

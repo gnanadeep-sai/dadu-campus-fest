@@ -1,0 +1,1 @@
+ALTER TABLE "announcements" ALTER COLUMN "rings_as" SET NOT NULL;

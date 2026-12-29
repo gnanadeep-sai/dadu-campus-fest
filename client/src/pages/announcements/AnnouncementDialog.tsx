@@ -19,13 +19,12 @@ function AnnouncementForm({ event, close, cancel }: { event?: { id: string; name
   const post = usePostAnnouncement();
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
-  const [rings, setRings] = useState(true);
   const [toRoles, setToRoles] = useState(false);
   const [roleIds, setRoleIds] = useState<string[]>([]);
 
   function handleSubmit(submit: FormEvent) {
     submit.preventDefault();
-    post.mutate({ eventId: event?.id ?? null, roleIds: toRoles ? roleIds : [], title, text, rings }, { onSuccess: close });
+    post.mutate({ eventId: event?.id ?? null, roleIds: toRoles ? roleIds : [], title, text }, { onSuccess: close });
   }
 
   return (
@@ -56,13 +55,6 @@ function AnnouncementForm({ event, close, cancel }: { event?: { id: string; name
           {toRoles && <RoleTicks chosen={roleIds} onChange={setRoleIds} />}
         </fieldset>
       )}
-      <label className="flex items-start gap-2">
-        <input type="checkbox" checked={rings} onChange={(change) => setRings(change.target.checked)} className="mt-0.5 size-4 shrink-0 accent-tick" />
-        <span>
-          <span className="font-medium">Also show it in the bell</span>
-          <span className="block text-ink-soft">Without this it is only on the home page and the Announcements page.</span>
-        </span>
-      </label>
       {post.isError && (
         <p role="alert" className="text-danger-ink">
           {post.error.message}

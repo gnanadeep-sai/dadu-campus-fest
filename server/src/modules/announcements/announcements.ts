@@ -48,21 +48,20 @@ export async function listAnnouncements(user: CurrentUser, eventId: string | und
     .orderBy(desc(announcements.createdAt), announcements.id)
     .limit(MOST_SHOWN);
   const names = new Map((await db.select({ id: roles.id, name: roles.name }).from(roles)).map(({ id, name }) => [id, name]));
-  return rows.map(({ announcement: { id, createdAt, title, text, ringsAs, roleIds, eventId: about }, event, mine }) => ({
+  return rows.map(({ announcement: { id, createdAt, title, text, roleIds, eventId: about }, event, mine }) => ({
     id,
     at: createdAt.toISOString(),
     title,
     text,
     from: event ?? FEST_TEAM,
     audience: mine ? (about ? "People with a pass, and helpers" : audienceOf(roleIds, names)) : null,
-    rings: ringsAs !== null,
   }));
 }
 
 const audienceOf = (roleIds: string[], names: Map<string, string>) =>
   roleIds.length === 0 ? "Everyone" : roleIds.map((id) => names.get(id) ?? "a deleted role").join(", ");
 
-export async function post(user: CurrentUser, { eventId, roleIds, title, text, rings }: z.output<typeof newAnnouncementSchema>): Promise<Outcome> {
+export async function post(user: CurrentUser, { eventId, roleIds, title, text }: z.output<typeof newAnnouncementSchema>): Promise<Outcome> {
   if (!(eventId ? user.permissions.canManageEvents : user.permissions.canManageUsers)) return refuse(403, NOT_YOURS);
   return db.transaction(async (tx) => {
     if (eventId) {
@@ -73,10 +72,11 @@ export async function post(user: CurrentUser, { eventId, roleIds, title, text, r
     const chosen = roleIds.length > 0 ? await tx.select({ id: roles.id, name: roles.name }).from(roles).where(inArray(roles.id, roleIds)) : [];
     if (chosen.length !== new Set(roleIds).size) return refuse(404, "One of these roles no longer exists");
     const audience = eventId ? "people with a pass" : roleIds.length > 0 ? chosen.map(({ name }) => name).join(", ") : "everyone";
-    const [line] = await record(tx, { action: "announcements.post", eventId, details: `${title} · To ${audience}${rings ? "" : ", without the bell"}` }, { actorId: user.id });
+    const [line] = await record(tx, { action: "announcements.post", eventId, details: `${title} · To ${audience}` }, { actorId: user.id });
+    if (!line) throw new Error("The announcement was not logged");
     const [saved] = await tx
       .insert(announcements)
-      .values({ eventId, roleIds: chosen.map(({ id }) => id), title, text, ringsAs: rings ? line : null, madeUpOnly: isDemoAccount(user.email) && !eventId })
+      .values({ eventId, roleIds: chosen.map(({ id }) => id), title, text, ringsAs: line, madeUpOnly: isDemoAccount(user.email) && !eventId })
       .returning({ id: announcements.id });
     if (!saved) throw new Error("The announcement was not saved");
     return { ok: true, id: saved.id };

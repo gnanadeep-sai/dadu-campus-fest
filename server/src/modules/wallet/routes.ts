@@ -2,7 +2,7 @@ import { buyCouponSchema, pageNumber, payStallSchema, stallCodeSchema, stallOpen
 import { type Request, type Response, Router } from "express";
 import { z } from "zod";
 import { requirePermission, userOf } from "../../middleware/auth";
-import { findStall, ownStall, setStallOpen, stallClosed } from "./stalls";
+import { findStall, listStalls, ownStall, setStallOpen, stallClosed } from "./stalls";
 import { buyCoupon, getEarnings, getWallet, listSales, type Outcome, payStall, refund } from "./wallet";
 
 // app.ts already checks that the person is logged in before anything here runs.
@@ -27,6 +27,10 @@ walletRouter.post("/coupons", canPay, async (req, res) => {
   const body = buyCouponSchema.safeParse(req.body);
   if (!body.success) return void badRequest(res, body.error);
   reply(res, await buyCoupon(userOf(req).id, body.data));
+});
+
+walletRouter.get("/stalls", canPay, async (req, res) => {
+  res.json(await listStalls(userOf(req).id));
 });
 
 // Whose code is this? The buyer sees the name before paying.

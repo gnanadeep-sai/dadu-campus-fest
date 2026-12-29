@@ -130,6 +130,35 @@ describe("a stall's code", () => {
   });
 });
 
+describe("the list of stalls", () => {
+  const names = async (cookie: string) => (await get(cookie, "/stalls").expect(200)).body.map(({ name, open }: { name: string; open: boolean }) => [name, open]);
+
+  it("shows open ones first, and the code from it can be paid", async () => {
+    const second = await loginAs("vendor", "another@example.com");
+    await codeOf(vendor);
+    await codeOf(second);
+    await post(second, "/stall/open", { open: false }).expect(200);
+    expect(await names(student)).toEqual([["vendor@example.com", true], ["another@example.com", false]]);
+    await buy(student, 200_00).expect(200);
+    const [stall] = (await get(student, "/stalls")).body;
+    await pay(student, stall.code, 50_00).expect(200);
+  });
+
+  it("leaves out admins, yourself, and people who may no longer take payments", async () => {
+    const admin = await loginAs("admin", "admin@example.com");
+    await codeOf(admin);
+    await codeOf(vendor);
+    expect(await names(student)).toEqual([["vendor@example.com", true]]);
+    await db.update(users).set({ roleId: (await roleNamed("student")).id }).where(eq(users.id, await idOf(vendor)));
+    expect(await names(student)).toEqual([]);
+  });
+
+  it("needs the permission to pay", async () => {
+    await request(app).get("/api/wallet/stalls").expect(401);
+    await get(vendor, "/stalls").expect(403);
+  });
+});
+
 describe("paying a stall", () => {
   let code: string;
   beforeEach(async () => {

@@ -48,10 +48,7 @@ export function AnnouncementList({ eventId, empty }: { eventId?: string; empty: 
                 {one.from} · {formatDay(one.at)}, {formatTime(one.at)}
               </p>
               {one.audience && (
-                <p className="text-xs text-ink-soft wrap-break-word">
-                  To: {one.audience}
-                  {!one.rings && " · Not in the bell"}
-                </p>
+                <p className="text-xs text-ink-soft wrap-break-word">To: {one.audience}</p>
               )}
             </div>
             {one.audience && (
