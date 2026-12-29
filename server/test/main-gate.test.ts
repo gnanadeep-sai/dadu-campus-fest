@@ -45,9 +45,9 @@ describe("the QR of an attendee", () => {
   it("goes in, out and in again, and every scan is kept", async () => {
     expect((await scan("in", admin, GATE_QR_PREFIX + code).expect(200)).body).toMatchObject({ name: "meera@example.com", direction: "in", guest: null });
     expect((await get(attendee, "/main-gate/pass")).body.isInside).toBe(true);
-    expect((await scan("in").expect(409)).body.error).toContain("already inside");
+    expect((await scan("in").expect(409)).body.error).toBe("Exit not scanned");
     await scan("out").expect(200);
-    expect((await scan("out").expect(409)).body.error).toContain("not scanned in");
+    expect((await scan("out").expect(409)).body.error).toBe("Entry not scanned");
     await scan("in").expect(200);
     const history = (await get(admin, "/main-gate/history/attendees").expect(200)).body;
     expect(history).toMatchObject({ total: 3, page: 1 });
@@ -92,6 +92,12 @@ describe("the QR of an attendee", () => {
     await db.update(roles).set({ canSeeGateHistory: true }).where(eq(roles.name, "security"));
     for (const list of ["attendees", "guests"]) await get(guard, `/main-gate/history/${list}`).expect(200);
     await db.update(roles).set({ canSeeGateHistory: false }).where(eq(roles.name, "security"));
+  });
+
+  it("says only that an invalid QR is not allowed", async () => {
+    for (const qr of ["hello", "FESTPAY:1234", "FESTGATE:222222222222"]) {
+      expect((await scan("in", admin, qr)).body).toEqual({ error: "NOT ALLOWED" });
+    }
   });
 
   it("splits a long history into pages", async () => {

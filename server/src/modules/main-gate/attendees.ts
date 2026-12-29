@@ -1,4 +1,4 @@
-import { type AttendeePass, type EntryTimes, type GateMovement, isAttendee } from "@fest/shared";
+import { type AttendeePass, ENTRY_NOT_SCANNED, type EntryTimes, EXIT_NOT_SCANNED, type GateMovement, isAttendee } from "@fest/shared";
 import { and, desc, eq, ilike, isNull, lte, gte, or, sql } from "drizzle-orm";
 import { db, type Transaction } from "../../db";
 import { personName } from "../../db/person-name";
@@ -92,8 +92,8 @@ export async function scanAttendee(scannerId: string, code: string, direction: "
   if (scan) return { ok: true, movement: { id: scan.id, name, direction, at: scan.scannedAt.toISOString(), guest: null } };
 
   const now = await findPass(code, madeUpOnly);
-  if (direction === "out") return refuse(409, `${name} was not scanned in, so there is nothing to scan out`);
-  if (now?.pass.isInside) return refuse(409, `${name} is already inside. They have to be scanned at the exit first`);
+  if (direction === "out") return refuse(409, ENTRY_NOT_SCANNED);
+  if (now?.pass.isInside) return refuse(409, EXIT_NOT_SCANNED);
   const { earliestEntry, latestEntry } = now?.pass ?? pass;
   if (earliestEntry && earliestEntry > new Date()) return refuse(409, `${name} can enter only from ${shortTime(earliestEntry)}`);
   if (latestEntry) return refuse(409, `${name} could enter only until ${shortTime(latestEntry)}`);

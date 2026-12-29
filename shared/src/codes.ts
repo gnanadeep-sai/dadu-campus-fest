@@ -20,7 +20,12 @@ const codeSchema = (prefix: string, pattern: RegExp, problem: string) =>
 
 const longCode = new RegExp(`^[${CODE_LETTERS}]{${CODE_LENGTH}}$`);
 export const passCodeSchema = codeSchema(PASS_QR_PREFIX, longCode, "This is not an event pass");
-export const gateCodeSchema = codeSchema(GATE_QR_PREFIX, longCode, "This is not a main gate QR");
+
+// What security sees. A QR that is not one of the main gate's gets no reason.
+export const NOT_ALLOWED = "NOT ALLOWED";
+export const ENTRY_NOT_SCANNED = "Entry not scanned"; // going out
+export const EXIT_NOT_SCANNED = "Exit not scanned"; // coming in
+export const gateCodeSchema = codeSchema(GATE_QR_PREFIX, longCode, NOT_ALLOWED);
 export const stallCodeSchema = codeSchema(PAY_QR_PREFIX, /^[1-9][0-9]{3}$/, "This is not a stall's code");
 
 // "ABCD EFGH JKMN" is easier to read out.

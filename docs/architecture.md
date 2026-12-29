@@ -167,7 +167,7 @@ club asks for a guest ──> admin approves ──> QR by email ──> scanned
 
 ## Main gate
 
-- **Scanning needs its own permission**, which an admin can give to any role, and which the security role has. The page is two big signs, Entry and Exit; pressing one opens the scanner for that way. Someone who can do nothing else, besides seeing the history, sees only these pages (`isGateOnly` in `shared/src/auth.ts`).
+- **Scanning needs its own permission**, which an admin can give to any role, and which the security role has. The page is two big signs, Entry and Exit; pressing one opens the scanner for that way. Each answer is a popup, and the next person is scanned after OK. Someone who can do nothing else, besides seeing the history, sees only these pages (`isGateOnly` in `shared/src/auth.ts`).
 - **Attendees** (the built-in role) each have one QR, on their "Gate pass" page. It works again and again, but only in turns: in, out, in. Someone who is inside cannot be let in again, so a copied QR does not let in a second person.
 - **Entry times:** an attendee may have an earliest and a latest check-in. Entering is possible only between them, also when coming back. Leaving is always possible, even after the times or the role have changed.
 - Times come from the CSV, or are changed for one person on the Members page. Two empty times in a CSV change nothing; one empty time means no limit on that side.

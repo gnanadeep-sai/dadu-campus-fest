@@ -1,4 +1,4 @@
-import type { CurrentUser, Direction } from "@fest/shared";
+import { type CurrentUser, type Direction, ENTRY_NOT_SCANNED, NOT_ALLOWED } from "@fest/shared";
 import { Link, Navigate, useParams } from "react-router";
 import { ArrowIcon } from "../../components/icons";
 import { fittedPage, pageTitle, toolbarButton } from "../../components/styles";
@@ -50,29 +50,31 @@ function SignArrow({ way }: { way: Direction }) {
 function Scan({ direction }: { direction: Direction }) {
   const scan = useGateScan();
   const { label, look } = signs[direction];
+  // Guests are not scanned out, but they may leave, so that must not say "NOT ALLOWED".
+  const isRefused = direction === "in" || scan.error?.message === NOT_ALLOWED || scan.error?.message === ENTRY_NOT_SCANNED;
   return (
     <section className="mx-auto max-w-md">
-      <Link to="/main-gate" className="mb-2 flex w-fit items-center gap-1 text-sm font-medium text-brand-ink hover:underline">
+      <Link to="/main-gate" className={`${toolbarButton} mb-3 flex w-fit items-center gap-2 pr-4 text-base`}>
         <ArrowIcon direction="left" />
-        Entry or exit
+        Back
       </Link>
       <h1 className={`mb-3 rounded-xl py-2 text-center text-2xl font-bold ${look} pointer-events-none`}>{label}</h1>
       <Scanner
         size=""
-        refusal={direction === "in" ? "Do not let in" : "Not scanned out"}
+        refusal={isRefused ? NOT_ALLOWED : "Not scanned out"}
         waitingText="Point the camera at their QR."
         isPending={scan.isPending}
         error={scan.error}
         letIn={
           scan.data && (
             <>
-              <p className="text-lg font-bold wrap-break-word">
-                {direction === "in" ? "Let in" : "Scanned out"}: {scan.data.name}
-              </p>
+              <p className="text-5xl font-bold">OK</p>
+              <p className="mt-2 text-lg font-medium wrap-break-word">{scan.data.name}</p>
               {scan.data.guest && <WhereTo guest={scan.data.guest} />}
             </>
           )
         }
+        onSeen={scan.reset}
         onCode={(code, onDone) => scan.mutate({ code, direction }, { onSuccess: onDone })}
       />
     </section>

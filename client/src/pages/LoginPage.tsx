@@ -1,6 +1,6 @@
 import type { DemoRole } from "@fest/shared";
 import { GoogleLogin, GoogleOAuthProvider } from "@react-oauth/google";
-import { useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useDemoLogin, useDemoRoles, useLogin } from "../lib/auth";
 import { useTheme } from "../lib/theme";
 
@@ -31,10 +31,9 @@ function GoogleButton({ onSignIn, error }: { onSignIn: (credential: string) => v
   return (
     <>
       <GoogleOAuthProvider clientId={clientId}>
-        {/* Google draws this button in its own light frame, so do not let it turn dark around the edges */}
-        <div className="max-w-xs [color-scheme:light]">
+        {/* The key draws it again when the theme changes */}
+        <ShownWhenReady key={theme}>
           <GoogleLogin
-            key={theme} // draw it again when the theme changes
             theme={theme === "dark" ? "filled_black" : "outline"}
             onSuccess={({ credential }) => {
               setGoogleFailed(!credential);
@@ -42,7 +41,7 @@ function GoogleButton({ onSignIn, error }: { onSignIn: (credential: string) => v
             }}
             onError={() => setGoogleFailed(true)}
           />
-        </div>
+        </ShownWhenReady>
       </GoogleOAuthProvider>
       {(googleFailed || error) && (
         <p role="alert" className="mt-3 text-danger-ink">
@@ -50,6 +49,38 @@ function GoogleButton({ onSignIn, error }: { onSignIn: (credential: string) => v
         </p>
       )}
     </>
+  );
+}
+
+const LONGEST_WAIT_MS = 4_000;
+
+// Google first draws a wider stand-in, and replaces it with the real button in a frame a moment
+// later. The space stays empty until then, so the button never changes in front of someone.
+function ShownWhenReady({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [isReady, setIsReady] = useState(false);
+
+  useEffect(() => {
+    if (!box.current) return;
+    const { current } = box;
+    const show = () => setIsReady(true);
+    const watcher = new MutationObserver(() => {
+      const frame = current.querySelector("iframe");
+      if (frame && frame.offsetHeight > 0 && !current.querySelector("[role=button]")) show();
+    });
+    watcher.observe(current, { childList: true, subtree: true, attributes: true });
+    const timer = setTimeout(show, LONGEST_WAIT_MS); // in case Google changes how it does this
+    return () => {
+      watcher.disconnect();
+      clearTimeout(timer);
+    };
+  }, []);
+
+  // Google draws the button in its own light frame, so do not let it turn dark around the edges
+  return (
+    <div ref={box} className={`h-11 max-w-xs transition-opacity duration-150 [color-scheme:light] ${isReady ? "" : "opacity-0"}`}>
+      {children}
+    </div>
   );
 }
 

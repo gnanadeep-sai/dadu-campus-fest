@@ -1627,6 +1627,54 @@ make the security scan page very simple. add two big signs with entry and exit a
 remind me to go back and check role permissions once
 ```
 
+**278.** 18:24
+```text
+jus write not allowed in security when invalid qr
+```
+
+**279.** 18:26
+```text
+sign in with google button loads and changes after a split second. fix that
+```
+
+**280.** 18:27
+```text
+when the qr is valid write OK with green accent
+```
+
+**281.** 18:28
+```text
+when going out and entry isnt scanned, write entry not scanned and vice versa for exit
+```
+
+**282.** 18:29
+```text
+make those msgs as a pop up with an ok button
+```
+
+**283.** 18:29
+```text
+> The green OK and "Not allowed" will stay on the page as they are, so tell me if you want those as popups too.
+
+yes duh duh
+```
+
+**284.** 18:31
+```text
+[Entry or exit](http://localhost:5173/main-gate)
+make this a bit simpler and more legiblee
+```
+
+**285.** 18:32
+```text
+the entry not scanned shd be a msg under not allowed. same for the other one
+```
+
+**286.** 18:34
+```text
+make not allowed all caps
+```
+
 ## Side chat, 2026-12-25
 
 A side chat split off from the main session.

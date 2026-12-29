@@ -43,6 +43,8 @@
   --color-tick: light-dark(var(--color-indigo-600), var(--color-indigo-400)); /* checkboxes */
   --color-brand-ink: light-dark(var(--color-indigo-700), var(--color-indigo-300));
   --color-brand-tint: light-dark(var(--color-indigo-50), color-mix(in oklab, var(--color-indigo-500) 22%, var(--color-slate-900)));
+  --color-good-ink: light-dark(var(--color-green-800), var(--color-green-400)); /* a scan that worked */
+  --color-good-tint: light-dark(var(--color-green-100), color-mix(in oklab, var(--color-green-500) 22%, var(--color-slate-900)));
   --color-danger: var(--color-red-700);
   --color-danger-hover: var(--color-red-800);
   --color-danger-ink: light-dark(var(--color-red-700), var(--color-red-400));

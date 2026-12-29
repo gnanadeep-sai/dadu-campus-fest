@@ -1,4 +1,4 @@
-import { gateScanSchema, isAttendee, pageNumber } from "@fest/shared";
+import { gateScanSchema, isAttendee, NOT_ALLOWED, pageNumber } from "@fest/shared";
 import { type Request, Router } from "express";
 import { requirePermission, userOf } from "../../middleware/auth";
 import { isDemoAccount } from "../auth/demo";
@@ -28,11 +28,11 @@ for (const [list, read] of [["attendees", attendeeHistory], ["guests", guestHist
 
 mainGateRouter.post("/", isAtGate, async (req, res) => {
   const body = gateScanSchema.safeParse(req.body);
-  if (!body.success) return void res.status(400).json({ error: body.error.issues[0]?.message ?? "This is not a main gate QR" });
+  if (!body.success) return void res.status(400).json({ error: body.error.issues[0]?.message ?? NOT_ALLOWED });
   const { code, direction } = body.data;
   const by = userOf(req).id;
   const outcome = (await scanAttendee(by, code, direction, madeUpOnly(req))) ?? (await scanGuest(by, code, direction, madeUpOnly(req)));
-  if (!outcome) res.status(404).json({ error: "This QR is not valid" });
+  if (!outcome) res.status(404).json({ error: NOT_ALLOWED });
   else if (outcome.ok) res.json(outcome.movement);
   else res.status(outcome.status).json({ error: outcome.error });
 });
