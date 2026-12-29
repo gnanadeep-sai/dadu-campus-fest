@@ -34,6 +34,7 @@ const badges = {
   waiting: { label: "Waiting for an admin", look: "quiet" },
   approved: { label: "Approved", look: "good" },
   rejected: { label: "Rejected", look: "bad" },
+  revoked: { label: "QR revoked", look: "bad" },
 } as const;
 
 type Tab = "people" | "guests" | "helpers" | "announcements";
@@ -219,7 +220,7 @@ export function EventPage({ user }: { user: CurrentUser }) {
                         {guest.arrivedAt ? <Badge look="good" label="Arrived" /> : <Badge {...badges[guest.status]} />}
                       </div>
                       <GuestFacts guest={guest} />
-                      {guest.rejectionReason && <p className="mt-1 text-danger-ink wrap-break-word">Rejected: {guest.rejectionReason}</p>}
+                      {guest.rejectionReason && <p className="mt-1 text-danger-ink wrap-break-word">{badges[guest.status].label}: {guest.rejectionReason}</p>}
                       {guest.arrivedAt && (
                         <p className="mt-1 text-ink-soft">
                           At the main gate {formatMoment(guest.arrivedAt)}

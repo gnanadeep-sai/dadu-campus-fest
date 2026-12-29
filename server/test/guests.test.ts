@@ -178,7 +178,7 @@ describe("the pass", () => {
   it("shows the guest only their name, event, club, contact and room", async () => {
     const { code } = await approved();
     expect((await openPass(code).expect(200)).body).toEqual({
-      name: "Tara Whitfield", event: "Star Night", club: "club@example.com", phones: ["+91 00000 11111"], room: null, cancelled: false, code, arrivedAt: null,
+      name: "Tara Whitfield", event: "Star Night", club: "club@example.com", phones: ["+91 00000 11111"], room: null, cancelled: false, revoked: false, code, arrivedAt: null,
     });
     await giveRoom();
     expect((await openPass(code)).body.room).toBe("Hall");
@@ -231,6 +231,55 @@ describe("the main gate", () => {
     await db.update(events).set({ cancelledAt: null });
     await giveRoom(-3);
     await scan(code).expect(409);
+  });
+});
+
+describe("revoking a QR", () => {
+  const revoke = (id: string, cookie = admin, reason = "Not coming any more") => post(cookie, `/guests/${id}/revoke`, { reason });
+
+  it("stops it at the main gate and on the guest's own page, and tells the club why", async () => {
+    const { id, code } = await approved();
+    await revoke(id).expect(200);
+    const refusal = await scan(code).expect(409);
+    expect(refusal.body.error).toContain("The QR of Tara Whitfield was revoked");
+    expect((await openPass(code).expect(200)).body.revoked).toBe(true);
+    expect((await get(club, `/events/${event}`)).body.guests).toMatchObject([{ status: "revoked", rejectionReason: "Not coming any more", arrivedAt: null }]);
+    const [update] = (await get(club, "/updates").expect(200)).body.updates;
+    expect(update).toMatchObject({ title: "A guest's QR was revoked for Star Night" });
+    expect(update.text).toContain("Not coming any more");
+    await post(admin, `/guests/${id}/email`).expect(404);
+    await revoke(id).expect(409);
+  });
+
+  it("is only for admins, needs a reason, and only works on approved guests", async () => {
+    await ask().expect(201);
+    const [guest] = await waiting();
+    await revoke(guest.id).expect(409);
+    await approve(guest).expect(200);
+    for (const cookie of [club, otherClub, await loginAs("security")]) await revoke(guest.id, cookie).expect(403);
+    await revoke(guest.id, admin, "").expect(400);
+    await revoke(crypto.randomUUID()).expect(404);
+  });
+
+  it("is too late once they arrived, also at the same moment", async () => {
+    const { id, code } = await approved();
+    const [scanned, revoked] = await Promise.all([scan(code), revoke(id)]);
+    expect([[200, 409], [409, 200]]).toContainEqual([scanned.status, revoked.status]);
+    await db.delete(guests);
+    const second = await approved();
+    await scan(second.code).expect(200);
+    await revoke(second.id).expect(409);
+  });
+
+  it("lets the club ask again, with a new QR", async () => {
+    const { id, code } = await approved();
+    await revoke(id).expect(200);
+    await change(id, tara).expect(200);
+    await approve((await waiting())[0]).expect(200);
+    const [again] = await decided();
+    expect(again.code).not.toBe(code);
+    await openPass(code).expect(404);
+    await scan(again.code).expect(200);
   });
 });
 

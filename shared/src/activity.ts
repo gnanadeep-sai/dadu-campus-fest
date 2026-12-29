@@ -44,6 +44,7 @@ export const activityGroups = {
     "guests.remove": "Remove a guest",
     "guests.approve": "Approve a guest",
     "guests.reject": "Reject a guest",
+    "guests.revoke": "Revoke a guest's QR",
     "guests.email": "Email a guest",
   },
   Rooms: {

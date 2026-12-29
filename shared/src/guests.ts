@@ -28,8 +28,8 @@ export const guestSchema = z.object({
   workLink: z.string().nullable(),
   requirements: z.string().nullable(),
   email: z.string(),
-  status: z.enum(["waiting", "approved", "rejected"]),
-  rejectionReason: z.string().nullable(),
+  status: z.enum(["waiting", "approved", "rejected", "revoked"]),
+  rejectionReason: z.string().nullable(), // also why it was revoked
   emailed: z.boolean(), // their QR was sent
   arrivedAt: z.string().nullable(), // at the main gate
 });
@@ -57,7 +57,9 @@ export type GuestList = z.infer<typeof guestListSchema>;
 // When the request they saw was sent, so an admin never approves something the club just changed.
 const seen = { askedAt: z.iso.datetime() };
 export const approveGuestSchema = z.object(seen);
-export const rejectGuestSchema = z.object({ ...seen, reason: textUpTo(LIMITS.rejectionReason, "The reason").min(3, "Write a short reason") });
+const reason = textUpTo(LIMITS.rejectionReason, "The reason").min(3, "Write a short reason");
+export const rejectGuestSchema = z.object({ ...seen, reason });
+export const revokeGuestSchema = z.object({ reason });
 
 // Why the QR could not be emailed, or null when it was.
 export const emailResultSchema = z.object({ emailProblem: z.string().nullable() });
@@ -65,6 +67,7 @@ export const emailResultSchema = z.object({ emailProblem: z.string().nullable() 
 // What the guest sees with the link from their email.
 export const guestPassSchema = guestCardSchema.extend({
   cancelled: z.boolean(),
+  revoked: z.boolean(),
   code: z.string(),
   arrivedAt: z.string().nullable(),
 });

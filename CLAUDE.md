@@ -27,7 +27,7 @@ After changing `server/src/db/schema.ts`: `npm run db:generate`, read the SQL, t
 ## Conventions
 - No `any`; prefer inferred types. Validate all input with Zod on the server.
 - Authorization is enforced on the server; frontend checks are only for display.
-- Colours: use the names in `client/src/index.css` (`bg-surface`, `text-ink`, ...), never fixed ones such as `bg-white`, so dark mode keeps working.
+- Colours: use the names in `client/src/index.css` (`bg-surface`, `text-ink`, ...), never fixed ones such as `bg-white`, so dark mode keeps working. Indigo (`brand`) is the only accent: no second colour (coral and amber were tried) and no colours per club (their decision, 2026-12-30). Every pass is shown in a `components/Ticket.tsx`.
 - Font: Plus Jakarta Sans, stored in the project. Each weight has one job, listed in `client/src/index.css`.
 - Pages with lists use `fittedPage`, `pageTitle`, `panel` and `panelScroll` from `client/src/components/styles.ts`, so they share one layout. Tabs use `components/Tabs.tsx`; data that is not there yet uses `components/Loading.tsx`; pages that compare many things get `data-wide`.
 - Text fields use `TextBox` with a limit from `LIMITS` (`shared/src/limits.ts`), and the same limit in the Zod schema.
@@ -71,7 +71,7 @@ Learning matters as much as shipping. Keep replies calm and short, with one main
 - [x] Wallet: buy coupons of any amount into one balance (their decision, 2026-12-27), pay a stall by scanning its permanent QR or typing its 4-digit code (their decision, 2026-12-29), stalls see payments live and refund them. Rules in `docs/architecture.md`. Still to try with a real camera
 - [x] Changing approved bookings (their request, 2026-12-30): coordinators and admins move one within what the club asked for, or delete it with a reason. The club and people with a pass are told
 - [x] Approve a room request with an optional note for the club (their request, 2026-12-30)
-- [ ] Revoke the QR of an approved guest (their request, 2026-12-30)
+- [x] Revoke the QR of an approved guest (their request, 2026-12-30), until they arrive, with a reason for the club
 - [x] Booking settings (their decision, 2026-12-28): an admin chooses flexible or normal requests for the whole fest, and can only switch once every waiting request is decided. An admin can also stop and start new requests
 - [x] Venues: an admin adds and edits them, one by one or by CSV (`name,capacity`), and deletes them (their request, 2026-12-30). This sets `venues.deleted_at`: any new query that offers rooms must leave out deleted ones
 - [ ] Rest of the booking additions: clubs can edit a waiting request; the flexible form warns about small or taken rooms; requests whose time has passed stop saying "Waiting"; clubs are told about decisions

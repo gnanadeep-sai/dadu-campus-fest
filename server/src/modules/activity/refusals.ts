@@ -34,6 +34,7 @@ const tried: Record<string, Action | null | ((req: Request) => Action)> = {
   "DELETE /api/events/:id/guests/:guestId": "guests.remove",
   "POST /api/guests/:id/approve": "guests.approve",
   "POST /api/guests/:id/reject": "guests.reject",
+  "POST /api/guests/:id/revoke": "guests.revoke",
   "POST /api/guests/:id/email": "guests.email",
   "POST /api/announcements/": "announcements.post",
   "DELETE /api/announcements/:id": "announcements.remove",

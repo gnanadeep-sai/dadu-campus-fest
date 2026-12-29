@@ -8,7 +8,7 @@ import { Phones } from "../../components/Phones";
 import { fittedPage, mainButton, pageTitle, panel, panelScroll, toolbarButton } from "../../components/styles";
 import { LinkTabs, SectionTabs } from "../../components/Tabs";
 import { usePages } from "../../components/usePages";
-import { guestLink, useApproveGuest, useGuests, useRejectGuest, useSendPass } from "../../lib/guests";
+import { guestLink, useApproveGuest, useGuests, useRejectGuest, useRevokeGuest, useSendPass } from "../../lib/guests";
 import { formatMoment } from "../../lib/time";
 import { Badge } from "../bookings/Badge";
 import { ReasonDialog } from "../bookings/ReasonDialog";
@@ -44,9 +44,10 @@ function GuestRequests({ list, empty }: (typeof lists)[number]) {
   const { data, isError, refetch } = useGuests(list, page);
   const approve = useApproveGuest();
   const reject = useRejectGuest();
+  const revoke = useRevokeGuest();
   const send = useSendPass();
   const confirm = useConfirm();
-  const [rejecting, setRejecting] = useState<GuestRequest | null>(null);
+  const [rejecting, setRejecting] = useState<GuestRequest | null>(null); // or revoking, once approved
   const [note, setNote] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
 
@@ -77,8 +78,8 @@ function GuestRequests({ list, empty }: (typeof lists)[number]) {
   if (!data) {
     return <Loading what="the guests" failed={isError} onRetry={refetch} inPanel />;
   }
-  const problem = approve.error ?? reject.error ?? send.error;
-  const busy = approve.isPending || reject.isPending;
+  const problem = approve.error ?? reject.error ?? revoke.error ?? send.error;
+  const busy = approve.isPending || reject.isPending || revoke.isPending;
   return (
     <>
       {(problem || note) && (
@@ -111,6 +112,9 @@ function GuestRequests({ list, empty }: (typeof lists)[number]) {
                     <button type="button" disabled={send.isPending} onClick={() => sendAgain(guest)} className={toolbarButton}>
                       {send.isPending && send.variables.id === guest.id ? "Sending…" : guest.emailed ? "Email again" : "Email QR"}
                     </button>
+                    <button type="button" disabled={busy} onClick={() => setRejecting(guest)} className={toolbarButton}>
+                      Revoke
+                    </button>
                   </>
                 )
               )}
@@ -125,13 +129,14 @@ function GuestRequests({ list, empty }: (typeof lists)[number]) {
       )}
       {rejecting && (
         <ReasonDialog
-          action="Reject"
+          action={rejecting.status === "approved" ? "Revoke" : "Reject"}
           purpose={rejecting.name}
           requester={rejecting.club}
           onClose={() => setRejecting(null)}
           onAgree={(reason) => {
             setNote(null);
-            reject.mutate({ guest: rejecting, reason });
+            if (rejecting.status === "approved") revoke.mutate({ id: rejecting.id, reason });
+            else reject.mutate({ guest: rejecting, reason });
           }}
         />
       )}
@@ -150,7 +155,7 @@ function GuestItem({ guest, children }: { guest: GuestRequest; children: ReactNo
           ) : guest.status === "approved" ? (
             <Badge look="good" label={guest.emailed ? "Approved, emailed" : "Approved, not emailed"} />
           ) : (
-            guest.status === "rejected" && <Badge look="bad" label="Rejected" />
+            guest.status !== "waiting" && <Badge look="bad" label={guest.status === "revoked" ? "QR revoked" : "Rejected"} />
           )}
         </div>
         <p className="text-ink-soft wrap-break-word">
@@ -163,12 +168,12 @@ function GuestItem({ guest, children }: { guest: GuestRequest; children: ReactNo
           )}
         </p>
         <GuestFacts guest={guest} />
-        {guest.rejectionReason && <p className="mt-1 text-danger-ink wrap-break-word">Rejected: {guest.rejectionReason}</p>}
+        {guest.rejectionReason && <p className="mt-1 text-danger-ink wrap-break-word">{guest.status === "revoked" ? "QR revoked" : "Rejected"}: {guest.rejectionReason}</p>}
         <p className="mt-1 text-xs text-ink-soft">
           {guest.arrivedAt ? `Arrived ${formatMoment(guest.arrivedAt)}` : `Asked ${formatMoment(guest.askedAt)}`}
         </p>
       </div>
-      <div className="flex shrink-0 gap-2 max-sm:mt-3">{children}</div>
+      <div className="flex shrink-0 flex-wrap gap-2 max-sm:mt-3">{children}</div>
     </li>
   );
 }

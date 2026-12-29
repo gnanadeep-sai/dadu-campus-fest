@@ -29,10 +29,10 @@ export function LoginPage({ short }: { short?: boolean }) {
 function Welcome() {
   return (
     <div className="relative mb-8 overflow-hidden rounded-2xl bg-brand px-6 py-8 text-white sm:px-10 sm:py-12">
-      <div aria-hidden="true" className="absolute -right-16 -bottom-24 size-56 rounded-full bg-accent max-sm:-right-24 max-sm:-bottom-36" />
+      <div aria-hidden="true" className="absolute -right-16 -bottom-24 size-56 rounded-full bg-white/15 max-sm:-right-24 max-sm:-bottom-36" />
       <div aria-hidden="true" className="absolute -top-14 right-28 size-32 rounded-full border-16 border-white/15 max-sm:hidden" />
       <h1 className="relative text-3xl font-bold sm:text-4xl">Campus Fest</h1>
-      <p className="relative mt-2 max-w-md text-white/90 max-sm:pr-12">Events, passes and food stalls, all in one place.</p>
+      <p className="relative mt-2 max-w-md text-white/90 max-sm:pr-20">Events, passes and food stalls, all in one place.</p>
     </div>
   );
 }
@@ -126,7 +126,7 @@ function DemoAccounts({ onChoose, error }: { onChoose: (role: DemoRole) => void;
               onClick={() => onChoose(role)}
               className="flex h-full w-full items-start gap-3 rounded-xl border border-line-strong bg-surface p-3 text-left max-sm:flex-col max-sm:gap-2 hover:border-brand-ink hover:bg-subtle"
             >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-on-accent">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-tint text-brand-ink">
                 <MenuIcon name={demoDetails[role].icon} />
               </span>
               <span className="min-w-0">

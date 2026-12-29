@@ -36,6 +36,8 @@ export function GuestPassPage() {
       >
         {pass.cancelled ? (
           <p className="text-center font-medium text-danger-ink">This event was cancelled.</p>
+        ) : pass.revoked ? (
+          <p className="text-center font-medium text-danger-ink">This pass was revoked. Ask the club that invited you.</p>
         ) : (
           <PassCode code={pass.code} checkedInAt={pass.arrivedAt} prefix={GATE_QR_PREFIX} about="Show this at the main gate. It lets you in, once." />
         )}

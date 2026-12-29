@@ -517,5 +517,19 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **Tested by the AI:** all tests; both screens in the browser with made-up replies, so nothing was saved.
 - **Developer review:** pending.
 
+### 2026-12-30: More colour
+- **Prompt:** "whats ur take on the theme of the site? do u think a bit more colour can go", then "i am down for a warm accent". Coral, also in the menu, tabs and bell, was tried and turned down: "go back to before its horrendous". Then amber went as well: "remomve the yellow too". The developer turned down a colour for each club: "it will make things messy".
+- **AI produced:** the wallet balance as an indigo card, passes that look like tickets, a welcome and icons on the sign-in page.
+- **AI choices to review:** indigo as the only colour; lists, forms, admin and gate pages stay plain; the QR stays black on white.
+- **Tested by the AI:** types and build; in the browser, light on a computer and dark at phone size. The guest's pass and signing in from a shared event page were not looked at. No server code changed, so the tests were not run again.
+- **Developer review:** pending.
+
+### 2026-12-30: Revoking a guest's QR
+- **Prompt:** "add an option to revoke qr of an approved guest".
+- **AI produced:** migration `0039`, the Revoke button under Decided, the refusal at the main gate, what the club and the guest see, and tests.
+- **AI choices to review:** revoking needs a reason; it is not possible once the guest has arrived; the club can ask again and then gets a new QR.
+- **Tested by the AI:** all tests; the button and the guest's page in the browser with made-up replies.
+- **Developer review:** pending.
+
 ## Chat links
 To be added by the developer.

@@ -61,6 +61,13 @@ export function useRejectGuest() {
   });
 }
 
+export function useRevokeGuest() {
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) => apiPost(`/guests/${id}/revoke`, { reason }, z.null()),
+    onSettled: useRefreshGuests(),
+  });
+}
+
 export function useSendPass() {
   return useMutation({
     mutationFn: ({ id }: GuestRequest) => apiPost(`/guests/${id}/email`, {}, emailResultSchema),

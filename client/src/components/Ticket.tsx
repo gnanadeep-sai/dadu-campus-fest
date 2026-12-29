@@ -8,7 +8,7 @@ export function Ticket({ top, children }: { top: ReactNode; children: ReactNode 
     <div>
       <div className="ticket-top rounded-t-2xl bg-brand px-6 py-4 text-white">{top}</div>
       <div className="ticket-bottom relative rounded-b-2xl bg-brand-tint px-6 pt-6 pb-5">
-        <div aria-hidden="true" className="absolute inset-x-5 top-0 border-t-2 border-dashed border-accent" />
+        <div aria-hidden="true" className="absolute inset-x-5 top-0 border-t-2 border-dashed border-brand" />
         {children}
       </div>
     </div>

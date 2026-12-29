@@ -1,10 +1,10 @@
-import { approveGuestSchema, guestScanSchema, pageNumber, rejectGuestSchema } from "@fest/shared";
+import { approveGuestSchema, guestScanSchema, pageNumber, rejectGuestSchema, revokeGuestSchema } from "@fest/shared";
 import { type Request, Router } from "express";
 import { z } from "zod";
 import { requirePermission, userOf } from "../../middleware/auth";
 import { badRequest, refused } from "../../outcome";
 import { isDemoAccount } from "../auth/demo";
-import { approveGuest, listGuests, readPass, rejectGuest, sendPass } from "./admin";
+import { approveGuest, listGuests, readPass, rejectGuest, revokeGuest, sendPass } from "./admin";
 
 const madeUpOnly = (req: Request) => isDemoAccount(userOf(req).email);
 
@@ -37,6 +37,14 @@ guestsRouter.post("/:id/reject", isAdmin, async (req: Request, res) => {
   if (!body.success) return badRequest(res, body.error);
   const { reason, askedAt } = body.data;
   const outcome = await rejectGuest({ guestId: String(req.params.id), askedAt, adminId: userOf(req).id, madeUpOnly: madeUpOnly(req) }, reason);
+  if (outcome.ok) res.json(null);
+  else refused(res, outcome);
+});
+
+guestsRouter.post("/:id/revoke", isAdmin, async (req: Request, res) => {
+  const body = revokeGuestSchema.safeParse(req.body);
+  if (!body.success) return badRequest(res, body.error);
+  const outcome = await revokeGuest({ guestId: String(req.params.id), ...body.data, adminId: userOf(req).id, madeUpOnly: madeUpOnly(req) });
   if (outcome.ok) res.json(null);
   else refused(res, outcome);
 });

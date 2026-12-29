@@ -96,6 +96,34 @@ async function decide({ guestId, askedAt, adminId, madeUpOnly }: Decision, chang
 
 export const rejectGuest = (decision: Decision, rejectionReason: string) => decide(decision, { status: "rejected", rejectionReason });
 
+interface Revocation {
+  guestId: string;
+  adminId: string;
+  madeUpOnly: boolean;
+  reason: string;
+}
+
+// The QR of an approved guest stops working. Not once they are in: a QR lets them in only once.
+export async function revokeGuest({ guestId, adminId, madeUpOnly, reason }: Revocation): Promise<Outcome> {
+  const one = and(eq(guests.id, guestId), within(madeUpOnly));
+  const revoked = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(guests)
+      .set({ status: "revoked", rejectionReason: reason, decidedBy: adminId, decidedAt: new Date() })
+      .where(and(one, eq(guests.status, "approved"), isNull(guests.arrivedAt)))
+      .returning();
+    if (!row) return undefined;
+    const [event] = await tx.select({ club: events.organiserId }).from(events).where(eq(events.id, row.eventId));
+    await record(tx, { action: "guests.revoke", personId: event?.club, eventId: row.eventId, details: `${row.name} · ${reason}` });
+    return row;
+  });
+  if (revoked) return { ok: true, id: revoked.id };
+  const [guest] = await db.select().from(guests).where(one);
+  if (!guest) return refuse(404, "The club took this guest off its list");
+  if (guest.arrivedAt) return refuse(409, "This guest has already arrived");
+  return refuse(409, guest.status === "revoked" ? "This QR was already revoked" : "This guest is not approved");
+}
+
 type Sent = { ok: true; emailProblem: string | null } | Extract<Outcome, { ok: false }>;
 
 // The email goes out after the approval is saved, so a problem with it never undoes the approval.
@@ -106,7 +134,7 @@ export async function approveGuest(decision: Decision): Promise<Sent> {
 
 export async function sendPass(guestId: string, madeUpOnly: boolean): Promise<Sent> {
   const [row] = await guestsWithEvent().where(and(eq(guests.id, guestId), within(madeUpOnly)));
-  if (!row?.guest.code) return refuse(404, "This guest is not approved");
+  if (!row?.guest.code || row.guest.status !== "approved") return refuse(404, "This guest is not approved");
   const { guest, cancelledAt, endsAt: _endsAt, ...card } = row;
   if (cancelledAt) return refuse(409, "This event was cancelled");
   if (isMadeUp(guest.email)) return { ok: true, emailProblem: "No email was sent, because this is a made-up address" };
@@ -125,5 +153,5 @@ export async function readPass(code: string): Promise<GuestPass | undefined> {
   const [row] = await guestsWithEvent().where(eq(guests.code, code));
   if (!row) return undefined;
   const { guest, cancelledAt, event, club, phones, room } = row;
-  return { name: guest.name, event, club, phones, room, cancelled: cancelledAt !== null, code, arrivedAt: guest.arrivedAt?.toISOString() ?? null };
+  return { name: guest.name, event, club, phones, room, cancelled: cancelledAt !== null, revoked: guest.status === "revoked", code, arrivedAt: guest.arrivedAt?.toISOString() ?? null };
 }

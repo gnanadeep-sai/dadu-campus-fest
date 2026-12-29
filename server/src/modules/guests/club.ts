@@ -43,7 +43,8 @@ export async function addGuest(club: CurrentUser, eventId: string, details: Deta
   );
 }
 
-// A changed request is a new one for the admin, also after a rejection. An approved one stays as
+// A changed request is a new one for the admin, also after a rejection or once the QR was
+// revoked. The old QR never works again. An approved one stays as
 // it is, because it is what the admin agreed to.
 export async function changeGuest(club: CurrentUser, eventId: string, guestId: string, details: Details): Promise<Outcome> {
   if (isTooReal(club, details)) return refuse(409, DEMO_LIMIT);
@@ -53,8 +54,8 @@ export async function changeGuest(club: CurrentUser, eventId: string, guestId: s
       if (!open.ok) return open;
       const [changed] = await tx
         .update(guests)
-        .set({ ...details, askedAt: new Date(), status: "waiting", decidedBy: null, decidedAt: null, rejectionReason: null })
-        .where(and(oneGuest(eventId, guestId), inArray(guests.status, ["waiting", "rejected"])))
+        .set({ ...details, askedAt: new Date(), status: "waiting", decidedBy: null, decidedAt: null, rejectionReason: null, code: null, emailedAt: null })
+        .where(and(oneGuest(eventId, guestId), inArray(guests.status, ["waiting", "rejected", "revoked"])))
         .returning({ id: guests.id });
       if (changed) {
         await record(tx, { action: "guests.change", eventId, details: details.name });

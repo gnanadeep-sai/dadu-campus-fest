@@ -8,7 +8,7 @@ const MOST_SHOWN = 50;
 
 // Worth telling the person it happened to.
 const personal: Action[] = [
-  "passes.give", "passes.remove", "wallet.refund", "events.helper-add", "events.helper-remove", "guests.approve", "guests.reject",
+  "passes.give", "passes.remove", "wallet.refund", "events.helper-add", "events.helper-remove", "guests.approve", "guests.reject", "guests.revoke",
   "rooms.approve", "rooms.reject", "rooms.move", "rooms.cancel", "people.role", "people.times", "people.rename",
 ];
 // Worth telling everyone with a pass for the event, and its helpers.
@@ -93,6 +93,8 @@ function inWords(line: Line, { id, role, permissions }: CurrentUser): Pick<Updat
       return { title: `Guest approved for ${event}`, text: details, to: eventPage };
     case "guests.reject":
       return { title: `Guest rejected for ${event}`, text: details, to: eventPage };
+    case "guests.revoke":
+      return { title: `A guest's QR was revoked for ${event}`, text: details, to: eventPage };
     case "rooms.approve":
       return { title: `Room approved for ${event}`, text: [venueName, details].filter(Boolean).join(" · "), to: room };
     case "rooms.reject":

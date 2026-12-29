@@ -5,7 +5,7 @@ import { PayDialog } from "./PayDialog";
 
 // On the coloured card the usual buttons would not stand out, so it has its own two.
 const cardButton = "shrink-0 rounded-md border px-4 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
-const first = `${cardButton} border-transparent bg-accent text-on-accent hover:bg-accent-hover`;
+const first = `${cardButton} border-transparent bg-white text-indigo-700 hover:bg-indigo-100`;
 const second = `${cardButton} border-white/50 text-white hover:bg-white/15`;
 
 // What is in the wallet, with the buttons to fill and to use it.

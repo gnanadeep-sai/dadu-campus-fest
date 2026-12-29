@@ -400,7 +400,7 @@ export const guests = pgTable(
     email: text().notNull(),
     askedAt: timestamp("asked_at", { withTimezone: true }).notNull(), // starts again when the club changes the request
 
-    status: text({ enum: ["waiting", "approved", "rejected"] }).notNull().default("waiting"),
+    status: text({ enum: ["waiting", "approved", "rejected", "revoked"] }).notNull().default("waiting"),
     decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "restrict" }),
     decidedAt: timestamp("decided_at", { withTimezone: true }),
     rejectionReason: text("rejection_reason"),
@@ -414,10 +414,11 @@ export const guests = pgTable(
   (t) => [
     uniqueIndex("guests_event_email_unique").on(t.eventId, sql`lower(${t.email})`),
     index("guests_status_idx").on(t.status, t.askedAt),
-    check("guests_status_known", sql`${t.status} in ('waiting', 'approved', 'rejected')`),
+    check("guests_status_known", sql`${t.status} in ('waiting', 'approved', 'rejected', 'revoked')`),
     check("guests_decision_recorded", sql`(${t.status} = 'waiting') = (${t.decidedAt} is null)`),
-    check("guests_rejection_has_reason", sql`(${t.status} = 'rejected') = (${t.rejectionReason} is not null)`),
-    check("guests_code_only_if_approved", sql`(${t.status} = 'approved') = (${t.code} is not null)`),
+    check("guests_rejection_has_reason", sql`(${t.status} in ('rejected', 'revoked')) = (${t.rejectionReason} is not null)`),
+    // A revoked guest keeps the code, so that the main gate can say why it does not work.
+    check("guests_code_only_if_approved", sql`(${t.status} in ('approved', 'revoked')) = (${t.code} is not null)`),
     check("guests_arrival_recorded", sql`(${t.arrivedAt} is null) = (${t.letInBy} is null) and (${t.arrivedAt} is null or ${t.status} = 'approved')`),
   ],
 );

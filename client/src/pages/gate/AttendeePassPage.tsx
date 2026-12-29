@@ -63,7 +63,7 @@ function Details({ pass }: { pass: AttendeePass }) {
           top={
             <>
               <p className="text-sm text-white/85">Entry times</p>
-              <p className="font-semibold">{formatEntryTimes(pass)}</p>
+              <p className="font-semibold first-letter:uppercase">{formatEntryTimes(pass)}</p>
             </>
           }
         >

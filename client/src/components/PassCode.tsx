@@ -16,7 +16,7 @@ export function PassCode({ code, checkedInAt, people = 1, prefix = PASS_QR_PREFI
   if (checkedInAt) {
     return (
       <div role="status" className="py-6 text-center">
-        <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-accent text-on-accent [&>svg]:size-7">
+        <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-brand text-white [&>svg]:size-7">
           <MenuIcon name="tick" />
         </span>
         <p className="mt-4 text-2xl font-bold">You're in</p>

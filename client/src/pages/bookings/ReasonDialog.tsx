@@ -5,18 +5,24 @@ import { plainButton } from "../../components/styles";
 import { TextBox } from "../../components/TextBox";
 
 interface ReasonDialogProps {
-  action: "Reject" | "Delete";
+  action: "Reject" | "Delete" | "Revoke";
   purpose: string;
   requester: string;
   onClose: () => void;
   onAgree: (reason: string) => void;
 }
 
-// Asks for the reason before rejecting a request or deleting an approved booking.
+const titles = {
+  Reject: (what: string) => `Reject "${what}"?`,
+  Delete: (what: string) => `Delete the booking for "${what}"?`,
+  Revoke: (guest: string) => `Revoke the QR of ${guest}?`,
+};
+
+// Asks for the reason before saying no, or taking back a yes.
 export function ReasonDialog({ action, purpose, requester, onClose, onAgree }: ReasonDialogProps) {
   const [reason, setReason] = useState("");
   return (
-    <Dialog title={action === "Delete" ? `Delete the booking for "${purpose}"?` : `Reject "${purpose}"?`} onClose={onClose}>
+    <Dialog title={titles[action](purpose)} onClose={onClose}>
       {(close, cancel) => (
         <form
           onSubmit={(event) => {
