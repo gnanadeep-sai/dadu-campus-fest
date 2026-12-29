@@ -11,6 +11,14 @@ export const MAX_PRICE_PAISE = 5_000_00;
 export const MAX_PEOPLE_PER_PASS = 6;
 export const MAX_PASS_LIMIT = 100_000;
 
+const passLimitSchema = (missing: string) =>
+  z
+    .number(missing)
+    .int("Enter a whole number of passes")
+    .min(1, "There has to be at least one pass")
+    .max(MAX_PASS_LIMIT, "This number is too large. Leave it empty for no limit")
+    .nullable();
+
 export const eventDetailsSchema = z.object({
   name: textUpTo(LIMITS.eventName, "The name").min(3, "The name needs at least 3 characters"),
   description: optionalText(LIMITS.eventDescription, "The description"),
@@ -27,13 +35,10 @@ export const eventDetailsSchema = z.object({
     .int("Choose how many people a pass lets in")
     .min(1, "A pass lets in at least one person")
     .max(MAX_PEOPLE_PER_PASS, `A pass can let in at most ${MAX_PEOPLE_PER_PASS} people`),
-  // How many people can get a pass themselves, null for no limit. Lowering it takes no pass away.
-  passLimit: z
-    .number("Enter how many passes there are")
-    .int("Enter a whole number of passes")
-    .min(1, "There has to be at least one pass")
-    .max(MAX_PASS_LIMIT, "This number is too large. Leave it empty for no limit")
-    .nullable(),
+  // How many passes there are, and how many one person can get. Null for no limit. Lowering them
+  // takes no pass away.
+  passLimit: passLimitSchema("Enter how many passes there are"),
+  passesPerPerson: passLimitSchema("Enter how many passes one person can get"),
   extraPhones: phonesSchema(MAX_EVENT_PHONES), // shown together with the numbers of the club
 }).refine(({ visibility, pricePaise }) => visibility === "public" || pricePaise === 0, "People you add to a private event do not pay");
 export type EventDetails = z.input<typeof eventDetailsSchema>;
@@ -59,7 +64,8 @@ export type ScheduledEvent = z.infer<typeof scheduledEventSchema>;
 export const scheduleSchema = z.array(
   scheduledEventSchema.extend({
     // The person looking at it.
-    hasPass: z.boolean(),
+    myPasses: z.number().int(),
+    passesPerPerson: z.number().int().nullable(), // null when there is no limit
     passesOpen: z.boolean(), // false while the club has stopped them
     passesLeft: z.number().int().nullable(), // null when there is no limit
     isOwn: z.boolean(),
@@ -82,6 +88,7 @@ export const ownEventSchema = scheduledEventSchema.extend({
   room: roomStateSchema,
   passes: z.number().int(),
   passLimit: z.number().int().nullable(),
+  passesPerPerson: z.number().int().nullable(),
   passesOpen: z.boolean(),
   takenPaise: z.number().int(), // paid for passes, without what was refunded
   guestCount: z.number().int(), // everyone the club asked for
@@ -105,7 +112,7 @@ const passHolderSchema = z.object({
   id: z.uuid(), // of the pass
   name: z.string(),
   email: z.string(),
-  people: z.number().int(), // that the pass lets in
+  people: z.number().int(), // that the pass lets in at most
   paidPaise: z.number().int(),
   checkedInAt: z.string().nullable(),
 });

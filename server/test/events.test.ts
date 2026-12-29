@@ -30,7 +30,7 @@ async function book(cookie: string, eventId: string, details: Partial<typeof boo
     .returning({ id: bookings.id });
   return row?.id ?? "";
 }
-const about = { name: "Star Night", description: "", visibility: "public", pricePaise: 0, peoplePerPass: 1, passLimit: null, extraPhones: [] };
+const about = { name: "Star Night", description: "", visibility: "public", pricePaise: 0, peoplePerPass: 1, passLimit: null, passesPerPerson: null, extraPhones: [] };
 const makeEvent = async (cookie: string, details: object = {}): Promise<string> =>
   (await call("post", cookie, "", { ...about, ...details }).expect(201)).body.id;
 const page = async (eventId: string) => (await call("get", club, `/${eventId}`).expect(200)).body;
@@ -94,7 +94,7 @@ describe("events", () => {
   });
 
   it("refuse wrong details", async () => {
-    for (const wrong of [{ name: "A" }, { pricePaise: -100 }, { pricePaise: 50 }, { pricePaise: 10.5 }, { pricePaise: 9_999_99 }, { visibility: "secret" }, { peoplePerPass: 0 }, { peoplePerPass: 7 }, { peoplePerPass: 1.5 }, { passLimit: 0 }, { passLimit: 2.5 }, { passLimit: undefined }, { visibility: "private", pricePaise: 500 }, { extraPhones: ["call me"] }, { extraPhones: ["1", "2"] }]) {
+    for (const wrong of [{ name: "A" }, { pricePaise: -100 }, { pricePaise: 50 }, { pricePaise: 10.5 }, { pricePaise: 9_999_99 }, { visibility: "secret" }, { peoplePerPass: 0 }, { peoplePerPass: 7 }, { peoplePerPass: 1.5 }, { passLimit: 0 }, { passLimit: 2.5 }, { passLimit: undefined }, { passesPerPerson: 0 }, { passesPerPerson: 1.5 }, { visibility: "private", pricePaise: 500 }, { extraPhones: ["call me"] }, { extraPhones: ["1", "2"] }]) {
       await call("post", club, "", { ...about, ...wrong }).expect(400);
     }
     expect(await db.$count(events)).toBe(0);

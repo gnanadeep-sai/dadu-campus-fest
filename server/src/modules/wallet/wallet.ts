@@ -139,28 +139,25 @@ export function payStall(userId: string, { code, amountPaise, note, requestKey }
 
 // Buys an event pass from the balance. The caller has locked the wallet and seen that there is
 // enough, and saves the pass in the same transaction. Returns the id of the payment.
-export async function payForPass(tx: Transaction, { userId, event }: { userId: string; event: typeof events.$inferSelect }): Promise<string> {
+export async function payForPasses(tx: Transaction, { userId, event, count }: { userId: string; event: typeof events.$inferSelect; count: number }): Promise<string[]> {
   const [wallet] = await tx
     .update(wallets)
-    .set({ balancePaise: sql`${wallets.balancePaise} - ${event.pricePaise}` })
+    .set({ balancePaise: sql`${wallets.balancePaise} - ${event.pricePaise * count}` })
     .where(eq(wallets.userId, userId))
     .returning();
   if (!wallet) throw new Error("The caller locks the wallet first");
-  const [saved] = await tx
-    .insert(walletTransactions)
-    .values({
-      userId,
-      kind: "payment",
-      amountPaise: -event.pricePaise,
-      balanceAfterPaise: wallet.balancePaise,
-      sellerId: event.organiserId,
-      eventId: event.id,
-      note: event.name,
-      requestKey: crypto.randomUUID(), // one pass per person and event already stops repeats
-    })
-    .returning({ id: walletTransactions.id });
-  if (!saved) throw new Error("The payment was not saved");
-  return saved.id;
+  const lines = Array.from({ length: count }, (_, i) => ({
+    userId,
+    kind: "payment" as const,
+    amountPaise: -event.pricePaise,
+    balanceAfterPaise: wallet.balancePaise + event.pricePaise * (count - 1 - i),
+    sellerId: event.organiserId,
+    eventId: event.id,
+    note: event.name,
+    requestKey: crypto.randomUUID(), // the key of the passes already stops repeats
+  }));
+  const saved = await tx.insert(walletTransactions).values(lines).returning({ id: walletTransactions.id });
+  return saved.map(({ id }) => id);
 }
 
 // Pays back every pass that matches: one that a club takes away, or all of a cancelled event.

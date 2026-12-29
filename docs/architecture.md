@@ -178,8 +178,10 @@ club asks for a guest ──> admin approves ──> QR by email ──> scanned
 
 ## Passes and check-in
 
-- **A pass works for one event, once.** The club chooses how many people it lets in, 1 to 6, and they come in together with one scan. Each pass keeps the number it was given out with. The gate and the dashboard count people, not passes.
-- A pass belongs to exactly one account, and nobody has two for the same event (unique).
+- **A pass works for one event, once.** The club chooses up to how many people it lets in, 1 to 6, and they come in together with one scan. Each pass keeps the number it was given out with. The gate and the dashboard count people, not passes, and a scanned pass counts as full, because nobody types how many really came.
+- **One person can get several passes** for an event, up to 100 at a time, and all of them or none. Each has its own QR and its own payment, so they are scanned and refunded one by one. All belong to the buyer's account, so the gate sees the buyer's name on each.
+- **Asking twice pays once:** the app sends a key with each purchase, and a repeated request with the same key adds nothing. The rule is a unique index in PostgreSQL.
+- **A club can limit the passes per person** (`passes_per_person`) and change that later. It is checked while the event's row is locked, so asking many times at once does not get past it. In a private event the club gives one pass to each person it adds.
 - Anyone with "Get event passes" can get one for a public event until it ends, even before there is a room. The size of the room does not limit this; the gate only shows it.
 - **A club can limit the passes** of a public event (`pass_limit`), and raise, lower or remove the limit later. It counts passes, not people. A limit below what is already out takes no pass away; there are just no new ones. Everyone who wants a pass waits in line for the event's row, so the last one is never given out twice.
 - **A club can stop passes** and start them again (`passes_open`). Passes already given out keep working.

@@ -34,7 +34,7 @@ export function DetailsDialog<E extends ScheduledEvent>({ list, first, passNote,
     {
       label: "Pass",
       value: `${visibility === "private" ? "Only for people the club adds" : pricePaise > 0 ? formatRupees(pricePaise) : "Free"}${
-        peoplePerPass > 1 ? `, lets in ${peoplePerPass} people together` : ""
+        peoplePerPass > 1 ? `, for up to ${peoplePerPass} people together` : ""
       }${note ? ` · ${note}` : ""}`,
     },
     ...(phones.length > 0 ? [{ label: "Contact", value: <Phones phones={phones} /> }] : []),
@@ -62,7 +62,7 @@ export function DetailsDialog<E extends ScheduledEvent>({ list, first, passNote,
               </div>
             ))}
           </dl>
-          <div className="mt-5 flex justify-end gap-2">
+          <div className="mt-5 flex flex-wrap justify-end gap-2">
             <button type="button" onClick={close} className={plainButton}>
               Close
             </button>

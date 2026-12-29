@@ -59,7 +59,7 @@ export const sampleGuests = (eventIds: string[], now = Date.now()): (typeof gues
     }),
   );
 
-// What a pass costs, and how many people it lets in when it is more than one. The others are free.
+// What a pass costs, and up to how many people it lets in when it is more than one. The others are free.
 const tickets: Record<string, { rupees: number; people?: number }> = {
   "New Year concert": { rupees: 300 },
   "Closing night": { rupees: 350 },
@@ -95,6 +95,8 @@ const tickets: Record<string, { rupees: number; people?: number }> = {
 
 // A few have a limited number of passes. The first one is sold out.
 const limits: Record<string, number> = { "Improv night": 5, "Movie night": 60, "Garba night": 90, "Escape room": 12 };
+// And at some, one person can only get a few.
+const limitsPerPerson: Record<string, number> = { "Improv night": 1, "Garba night": 2, "Escape room": 1, "New Year concert": 4 };
 
 // These have passes out while their room may still be "to be announced".
 export const popular: Record<string, string> = {
@@ -112,4 +114,5 @@ export const offerOf = (name: string) => ({
   pricePaise: (tickets[name]?.rupees ?? 0) * 100,
   peoplePerPass: tickets[name]?.people ?? 1,
   passLimit: limits[name] ?? null,
+  passesPerPerson: limitsPerPerson[name] ?? null,
 });

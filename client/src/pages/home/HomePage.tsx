@@ -6,7 +6,7 @@ import { useWaitingRequests } from "../../lib/allotment";
 import { useBookings, useBookingWindow } from "../../lib/bookings";
 import { useOwnEvents, useSchedule, useWithoutRoom } from "../../lib/events";
 import { useAttendeePass } from "../../lib/main-gate";
-import { useGates, usePasses } from "../../lib/passes";
+import { byEvent, useGates, usePasses } from "../../lib/passes";
 import { formatEntryTimes, formatPlace } from "../../lib/time";
 import { useWallet } from "../../lib/wallet";
 import { DashboardPage } from "../dashboard/DashboardPage";
@@ -134,17 +134,17 @@ function CheckIn() {
 function Passes() {
   const passes = usePasses();
   const [shown, setShown] = useState<string | null>(null);
-  const usable = passes.data?.filter((pass) => !pass.cancelled && !pass.checkedInAt && !isOver(pass.event));
+  const usable = passes.data && byEvent(passes.data.filter((pass) => !pass.cancelled && !pass.checkedInAt && !isOver(pass.event)));
   return (
     <Box title="My passes" empty={emptyText({ data: usable, isError: passes.isError }, "No passes to use. Pick an event to get one.")} link={{ to: "/events/passes", label: "All" }}>
-      {usable?.slice(0, SHOWN).map(({ id, event }) => (
+      {usable?.slice(0, SHOWN).map(({ id, event, passes: mine }) => (
         <Row
           key={id}
           name={event.name}
           details={formatPlace(event)}
           value={
-            <button type="button" aria-label={`Show pass for ${event.name}`} onClick={() => setShown(event.id)} className="font-medium text-brand-ink hover:underline">
-              Show pass
+            <button type="button" aria-label={`${mine.length > 1 ? `Show ${mine.length} passes` : "Show pass"} for ${event.name}`} onClick={() => setShown(event.id)} className="font-medium text-brand-ink hover:underline">
+              {mine.length > 1 ? `Show ${mine.length} passes` : "Show pass"}
             </button>
           }
         />

@@ -1700,6 +1700,17 @@ no show em ki, this does not exist or u dont have access to it. redirecting to h
 when gate pass is clicked on the home page, jus show a pop up instead of redirecting to the page. better qol
 ```
 
+**292.** 22:04
+```text
+wherever for x ppl is there, change it to for upto x ppl
+give ability to buy multiple passes
+```
+
+**293.** 22:05
+```text
+club can set the limit per head
+```
+
 ## Side chat, 2026-12-25
 
 A side chat split off from the main session.

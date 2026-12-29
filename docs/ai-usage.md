@@ -431,6 +431,7 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **Added later** (prompt 275): a security role that can only scan at the main gate, with a demo login (migration `0029`).
 - **Added later** (prompt 276): the two big signs and the history with its own permission are the developer's idea (migration `0030`).
 - **Home pages** (prompts 288 to 291): one per kind of user at `/`, the message and redirect for wrong addresses, and the gate pass popup were asked for by the developer; the AI chose what each summary lists.
+- **Several passes** (prompts 292 and 293): buying more than one and the club's limit per person were asked for by the developer; the AI chose one QR and one payment per pass, and at most 100 at a time.
 - **AI produced:** migration `0028`, the rules, the Gate pass page, Entry and Exit on the Main gate page, the times in the CSV and on the Members page, sample times and tests.
 - **AI choices to review:** whoever scans picks Entry or Exit; leaving is always possible; no times means any time; coming back is also only possible within the times; guests from outside are still scanned once.
 - **Tested by the AI:** all tests, including one QR scanned five times at once; entry, exit and the CSV times in the browser on desktop, the pages at phone size. **Not tested:** a real camera.

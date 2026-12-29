@@ -123,7 +123,7 @@ export function EventPage({ user }: { user: CurrentUser }) {
           )}
           <p>
             {event.visibility === "private" ? "Private" : `Public · ${event.pricePaise > 0 ? `${formatRupees(event.pricePaise)} per pass` : "Free"}`}
-            {event.peoplePerPass > 1 && ` · ${event.peoplePerPass} people per pass`}
+            {event.peoplePerPass > 1 && ` · Up to ${event.peoplePerPass} people per pass`}
             {event.takenPaise > 0 && ` · ${formatRupees(event.takenPaise)} taken`}
           </p>
           {canChange && event.visibility === "public" && !event.passesOpen && (
@@ -263,7 +263,7 @@ function People({ event, onRemove, isBusy }: { event: Event; onRemove?: (person:
           </div>
           <div className="flex min-h-10 shrink-0 items-center gap-3 text-ink-soft tabular-nums max-sm:justify-between">
             <span>
-              {[person.people > 1 && `${person.people} people`, person.paidPaise > 0 && (event.cancelled ? "Refunded" : `Paid ${formatRupees(person.paidPaise)}`)].filter(Boolean).join(" · ")}
+              {[person.people > 1 && `Up to ${person.people} people`, person.paidPaise > 0 && (event.cancelled ? "Refunded" : `Paid ${formatRupees(person.paidPaise)}`)].filter(Boolean).join(" · ")}
             </span>
             {person.checkedInAt ? (
               <Badge look="good" label="Let in" />

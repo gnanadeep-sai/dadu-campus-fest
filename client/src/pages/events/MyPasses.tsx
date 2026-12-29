@@ -1,7 +1,7 @@
 import { formatRupees } from "@fest/shared";
 import { useState } from "react";
 import { mainButton, rowOpener, toolbarButton } from "../../components/styles";
-import { usePasses } from "../../lib/passes";
+import { byEvent, usePasses } from "../../lib/passes";
 import { formatPlace } from "../../lib/time";
 import { Badge } from "../bookings/Badge";
 import { DetailsDialog } from "./DetailsDialog";
@@ -27,45 +27,50 @@ export function MyPasses() {
     );
   }
   if (data.length === 0) return <p className="p-4 text-ink-soft">No passes yet. Pick an event in the schedule to get one.</p>;
+  const events = byEvent(data);
   return (
     <>
       <ul className="divide-y divide-line">
-        {data.map((pass) => {
-          const over = pass.event.endsAt !== null && Date.parse(pass.event.endsAt) <= Date.now();
+        {events.map(({ id, event, cancelled, passes }) => {
+          const over = event.endsAt !== null && Date.parse(event.endsAt) <= Date.now();
+          const people = Math.max(...passes.map((pass) => pass.people));
+          const used = passes.filter((pass) => pass.checkedInAt).length;
+          const paidPaise = passes.reduce((sum, pass) => sum + pass.paidPaise, 0);
+          const facts = [
+            cancelled ? event.organiser : formatPlace(event),
+            passes.length > 1 && `${passes.length} passes`,
+            people > 1 && `${passes.length > 1 ? "each " : ""}for up to ${people} people`,
+            used > 0 && used < passes.length && `${used} used`,
+          ];
           return (
-            <li key={pass.id} className="relative flex items-center justify-between gap-4 px-4 py-3 text-sm hover:bg-subtle">
+            <li key={id} className="relative flex items-center justify-between gap-4 px-4 py-3 text-sm hover:bg-subtle">
               <div className="min-w-0">
                 <h2 className="text-base font-semibold wrap-break-word">
-                  <button type="button" aria-haspopup="dialog" onClick={() => setOpened(pass.id)} className={rowOpener}>
-                    {pass.event.name}
+                  <button type="button" aria-haspopup="dialog" onClick={() => setOpened(id)} className={rowOpener}>
+                    {event.name}
                   </button>
                 </h2>
-                <p className="text-ink-soft">
-                  {pass.cancelled ? pass.event.organiser : formatPlace(pass.event)}
-                  {pass.people > 1 && ` · ${pass.people} people`}
-                </p>
-                {pass.paidPaise > 0 && (
-                  <p className="text-ink-soft">
-                    {pass.cancelled ? `${formatRupees(pass.paidPaise)} is back in your wallet` : `Paid ${formatRupees(pass.paidPaise)}`}
-                  </p>
+                <p className="text-ink-soft">{facts.filter(Boolean).join(" · ")}</p>
+                {paidPaise > 0 && (
+                  <p className="text-ink-soft">{cancelled ? `${formatRupees(paidPaise)} is back in your wallet` : `Paid ${formatRupees(paidPaise)}`}</p>
                 )}
               </div>
-              {pass.checkedInAt ? (
+              {used === passes.length ? (
                 <Badge look="good" label="Used" />
-              ) : pass.cancelled ? (
+              ) : cancelled ? (
                 <Badge look="bad" label="Cancelled" />
               ) : over ? (
                 <Badge look="quiet" label="Over" />
               ) : (
-                <button type="button" onClick={() => setShown(pass.event.id)} className={`${toolbarButton} relative`}>
-                  Show pass
+                <button type="button" onClick={() => setShown(id)} className={`${toolbarButton} relative`}>
+                  {passes.length > 1 ? "Show passes" : "Show pass"}
                 </button>
               )}
             </li>
           );
         })}
       </ul>
-      {opened && <DetailsDialog list={data} first={opened} onClose={() => setOpened(null)} />}
+      {opened && <DetailsDialog list={events} first={opened} onClose={() => setOpened(null)} />}
       {shown && <PassDialog eventId={shown} onClose={() => setShown(null)} />}
     </>
   );

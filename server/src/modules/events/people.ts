@@ -49,9 +49,13 @@ export function addPeople(club: CurrentUser, eventId: string, emails: string[]):
     if (!open.ok) return open;
     if (open.event.visibility !== "private") return refuse(409, "People get their own passes for a public event");
     const texts = { done: "Has a pass now", already: "Already has a pass", unknown: "Has no account. Ask for them as a guest instead" };
-    const results = await addByEmail(tx, club, emails, texts, (userIds) =>
-      tx.insert(passes).values(userIds.map((userId) => ({ eventId, userId, people: open.event.peoplePerPass, code: randomCode() }))).onConflictDoNothing().returning({ id: passes.userId }),
-    );
+    const results = await addByEmail(tx, club, emails, texts, async (userIds) => {
+      // One each. The event is locked, so nobody else can add the same person meanwhile.
+      const holders = await tx.select({ id: passes.userId }).from(passes).where(and(eq(passes.eventId, eventId), inArray(passes.userId, userIds)));
+      const newIds = userIds.filter((userId) => !holders.some(({ id }) => id === userId));
+      if (newIds.length === 0) return [];
+      return tx.insert(passes).values(newIds.map((userId) => ({ eventId, userId, people: open.event.peoplePerPass, code: randomCode() }))).returning({ id: passes.userId });
+    });
     return { ok: true, results };
   });
 }

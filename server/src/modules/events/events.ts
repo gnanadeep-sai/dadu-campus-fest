@@ -45,11 +45,12 @@ const passCount = sql<number>`(select count(*) from ${passes} where ${passes.eve
 
 // Public events, and private ones this person was added to. Those without a room come last.
 export async function listSchedule(userId: string): Promise<ScheduleItem[]> {
-  const hasPass = sql<boolean>`exists (select 1 from ${passes} where ${passes.eventId} = ${events.id} and ${passes.userId} = ${userId})`;
+  const myPasses = sql<number>`(select count(*) from ${passes} where ${passes.eventId} = ${events.id} and ${passes.userId} = ${userId})`.mapWith(Number);
   const rows = await db
     .select({
       ...eventColumns,
-      hasPass,
+      myPasses,
+      passesPerPerson: events.passesPerPerson,
       isOwn: sql<boolean>`${events.organiserId} = ${userId}`,
       passesOpen: events.passesOpen,
       // The club may have lowered the limit below what is out already.
@@ -59,7 +60,7 @@ export async function listSchedule(userId: string): Promise<ScheduleItem[]> {
     .innerJoin(users, eq(users.id, events.organiserId))
     .leftJoin(bookings, roomOfEvent)
     .leftJoin(venues, eq(venues.id, bookings.venueId))
-    .where(and(isNull(events.cancelledAt), notOver(), or(eq(events.visibility, "public"), hasPass)))
+    .where(and(isNull(events.cancelledAt), notOver(), or(eq(events.visibility, "public"), gt(myPasses, 0))))
     .orderBy(sql`${bookings.startsAt} asc nulls last`, sql`lower(${events.name})`, events.id)
     .limit(MOST_SHOWN);
   return rows.map(withIsoTimes);
@@ -115,6 +116,7 @@ async function findOwn(userId: string, where?: SQL): Promise<OwnEvent[]> {
       guestCount,
       passes: passCount,
       passLimit: events.passLimit,
+      passesPerPerson: events.passesPerPerson,
       passesOpen: events.passesOpen,
       takenPaise: taken,
     })

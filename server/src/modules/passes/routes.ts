@@ -1,9 +1,9 @@
-import { checkInSchema, newPassSchema } from "@fest/shared";
+import { checkInSchema, newPassesSchema } from "@fest/shared";
 import { type Request, Router } from "express";
 import { z } from "zod";
 import { requirePermission, userOf } from "../../middleware/auth";
 import { checkIn, getGate, listGates } from "./gate";
-import { getPass, listPasses } from "./passes";
+import { getPasses, listPasses } from "./passes";
 
 // app.ts already checks that the person is logged in before anything here runs.
 export const passesRouter = Router();
@@ -21,12 +21,12 @@ passesRouter.get("/mine", async (req, res) => {
 });
 
 passesRouter.post("/", canGet, async (req, res) => {
-  const body = newPassSchema.safeParse(req.body);
+  const body = newPassesSchema.safeParse(req.body);
   if (!body.success) {
     res.status(400).json({ error: body.error.issues[0]?.message ?? "Choose an event" });
     return;
   }
-  const outcome = await getPass(userOf(req).id, body.data);
+  const outcome = await getPasses(userOf(req).id, body.data);
   if (outcome.ok) res.json({ id: outcome.id });
   else res.status(outcome.status).json({ error: outcome.error });
 });

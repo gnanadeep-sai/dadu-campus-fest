@@ -117,8 +117,9 @@ export const events = pgTable(
     visibility: text({ enum: ["public", "private"] }).notNull(), // private: only people the club adds
     pricePaise: integer("price_paise").notNull().default(0), // 0 is free
     peoplePerPass: integer("people_per_pass").notNull().default(1), // for passes given out from now on
-    // Both are only about people getting passes themselves. Passes already given out stay.
+    // These are only about people getting passes themselves. Passes already given out stay.
     passLimit: integer("pass_limit"), // empty means no limit
+    passesPerPerson: integer("passes_per_person"), // empty means no limit
     passesOpen: boolean("passes_open").notNull().default(true),
     extraPhones: text("extra_phones").array().notNull().default(sql`'{}'`), // besides those of the club
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
@@ -131,6 +132,7 @@ export const events = pgTable(
     check("events_price_not_negative", sql`${t.pricePaise} >= 0`),
     check("events_people_per_pass", sql`${t.peoplePerPass} between 1 and 6`),
     check("events_pass_limit_positive", sql`${t.passLimit} > 0`),
+    check("events_passes_per_person_positive", sql`${t.passesPerPerson} > 0`),
     check("events_private_is_free", sql`${t.visibility} = 'public' or ${t.pricePaise} = 0`),
   ],
 );
@@ -457,13 +459,17 @@ export const passes = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "restrict" }),
-    // How many come in together with one scan. Kept here, so a pass stays what it was when it was
+    // At most how many come in together with one scan. Kept here, so a pass stays what it was when it was
     // given out, even if the club changes the event.
     people: integer().notNull().default(1),
     // The wallet line that paid for it. Empty for a free pass.
     paymentId: uuid("payment_id")
       .unique()
       .references(() => walletTransactions.id, { onDelete: "restrict" }),
+    // Passes bought together share a key and are numbered. A repeated request has the same key, so
+    // the unique rule below never lets it add more.
+    requestKey: uuid("request_key").notNull().defaultRandom(),
+    requestPlace: integer("request_place").notNull().default(1),
     // What the QR holds. Not a hash, unlike pay codes: the holder must be able to see it again.
     code: text().notNull().unique(),
     checkedInAt: timestamp("checked_in_at", { withTimezone: true }),
@@ -471,7 +477,7 @@ export const passes = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    uniqueIndex("passes_event_user_unique").on(t.eventId, t.userId),
+    uniqueIndex("passes_request_unique").on(t.eventId, t.userId, t.requestKey, t.requestPlace),
     index("passes_user_idx").on(t.userId),
     index("passes_checked_in_idx").on(t.eventId, t.checkedInAt),
     check("passes_people", sql`${t.people} between 1 and 6`),

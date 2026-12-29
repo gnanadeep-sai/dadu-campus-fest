@@ -1,4 +1,4 @@
-import { admittedSchema, type CheckIn, gatePageSchema, gateSchema, type NewPass, passSchema } from "@fest/shared";
+import { admittedSchema, type CheckIn, gatePageSchema, gateSchema, type NewPasses, type Pass, passSchema } from "@fest/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { apiGet, apiPost } from "./api";
@@ -14,6 +14,18 @@ export function usePasses(often = false) {
   });
 }
 
+// One entry for each event, with all the passes this person has for it.
+export function byEvent(passes: Pass[]) {
+  const groups = new Map<string, { id: string; event: Pass["event"]; cancelled: boolean; passes: Pass[] }>();
+  for (const pass of passes) {
+    const { event, cancelled } = pass;
+    const group = groups.get(event.id) ?? { id: event.id, event, cancelled, passes: [] };
+    group.passes.push(pass);
+    groups.set(event.id, group);
+  }
+  return [...groups.values()];
+}
+
 // The schedule shows who has a pass, and the wallet pays for it, so both are refreshed too.
 function useRefreshPasses() {
   const queryClient = useQueryClient();
@@ -25,9 +37,9 @@ function useRefreshPasses() {
     ]);
 }
 
-export function useGetPass() {
+export function useGetPasses() {
   return useMutation({
-    mutationFn: (pass: NewPass) => apiPost("/passes", pass, z.object({ id: z.uuid() })),
+    mutationFn: (wanted: NewPasses) => apiPost("/passes", wanted, z.object({ id: z.uuid() })),
     onSettled: useRefreshPasses(),
   });
 }

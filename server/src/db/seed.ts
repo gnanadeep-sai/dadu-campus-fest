@@ -3,7 +3,7 @@ import { db, pool } from "./index";
 import { attendeePasses, bookings, events, festSettings, flexibleChoices, flexibleRequests, guests, roles, users, venues, wallets, walletTransactions } from "./schema";
 import { sampleBookings, sampleRequests } from "./seed-bookings";
 import { saveTimes } from "../modules/main-gate/attendees";
-import { getPass } from "../modules/passes/passes";
+import { getPasses } from "../modules/passes/passes";
 import { ownStall } from "../modules/wallet/stalls";
 import { buyCoupon } from "../modules/wallet/wallet";
 import { offerOf, popular, sampleEvents, sampleGuests } from "./seed-events";
@@ -206,10 +206,10 @@ for (const [i, event] of forPasses.entries()) {
   // Everyone at once: each person has their own wallet, so nobody waits for anybody.
   const bought = await Promise.all(
     interested.map(async ({ id: userId }) => {
-      const wanted = { eventId: event.id, pricePaise: event.pricePaise, people: event.people };
-      if ((await getPass(userId, wanted)).ok) return true;
+      const wanted = { eventId: event.id, count: 1, pricePaise: event.pricePaise, people: event.people, requestKey: crypto.randomUUID() };
+      if ((await getPasses(userId, wanted)).ok) return true;
       const coupon = await buyCoupon(userId, { amountPaise: event.pricePaise > 500_00 ? 1000_00 : 500_00, requestKey: crypto.randomUUID() });
-      return coupon.ok && (await getPass(userId, wanted)).ok;
+      return coupon.ok && (await getPasses(userId, wanted)).ok;
     }),
   );
   addedPasses += bought.filter(Boolean).length;

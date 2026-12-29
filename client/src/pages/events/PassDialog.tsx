@@ -1,17 +1,32 @@
+import { useState } from "react";
 import { Link } from "react-router";
 import { Dialog } from "../../components/Dialog";
 import { PassCode } from "../../components/PassCode";
 import { Phones } from "../../components/Phones";
+import { SideArrows } from "../../components/SideArrows";
 import { mainButton } from "../../components/styles";
 import { usePasses } from "../../lib/passes";
 import { formatPlace } from "../../lib/time";
 
-// "saysWhere" is for opening it outside "My passes", where people would not know how to find it again.
-export function PassDialog({ eventId, saysWhere, onClose }: { eventId: string; saysWhere?: boolean; onClose: () => void }) {
+// All passes someone has for an event, one at a time, starting with "first" or else with one that was
+// not used yet. "saysWhere" is for opening it outside "My passes", where people would not know how to find it again.
+export function PassDialog({ eventId, first, saysWhere, onClose }: { eventId: string; first?: string; saysWhere?: boolean; onClose: () => void }) {
   const { data, isError } = usePasses(true);
-  const pass = data?.find(({ event }) => event.id === eventId);
+  const [open, setOpen] = useState(first);
+  const passes = data?.filter(({ event }) => event.id === eventId) ?? [];
+  // Remembered, so a pass that is scanned now says "You're in" and does not jump to the next one.
+  const start = passes.find(({ checkedInAt }) => !checkedInAt) ?? passes[0];
+  if (!open && start) setOpen(start.id);
+  const place = passes.findIndex(({ id }) => id === open);
+  const pass = passes[place];
+  const previous = passes[place - 1]?.id;
+  const next = pass && passes[place + 1]?.id;
   return (
-    <Dialog title={pass?.event.name ?? "Your pass"} onClose={onClose}>
+    <Dialog
+      title={pass?.event.name ?? "Your pass"}
+      around={<SideArrows onPrevious={previous ? () => setOpen(previous) : undefined} onNext={next ? () => setOpen(next) : undefined} />}
+      onClose={onClose}
+    >
       {(close) => (
         <>
           {pass ? (
@@ -24,6 +39,11 @@ export function PassDialog({ eventId, saysWhere, onClose }: { eventId: string; s
                   </span>
                 )}
               </p>
+              {passes.length > 1 && (
+                <p className="mb-2 text-center font-semibold">
+                  Pass {place + 1} of {passes.length}
+                </p>
+              )}
               {pass.cancelled ? <p className="text-danger-ink">This event was cancelled.</p> : <PassCode {...pass} />}
               {saysWhere && (
                 <p className="mt-4 text-center text-sm text-ink-soft">

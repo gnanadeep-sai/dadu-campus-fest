@@ -1,11 +1,11 @@
-import { formatRupees, type NewPass, type Pass } from "@fest/shared";
+import { formatRupees, type NewPasses, type Pass, passesText } from "@fest/shared";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { bookings, events, passes, users, venues, wallets, walletTransactions } from "../../db/schema";
 import { randomCode } from "../../random-code";
 import { type Outcome, refuse } from "../bookings/bookings";
 import { eventColumns, NO_EVENT, roomOfEvent, withIsoTimes } from "../events/events";
-import { payForPass } from "../wallet/wallet";
+import { payForPasses } from "../wallet/wallet";
 
 export async function listPasses(userId: string): Promise<Pass[]> {
   const rows = await db
@@ -17,7 +17,7 @@ export async function listPasses(userId: string): Promise<Pass[]> {
     .leftJoin(venues, eq(venues.id, bookings.venueId))
     .leftJoin(walletTransactions, eq(walletTransactions.id, passes.paymentId))
     .where(eq(passes.userId, userId))
-    .orderBy(sql`${bookings.startsAt} asc nulls last`, passes.id);
+    .orderBy(sql`${bookings.startsAt} asc nulls last`, passes.eventId, passes.createdAt, passes.requestKey, passes.requestPlace);
   return rows.map(({ pass, paid, cancelledAt, ...event }) => ({
     id: pass.id,
     code: pass.code,
@@ -30,52 +30,56 @@ export async function listPasses(userId: string): Promise<Pass[]> {
 }
 
 // A pass is kept: only the club can take it away. The size of the room does not limit how many
-// passes are given out, only the club's own limit does. They are available before there is a room, too.
-export function getPass(userId: string, { eventId, pricePaise, people }: NewPass): Promise<Outcome> {
+// passes are given out, only the club's own limits do. They are available before there is a room, too.
+// Either all the passes someone asks for are given out, or none.
+export function getPasses(userId: string, { eventId, count, pricePaise, people, requestKey }: NewPasses): Promise<Outcome> {
   return db.transaction(async (tx) => {
     // Keeps the club from changing the price or cancelling until this is done, and makes everyone
-    // who wants a pass for this event wait in line, so the last one is never given out twice.
+    // who wants a pass for this event wait in line. So the last one is never given out twice, and
+    // nobody gets past the limit per person by asking twice at once.
     const [event] = await tx.select().from(events).where(eq(events.id, eventId)).for("no key update");
-    const mine = and(eq(passes.eventId, eventId), eq(passes.userId, userId));
-    // Two requests of one person wait for each other here, so nobody pays twice.
     const [wallet] = await tx.select().from(wallets).where(eq(wallets.userId, userId)).for("update");
-    const [existing] = await tx.select({ id: passes.id }).from(passes).where(mine);
+    const mine = await tx.select({ id: passes.id, requestKey: passes.requestKey }).from(passes).where(and(eq(passes.eventId, eventId), eq(passes.userId, userId)));
 
     // Someone who was not added must not even learn that a private event exists.
-    if (!event || (event.visibility === "private" && !existing)) return refuse(404, NO_EVENT);
+    if (!event || (event.visibility === "private" && mine.length === 0)) return refuse(404, NO_EVENT);
+    const before = mine.find((pass) => pass.requestKey === requestKey);
+    if (before) return { ok: true, id: before.id }; // the same request again, so nothing is added or paid
     if (event.cancelledAt) return refuse(409, "This event was cancelled");
     const [room] = await tx.select().from(bookings).where(and(eq(bookings.eventId, eventId), eq(bookings.status, "approved")));
     if (room && room.endsAt <= new Date()) return refuse(409, "This event is already over");
-    if (existing) return { ok: true, id: existing.id }; // asking twice gives the same pass
+    if (event.visibility === "private") return refuse(409, "Only the club gives out passes for a private event");
     if (event.organiserId === userId) return refuse(409, "This is your own event");
     if (event.pricePaise !== pricePaise) {
-      return refuse(409, `The price changed: this pass is now ${event.pricePaise > 0 ? formatRupees(event.pricePaise) : "free"}. Nothing was paid`);
+      return refuse(409, `The price changed: a pass is now ${event.pricePaise > 0 ? formatRupees(event.pricePaise) : "free"}. Nothing was paid`);
     }
     if (event.peoplePerPass !== people) {
-      return refuse(409, `This pass now lets in ${event.peoplePerPass === 1 ? "one person" : `${event.peoplePerPass} people`}. Look again before you get it`);
+      return refuse(409, `A pass now lets in ${event.peoplePerPass === 1 ? "one person" : `up to ${event.peoplePerPass} people`}. Look again before you get it`);
     }
 
     if (!event.passesOpen) return refuse(409, "The club has stopped passes for this event. Nothing was paid");
+    if (event.passesPerPerson !== null && mine.length + count > event.passesPerPerson) {
+      const have = mine.length > 0 ? `, and you have ${mine.length}` : "";
+      return refuse(409, `One person can get at most ${passesText(event.passesPerPerson)} for this event${have}. Nothing was paid`);
+    }
     if (event.passLimit !== null) {
-      const given = await tx.$count(passes, eq(passes.eventId, eventId));
-      if (given >= event.passLimit) return refuse(409, "All passes for this event are gone. Nothing was paid");
+      const left = event.passLimit - (await tx.$count(passes, eq(passes.eventId, eventId)));
+      if (left <= 0) return refuse(409, "All passes for this event are gone. Nothing was paid");
+      if (count > left) return refuse(409, `Only ${passesText(left)} left for this event. Nothing was paid`);
     }
 
-    let paymentId: string | null = null;
+    let paymentIds: string[] = [];
     if (event.pricePaise > 0) {
-      if (!wallet || wallet.balancePaise < event.pricePaise) {
-        return refuse(409, `Your wallet has ${formatRupees(wallet?.balancePaise ?? 0)}, and this pass costs ${formatRupees(event.pricePaise)}. Buy a coupon first`);
+      const total = event.pricePaise * count;
+      if (!wallet || wallet.balancePaise < total) {
+        return refuse(409, `Your wallet has ${formatRupees(wallet?.balancePaise ?? 0)}, and ${count === 1 ? "this pass costs" : `these ${count} passes cost`} ${formatRupees(total)}. Buy a coupon first`);
       }
-      paymentId = await payForPass(tx, { userId, event });
+      // Each pass has its own payment, so the club can take back one of them and refund only that.
+      paymentIds = await payForPasses(tx, { userId, event, count });
     }
-    const [added] = await tx
-      .insert(passes)
-      .values({ eventId, userId, people, paymentId, code: randomCode() })
-      .onConflictDoNothing({ target: [passes.eventId, passes.userId] })
-      .returning({ id: passes.id });
-    if (added) return { ok: true, id: added.id };
-    if (paymentId) throw new Error("A paid pass was not saved"); // undoes the payment too
-    const [other] = await tx.select({ id: passes.id }).from(passes).where(mine);
-    return other ? { ok: true, id: other.id } : refuse(409, "The club just took this pass away. Please try again");
+    const rows = Array.from({ length: count }, (_, i) => ({ eventId, userId, people, paymentId: paymentIds[i], requestKey, requestPlace: i + 1, code: randomCode() }));
+    const [first] = await tx.insert(passes).values(rows).returning({ id: passes.id });
+    if (!first) throw new Error("The passes were not saved"); // undoes the payment too
+    return { ok: true, id: first.id };
   });
 }

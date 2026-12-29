@@ -30,7 +30,7 @@ export function PassCode({ code, checkedInAt, people = 1, prefix = PASS_QR_PREFI
     <div className="mx-auto max-w-64 text-center">
       <QrCode text={prefix + code} label="Your pass" />
       <p className="mt-3 font-semibold tracking-wider">{spacedCode(code)}</p>
-      <p className="mt-1 text-sm text-ink-soft">{about ?? `Show this at the gate. ${people > 1 ? `It lets ${people} people in, all together, once.` : "It lets one person in, once."}`}</p>
+      <p className="mt-1 text-sm text-ink-soft">{about ?? `Show this at the gate. ${people > 1 ? `It lets up to ${people} people in, all together, once.` : "It lets one person in, once."}`}</p>
     </div>
   );
 }

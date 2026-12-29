@@ -20,6 +20,7 @@ export function EventDialog({ user, event, onClose }: { user: CurrentUser; event
   const [price, setPrice] = useState(event?.pricePaise ? String(event.pricePaise / 100) : "");
   const [peoplePerPass, setPeoplePerPass] = useState(event?.peoplePerPass ?? 1);
   const [limit, setLimit] = useState(String(event?.passLimit ?? ""));
+  const [limitEach, setLimitEach] = useState(String(event?.passesPerPerson ?? ""));
   const [extraPhones, setExtraPhones] = useState(event?.extraPhones ?? []);
   const add = useAddEvent();
   const change = useChangeEvent(event?.id ?? "");
@@ -30,7 +31,8 @@ export function EventDialog({ user, event, onClose }: { user: CurrentUser; event
     submitted.preventDefault();
     const pricePaise = visibility === "public" ? Math.round(Number(price) * 100) : 0;
     const passLimit = visibility === "public" && limit !== "" ? Number(limit) : null;
-    const details = { name, description, visibility, pricePaise, peoplePerPass, passLimit, extraPhones };
+    const passesPerPerson = visibility === "public" && limitEach !== "" ? Number(limitEach) : null;
+    const details = { name, description, visibility, pricePaise, peoplePerPass, passLimit, passesPerPerson, extraPhones };
     if (event) change.mutate(details, { onSuccess: close });
     else {
       add.mutate(details, {
@@ -92,7 +94,7 @@ export function EventDialog({ user, event, onClose }: { user: CurrentUser; event
             <select value={peoplePerPass} onChange={(changed) => setPeoplePerPass(Number(changed.target.value))} className={`${field} font-normal`}>
               {Array.from({ length: MAX_PEOPLE_PER_PASS }, (_, i) => i + 1).map((people) => (
                 <option key={people} value={people}>
-                  {people === 1 ? "1 person" : `${people} people`}
+                  {people === 1 ? "1 person" : `Up to ${people} people`}
                 </option>
               ))}
             </select>
@@ -117,6 +119,25 @@ export function EventDialog({ user, event, onClose }: { user: CurrentUser; event
               />
               {limit !== "" && event && Number(limit) < event.passes && (
                 <span className="mt-1 block font-normal text-ink-soft">{event.passes} are already out. Those stay, but nobody can get a new one.</span>
+              )}
+            </label>
+          )}
+          {visibility === "public" && (
+            <label className="block font-medium">
+              Passes per person <span className="font-normal text-ink-soft">(leave empty for no limit)</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={MAX_PASS_LIMIT}
+                step={1}
+                placeholder="No limit"
+                value={limitEach}
+                onChange={(changed) => setLimitEach(changed.target.value)}
+                className={`${field} font-normal`}
+              />
+              {limitEach !== "" && event && event.passes > 0 && limitEach !== String(event.passesPerPerson ?? "") && (
+                <span className="mt-1 block font-normal text-ink-soft">People who already have more keep them.</span>
               )}
             </label>
           )}

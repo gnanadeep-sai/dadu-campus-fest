@@ -218,6 +218,13 @@
       "when": 1798546640566,
       "tag": "0030_gate_history_permission",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798562285861,
+      "tag": "0031_passes_per_person",
+      "breakpoints": true
     }
   ]
 }

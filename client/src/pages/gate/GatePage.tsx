@@ -53,7 +53,7 @@ export function GatePage() {
             checkIn.data && (
               <>
                 <p className="text-lg font-bold wrap-break-word">Let in: {checkIn.data.name}</p>
-                <p className={checkIn.data.people > 1 ? "font-bold" : "text-sm"}>{checkIn.data.people > 1 ? `${checkIn.data.people} people` : "1 person"}</p>
+                <p className={checkIn.data.people > 1 ? "font-bold" : "text-sm"}>{checkIn.data.people > 1 ? `Up to ${checkIn.data.people} people` : "1 person"}</p>
               </>
             )
           }
@@ -68,7 +68,7 @@ export function GatePage() {
                 <li key={person.id} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
                   <div className="min-w-0">
                     <p className="font-medium wrap-break-word">{person.name}</p>
-                    {person.people > 1 && <p className="text-ink-soft">{person.people} people</p>}
+                    {person.people > 1 && <p className="text-ink-soft">Up to {person.people} people</p>}
                   </div>
                   <span className="shrink-0 text-ink-soft tabular-nums">{formatTime(person.checkedInAt)}</span>
                 </li>
