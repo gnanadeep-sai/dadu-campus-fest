@@ -510,5 +510,12 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **Tested by the AI:** all tests, and moving and deleting a temporary booking in the browser.
 - **Developer review:** pending.
 
+### 2026-12-30: Approving with a note
+- **Prompt:** "add an option to approve with a note".
+- **AI produced:** migration `0038`, "Approve with note" for normal requests, a note field in the allotment draft, the places where the club reads it, and tests.
+- **AI choices to review:** a plain approval stays one click; a note has at most 200 characters; only the club sees it, not people with a pass.
+- **Tested by the AI:** all tests; both screens in the browser with made-up replies, so nothing was saved.
+- **Developer review:** pending.
+
 ## Chat links
 To be added by the developer.

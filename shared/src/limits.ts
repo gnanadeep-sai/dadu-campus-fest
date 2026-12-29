@@ -14,6 +14,7 @@ export const LIMITS = {
   roleName: 30,
   requirements: 300, // of a room request
   rejectionReason: 200,
+  approvalNote: 200,
   blockReason: 60,
   announcementTitle: 80,
   announcementText: 500,

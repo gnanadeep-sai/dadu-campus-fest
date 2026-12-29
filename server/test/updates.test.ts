@@ -168,3 +168,31 @@ describe("a booking changed by a coordinator", () => {
     expect(await titles(other)).toEqual([]);
   });
 });
+
+describe("a note with an approval", () => {
+  it("reaches the club in the bell, its requests and its event page, but not people with a pass", async () => {
+    const booking = await requestRoom();
+    const event = await eventOf(booking);
+    await take(student, event);
+    await post(coordinator, `/bookings/${booking}/approve`, { note: "x".repeat(201) }).expect(400);
+    await post(coordinator, `/bookings/${booking}/approve`, { note: " Collect the key at 9 " }).expect(200);
+    expect((await load(club)).updates[0]?.text).toContain("Note: Collect the key at 9");
+    expect((await get(club, "/bookings/mine").expect(200)).body[0].approvalNote).toBe("Collect the key at 9");
+    expect((await get(club, `/events/${event}`).expect(200)).body.room).toEqual({ state: "booked", reason: "Collect the key at 9" });
+    expect((await load(student)).updates[0]?.title).toBe("Star Night has a room");
+    expect(JSON.stringify(await load(student))).not.toContain("Collect the key");
+    expect(JSON.stringify((await get(student, "/events").expect(200)).body)).not.toContain("Collect the key");
+    // It stays harmless when the booking is cancelled later.
+    await post(coordinator, `/bookings/${booking}/delete`, { reason: "Water leak" }).expect(200);
+    expect((await get(club, `/events/${event}`).expect(200)).body.room).toEqual({ state: "cancelled", reason: "Water leak" });
+  });
+
+  it("is optional", async () => {
+    for (const body of [{}, { note: "  " }]) {
+      const booking = await addExactRequest(club, { venueId: hall, purpose: crypto.randomUUID().slice(0, 8), headcount: 5, startsAt: inHours(5), endsAt: inHours(6) });
+      await post(coordinator, `/bookings/${booking}/approve`, body).expect(200);
+      expect((await get(club, "/bookings/mine").expect(200)).body.find(({ id }: { id: string }) => id === booking).approvalNote).toBeNull();
+      await db.delete(bookings);
+    }
+  });
+});

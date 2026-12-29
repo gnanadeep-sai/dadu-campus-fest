@@ -87,7 +87,7 @@ export const passesOpenSchema = z.object({ open: z.boolean() });
 // How far the event is with getting a room.
 const roomStateSchema = z.object({
   state: z.enum(["none", "waiting", "booked", "rejected", "late", "cancelled"]), // late: nobody decided in time
-  reason: z.string().nullable(), // why it was rejected or cancelled
+  reason: z.string().nullable(), // why it was rejected or cancelled, or the note of an approval
 });
 export type RoomState = z.infer<typeof roomStateSchema>;
 

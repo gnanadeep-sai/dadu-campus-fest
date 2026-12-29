@@ -97,7 +97,7 @@ async function roomStates(eventIds: string[]): Promise<Map<string, RoomState>> {
       eventId: one.eventId,
       askedAt: one.createdAt,
       room:
-        one.status === "approved" ? state("booked")
+        one.status === "approved" ? state("booked", one.approvalNote)
         : one.status === "pending" ? state(one.startsAt > now ? "waiting" : "late")
         : one.status === "rejected" ? state("rejected", one.rejectionReason)
         : state(one.cancellationReason ? "cancelled" : "none", one.cancellationReason),

@@ -4,6 +4,7 @@ import { useLocation } from "react-router";
 import { PassCode } from "../../components/PassCode";
 import { Phones } from "../../components/Phones";
 import { plainButton } from "../../components/styles";
+import { Ticket } from "../../components/Ticket";
 import { useGuestPass } from "../../lib/guests";
 
 // What a guest sees after opening the link from their email. They need no account.
@@ -25,9 +26,21 @@ export function GuestPassPage() {
   }
   return (
     <article className="mx-auto max-w-md rounded-xl border border-line-strong bg-surface p-5 sm:p-8">
-      <p className="text-ink-soft wrap-break-word">{pass.name}, your pass for</p>
-      <h1 className="mt-1 text-2xl font-bold wrap-break-word">{pass.event}</h1>
-      <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+      <Ticket
+        top={
+          <>
+            <p className="text-white/85 wrap-break-word">{pass.name}, your pass for</p>
+            <h1 className="mt-1 text-2xl font-bold wrap-break-word">{pass.event}</h1>
+          </>
+        }
+      >
+        {pass.cancelled ? (
+          <p className="text-center font-medium text-danger-ink">This event was cancelled.</p>
+        ) : (
+          <PassCode code={pass.code} checkedInAt={pass.arrivedAt} prefix={GATE_QR_PREFIX} about="Show this at the main gate. It lets you in, once." />
+        )}
+      </Ticket>
+      <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
         <Fact label="Club">{pass.club}</Fact>
         {pass.phones.length > 0 && (
           <Fact label="Contact">
@@ -36,13 +49,6 @@ export function GuestPassPage() {
         )}
         <Fact label="Room">{pass.room ?? "To be announced"}</Fact>
       </dl>
-      <div className="mt-6 border-t border-line pt-6">
-        {pass.cancelled ? (
-          <p className="font-medium text-danger-ink">This event was cancelled.</p>
-        ) : (
-          <PassCode code={pass.code} checkedInAt={pass.arrivedAt} prefix={GATE_QR_PREFIX} about="Show this at the main gate. It lets you in, once." />
-        )}
-      </div>
     </article>
   );
 }

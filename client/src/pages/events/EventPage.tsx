@@ -125,6 +125,9 @@ export function EventPage({ user }: { user: CurrentUser }) {
               {roomTexts[event.room.state]}: {event.room.reason}
             </p>
           )}
+          {event.room.reason && !event.cancelled && event.room.state === "booked" && (
+            <p className="whitespace-pre-line text-ink wrap-break-word">Note about the room: {event.room.reason}</p>
+          )}
           <p>
             {event.visibility === "private" ? "Private" : `Public · ${event.pricePaise > 0 ? `${formatRupees(event.pricePaise)} per pass` : "Free"}`}
             {event.peoplePerPass > 1 && ` · Up to ${event.peoplePerPass} people per pass`}

@@ -96,7 +96,7 @@ export function useUnblockRoom() {
   });
 }
 
-type BookingAction = { id: string } & ({ type: "approve" | "cancel" } | { type: "reject" | "delete"; reason: string });
+type BookingAction = { id: string } & ({ type: "approve"; note?: string } | { type: "cancel" } | { type: "reject" | "delete"; reason: string });
 
 // Refreshes after a refusal too: it usually means that someone else was faster.
 export function useBookingAction() {
@@ -104,7 +104,7 @@ export function useBookingAction() {
     mutationFn: (action: BookingAction) =>
       apiPost(
         `/bookings/${action.id}/${action.type}`,
-        "reason" in action ? { reason: action.reason } : {},
+        action.type === "cancel" ? {} : action.type === "approve" ? { note: action.note } : { reason: action.reason },
         z.null(),
       ),
     onSettled: useRefreshBookings(),

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { bookingAbout, bookingTime, MAX_BOOKING_HOURS } from "./bookings";
+import { approvalNote, bookingAbout, bookingTime, MAX_BOOKING_HOURS } from "./bookings";
 
 // Flexible requests and the allotment. The whole design is in docs/flexible-booking.md.
 
@@ -147,6 +147,7 @@ export const confirmPlanSchema = z.object({
         startsAt: bookingTime,
         endsAt: bookingTime,
         edited: z.boolean().optional(), // changed in the draft, so it replaces what was set by hand before
+        note: approvalNote,
       }),
     )
     .min(1, "Choose at least one booking")

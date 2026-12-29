@@ -1,12 +1,14 @@
 import type { DemoRole } from "@fest/shared";
 import { GoogleLogin, GoogleOAuthProvider } from "@react-oauth/google";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { MenuIcon, type menuIcons } from "../components/icons";
 import { useDemoLogin, useDemoRoles, useLogin } from "../lib/auth";
 import { useTheme } from "../lib/theme";
 
 const clientId = import.meta.env.GOOGLE_CLIENT_ID;
 
-export function LoginPage() {
+// "short" is for below something else, where the welcome at the top would be too much.
+export function LoginPage({ short }: { short?: boolean }) {
   const login = useLogin();
   const demoLogin = useDemoLogin();
 
@@ -14,11 +16,24 @@ export function LoginPage() {
 
   return (
     <section>
-      <h1 className="text-2xl font-bold">Sign in</h1>
-      <p className="mt-2 mb-4 text-ink-soft">Use your BITS email, or the email the fest team added.</p>
+      {!short && <Welcome />}
+      <h2 className="text-xl font-bold">Sign in</h2>
+      <p className="mt-1 mb-4 text-ink-soft">Use your BITS email, or the email the fest team added.</p>
       <GoogleButton onSignIn={(credential) => login.mutate(credential)} error={login.error?.message} />
       <DemoAccounts onChoose={(role) => demoLogin.mutate(role)} error={demoLogin.error?.message} />
     </section>
+  );
+}
+
+// The first thing anyone sees. The shapes on the right are only decoration.
+function Welcome() {
+  return (
+    <div className="relative mb-8 overflow-hidden rounded-2xl bg-brand px-6 py-8 text-white sm:px-10 sm:py-12">
+      <div aria-hidden="true" className="absolute -right-16 -bottom-24 size-56 rounded-full bg-accent max-sm:-right-24 max-sm:-bottom-36" />
+      <div aria-hidden="true" className="absolute -top-14 right-28 size-32 rounded-full border-16 border-white/15 max-sm:hidden" />
+      <h1 className="relative text-3xl font-bold sm:text-4xl">Campus Fest</h1>
+      <p className="relative mt-2 max-w-md text-white/90 max-sm:pr-12">Events, passes and food stalls, all in one place.</p>
+    </div>
   );
 }
 
@@ -84,14 +99,14 @@ function ShownWhenReady({ children }: { children: ReactNode }) {
   );
 }
 
-const demoDetails: Record<DemoRole, { label: string; does: string }> = {
-  student: { label: "Student", does: "Gets passes and buys coupons" },
-  attendee: { label: "Attendee", does: "Visits from outside campus" },
-  club: { label: "Club", does: "Books rooms and runs events" },
-  vendor: { label: "Vendor", does: "Takes payments at a stall" },
-  security: { label: "Security", does: "Scans people at the main gate" },
-  coordinator: { label: "Coordinator", does: "Approves room bookings" },
-  admin: { label: "Admin", does: "Manages people and roles" },
+const demoDetails: Record<DemoRole, { label: string; does: string; icon: keyof typeof menuIcons }> = {
+  student: { label: "Student", does: "Gets passes and buys coupons", icon: "person" },
+  attendee: { label: "Attendee", does: "Visits from outside campus", icon: "pass" },
+  club: { label: "Club", does: "Books rooms and runs events", icon: "calendar" },
+  vendor: { label: "Vendor", does: "Takes payments at a stall", icon: "sales" },
+  security: { label: "Security", does: "Scans people at the main gate", icon: "gate" },
+  coordinator: { label: "Coordinator", does: "Approves room bookings", icon: "tick" },
+  admin: { label: "Admin", does: "Manages people and roles", icon: "list" },
 };
 
 // Shown only when the server has demo login switched on.
@@ -100,8 +115,8 @@ function DemoAccounts({ onChoose, error }: { onChoose: (role: DemoRole) => void;
   if (!demoRoles.data?.length) return null;
 
   return (
-    <div className="mt-8 max-w-2xl border-t border-line pt-6">
-      <h2 className="font-semibold">Or try a demo account</h2>
+    <div className="mt-8 border-t border-line pt-6">
+      <h3 className="font-semibold">Or try a demo account</h3>
       <p className="text-sm text-ink-soft">No sign-up needed. Everyone shares these accounts, and their data is made up.</p>
       <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
         {demoRoles.data.map((role) => (
@@ -109,10 +124,15 @@ function DemoAccounts({ onChoose, error }: { onChoose: (role: DemoRole) => void;
             <button
               type="button"
               onClick={() => onChoose(role)}
-              className="h-full w-full rounded-xl border border-line-strong bg-surface p-3 text-left hover:border-brand-ink hover:bg-subtle"
+              className="flex h-full w-full items-start gap-3 rounded-xl border border-line-strong bg-surface p-3 text-left max-sm:flex-col max-sm:gap-2 hover:border-brand-ink hover:bg-subtle"
             >
-              <span className="block font-medium">{demoDetails[role].label}</span>
-              <span className="mt-0.5 block text-sm text-ink-soft">{demoDetails[role].does}</span>
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-on-accent">
+                <MenuIcon name={demoDetails[role].icon} />
+              </span>
+              <span className="min-w-0">
+                <span className="block font-medium">{demoDetails[role].label}</span>
+                <span className="mt-0.5 block text-sm text-ink-soft">{demoDetails[role].does}</span>
+              </span>
             </button>
           </li>
         ))}

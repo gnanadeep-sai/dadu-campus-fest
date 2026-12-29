@@ -183,6 +183,7 @@ export const bookings = pgTable(
     decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "restrict" }),
     decidedAt: timestamp("decided_at", { withTimezone: true }),
     rejectionReason: text("rejection_reason"),
+    approvalNote: text("approval_note"), // for the club, if whoever approved it wrote one
     cancellationReason: text("cancellation_reason"), // only when someone other than the club cancelled it
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -209,6 +210,7 @@ export const bookings = pgTable(
       sql`${t.status} not in ('approved', 'rejected') or (${t.decidedBy} is not null and ${t.decidedAt} is not null)`,
     ),
     check("bookings_cancellation_reason_only_if_cancelled", sql`${t.cancellationReason} is null or ${t.status} = 'cancelled'`),
+    check("bookings_approval_note_only_if_approved", sql`${t.approvalNote} is null or ${t.status} in ('approved', 'cancelled')`),
     check("bookings_rejection_has_reason", sql`${t.status} <> 'rejected' or ${t.rejectionReason} is not null`),
   ],
 );

@@ -4,6 +4,7 @@ import { Dialog } from "../../components/Dialog";
 import { field, mainButton, plainButton } from "../../components/styles";
 import { formatDay, formatMinutes, formatTime, startsBetween } from "../../lib/time";
 import { ClubWishes, roomsFor } from "./ClubWishes";
+import { NoteField } from "./NoteDialog";
 
 export type Place = Pick<Placed, "venue" | "startsAt" | "endsAt">;
 
@@ -12,18 +13,20 @@ interface ChangeDialogProps {
   request: Wishes;
   venues: Venue[];
   others: CalendarBooking[]; // everything that takes a room: booked, blocked, or in the draft
-  onSave: (place: Place) => void;
+  note?: string; // for the club. Missing when it is not being approved right now
+  onSave: (place: Place, note: string) => void;
   onLeaveOut?: () => void;
   onClose: () => void;
 }
 
 // Picks a room and time the club accepts: for a booking of the draft, a request that got no room, or an approved booking.
-export function ChangeDialog({ place, request, venues, others, onSave, onLeaveOut, onClose }: ChangeDialogProps) {
+export function ChangeDialog({ place, request, venues, others, note: savedNote, onSave, onLeaveOut, onClose }: ChangeDialogProps) {
   const { minMinutes, maxMinutes, earliestStart, latestEnd, choices, anyRoom } = request;
   const rooms = roomsFor(request, venues);
   const [minutes, setMinutes] = useState(place ? (Date.parse(place.endsAt) - Date.parse(place.startsAt)) / 60_000 : minMinutes);
   // Without a place, begin with a room that has a free time.
   const [venueId, setVenueId] = useState(() => place?.venue.id ?? (rooms.find(({ id }) => hasFreeTime(id)) ?? rooms[0])?.id ?? "");
+  const [note, setNote] = useState(savedNote ?? "");
   const [startsAt, setStartsAt] = useState(place?.startsAt ?? "");
 
   const lengths = Array.from({ length: (maxMinutes - minMinutes) / 30 + 1 }, (_, i) => minMinutes + i * 30);
@@ -54,7 +57,7 @@ export function ChangeDialog({ place, request, venues, others, onSave, onLeaveOu
   function handleSubmit(event: FormEvent, close: () => void) {
     event.preventDefault();
     if (!venue || !start || clash) return;
-    onSave({ venue, startsAt: start, endsAt: endOf(start) });
+    onSave({ venue, startsAt: start, endsAt: endOf(start) }, note);
     close();
   }
 
@@ -117,6 +120,7 @@ export function ChangeDialog({ place, request, venues, others, onSave, onLeaveOu
               another room or start.
             </p>
           )}
+          {savedNote !== undefined && <NoteField requester={request.requestedBy.name} value={note} onText={setNote} />}
           <div className="flex flex-wrap justify-end gap-2 text-base">
             {onLeaveOut && (
               <button

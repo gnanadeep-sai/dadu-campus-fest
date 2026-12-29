@@ -43,12 +43,28 @@
   --color-tick: light-dark(var(--color-indigo-600), var(--color-indigo-400)); /* checkboxes */
   --color-brand-ink: light-dark(var(--color-indigo-700), var(--color-indigo-300));
   --color-brand-tint: light-dark(var(--color-indigo-50), color-mix(in oklab, var(--color-indigo-500) 22%, var(--color-slate-900)));
+  /* The warm one, for the few things that should catch the eye. Dark text goes on it */
+  --color-accent: var(--color-amber-400);
+  --color-accent-hover: var(--color-amber-300);
+  --color-on-accent: var(--color-slate-900);
   --color-good-ink: light-dark(var(--color-green-800), var(--color-green-400)); /* a scan that worked */
   --color-good-tint: light-dark(var(--color-green-100), color-mix(in oklab, var(--color-green-500) 22%, var(--color-slate-900)));
   --color-danger: var(--color-red-700);
   --color-danger-hover: var(--color-red-800);
   --color-danger-ink: light-dark(var(--color-red-700), var(--color-red-400));
   --color-danger-tint: light-dark(var(--color-red-50), color-mix(in oklab, var(--color-red-500) 20%, var(--color-slate-900)));
+}
+
+/* The two parts of a ticket, each with half of the round holes at the line between them. */
+@utility ticket-top {
+  mask:
+    radial-gradient(circle 0.6rem at 0 100%, transparent 97%, black) left / 51% 100% no-repeat,
+    radial-gradient(circle 0.6rem at 100% 100%, transparent 97%, black) right / 51% 100% no-repeat;
+}
+@utility ticket-bottom {
+  mask:
+    radial-gradient(circle 0.6rem at 0 0, transparent 97%, black) left / 51% 100% no-repeat,
+    radial-gradient(circle 0.6rem at 100% 0, transparent 97%, black) right / 51% 100% no-repeat;
 }
 
 /* Follows the device, unless the person picked one in the account menu. */

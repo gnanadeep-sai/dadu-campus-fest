@@ -13,6 +13,7 @@ import { NoRoomList } from "./NoRoomList";
 import { AllotTab } from "./AllotTab";
 import { Badge } from "./Badge";
 import { FlexibleItem } from "./FlexibleItem";
+import { NoteDialog } from "./NoteDialog";
 import { MoveDialog } from "./MoveDialog";
 import { ReasonDialog } from "./ReasonDialog";
 
@@ -55,6 +56,7 @@ function BookingItems({ list, userId }: { list: BookingList; userId: string }) {
   const move = useMoveBooking();
   const confirm = useConfirm();
   const [rejecting, setRejecting] = useState<Booking | null>(null); // or deleting, in the decided list
+  const [approving, setApproving] = useState<Booking | null>(null); // with a note
   const [moving, setMoving] = useState<Booking | null>(null);
 
   async function cancel(booking: Booking) {
@@ -141,6 +143,9 @@ function BookingItems({ list, userId }: { list: BookingList; userId: string }) {
                   >
                     Approve
                   </button>
+                  <button type="button" disabled={action.isPending || booking.clashes} onClick={() => setApproving(booking)} className={toolbarButton}>
+                    Approve with note
+                  </button>
                   <button type="button" disabled={action.isPending} onClick={() => setRejecting(booking)} className={toolbarButton}>
                     Reject
                   </button>
@@ -156,6 +161,14 @@ function BookingItems({ list, userId }: { list: BookingList; userId: string }) {
           requester={rejecting.requestedBy.name}
           onClose={() => setRejecting(null)}
           onAgree={(reason) => action.mutate({ id: rejecting.id, type: list === "decided" ? "delete" : "reject", reason })}
+        />
+      )}
+      {approving && (
+        <NoteDialog
+          purpose={approving.purpose}
+          requester={approving.requestedBy.name}
+          onClose={() => setApproving(null)}
+          onApprove={(note) => action.mutate({ id: approving.id, type: "approve", note })}
         />
       )}
       {moving && (
@@ -211,6 +224,7 @@ function BookingItem({ booking, showRequester, children }: BookingItemProps) {
             {booking.rejectionReason && `: ${booking.rejectionReason}`}
           </p>
         )}
+        {status === "approved" && booking.approvalNote && <p className="mt-1 whitespace-pre-line wrap-break-word">Note: {booking.approvalNote}</p>}
         {booking.cancellationReason && (
           <p className="mt-1 text-danger-ink wrap-break-word">Reason: {booking.cancellationReason}</p>
         )}

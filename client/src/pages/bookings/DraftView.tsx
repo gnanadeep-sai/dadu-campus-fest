@@ -34,6 +34,7 @@ export function DraftView({ draft, requests, venues, onSearchAgain, onDiscard, o
   const { plans, firstComeFirstServed, ownLeftOut } = draft;
   const [leftOut, setLeftOut] = useState<string[]>([]);
   const [changes, setChanges] = useState<Record<string, Place>>({});
+  const [notes, setNotes] = useState<Record<string, string>>({}); // for the clubs
   const [changing, setChanging] = useState<string | null>(null);
   const [view, setView] = useState<View>("List");
   const scroller = useRef<HTMLDivElement>(null);
@@ -69,7 +70,9 @@ export function DraftView({ draft, requests, venues, onSearchAgain, onDiscard, o
   const opened = placed.find(({ id }) => id === changing);
   const openedRequest = changing ? requestOf(changing) : undefined;
 
-  function change(id: string, place: Place) {
+  function change(id: string, place: Place, note: string) {
+    const { [id]: _note, ...otherNotes } = notes;
+    setNotes(note.trim() ? { ...otherNotes, [id]: note.trim() } : otherNotes);
     const before = draft.placed.find((one) => one.id === id);
     const isSame = before?.venue.id === place.venue.id && before.startsAt === place.startsAt && before.endsAt === place.endsAt;
     const { [id]: _previous, ...rest } = changes;
@@ -79,7 +82,7 @@ export function DraftView({ draft, requests, venues, onSearchAgain, onDiscard, o
 
   // A new search starts from the requests, so it does not know about changes in this draft.
   async function leave(action: string, go: () => void) {
-    const total = Object.keys(changes).length;
+    const total = new Set([...Object.keys(changes), ...Object.keys(notes)]).size;
     const question = {
       title: "Lose your changes?",
       details: [`You changed ${total === 1 ? "1 booking" : `${total} bookings`} in this draft.`],
@@ -98,7 +101,7 @@ export function DraftView({ draft, requests, venues, onSearchAgain, onDiscard, o
   };
   const save = () =>
     confirm.mutate(
-      { placed: chosen.map(({ id, venue, startsAt, endsAt }) => ({ id, venueId: venue.id, startsAt, endsAt, edited: id in changes })) },
+      { placed: chosen.map(({ id, venue, startsAt, endsAt }) => ({ id, venueId: venue.id, startsAt, endsAt, edited: id in changes, note: notes[id] })) },
       { onSuccess: () => onSaved(chosen.length) },
     );
 
@@ -147,7 +150,7 @@ export function DraftView({ draft, requests, venues, onSearchAgain, onDiscard, o
             </button>
           ))}
         </div>
-        <p className="text-ink-soft">Click a new booking to edit it.</p>
+        <p className="text-ink-soft">Click a new booking to edit it or add a note.</p>
         {view === "Rooms" && unplaced.length > 0 && (
           <button type="button" onClick={() => setView("List")} className="font-medium text-brand-ink hover:underline">
             {unplaced.length} without a room
@@ -219,6 +222,7 @@ export function DraftView({ draft, requests, venues, onSearchAgain, onDiscard, o
                   placed={one}
                   checked={!isOut}
                   isChanged={one.id in changes}
+                  note={notes[one.id]}
                   // Its time can be given to someone else while it is left out.
                   usedBy={isOut ? (findClash({ ...one, venueId: one.venue.id }, othersOf(one.id))?.purpose ?? null) : null}
                   onToggle={() => toggle(one.id)}
@@ -236,7 +240,8 @@ export function DraftView({ draft, requests, venues, onSearchAgain, onDiscard, o
           request={openedRequest}
           venues={venues}
           others={othersOf(openedRequest.id)}
-          onSave={(place) => change(openedRequest.id, place)}
+          note={notes[openedRequest.id] ?? ""}
+          onSave={(place, note) => change(openedRequest.id, place, note)}
           onLeaveOut={opened && !leftOut.includes(opened.id) ? () => toggle(opened.id) : undefined}
           onClose={() => setChanging(null)}
         />
@@ -265,12 +270,13 @@ interface PlacedItemProps {
   placed: Placed;
   checked: boolean;
   isChanged: boolean;
+  note: string | undefined;
   usedBy: string | null;
   onToggle: () => void;
   onChange: () => void;
 }
 
-function PlacedItem({ placed, checked, isChanged, usedBy, onToggle, onChange }: PlacedItemProps) {
+function PlacedItem({ placed, checked, isChanged, note, usedBy, onToggle, onChange }: PlacedItemProps) {
   const { purpose, requestedBy, headcount, venue, startsAt, endsAt, choice, priority } = placed;
   const label = choice ? `Preference ${choice}` : "Any room";
   return (
@@ -293,6 +299,7 @@ function PlacedItem({ placed, checked, isChanged, usedBy, onToggle, onChange }: 
             {priority !== null && ` · priority ${priority}`}
             {isChanged && " · set by hand"}
           </span>
+          {note && <span className="mt-0.5 block whitespace-pre-line">Note: {note}</span>}
           {usedBy !== null && <span className="mt-0.5 block">"{usedBy}" has this time now. Click to choose another.</span>}
         </span>
         <Badge label={label} look={choice === 1 ? "good" : "quiet"} />

@@ -229,7 +229,7 @@ export async function confirmPlan(coordinatorId: string, { placed }: ConfirmPlan
         .for("update");
       const choices = await tx.select().from(flexibleChoices).where(inArray(flexibleChoices.requestId, requests.map(({ id }) => id)));
 
-      for (const { id, venueId, edited, ...times } of placed) {
+      for (const { id, venueId, edited, note, ...times } of placed) {
         const request = requests.find((one) => one.id === id);
         const room = rooms.find((one) => one.id === venueId);
         const startsAt = new Date(times.startsAt);
@@ -265,11 +265,12 @@ export async function confirmPlan(coordinatorId: string, { placed }: ConfirmPlan
             status: "approved",
             decidedBy: coordinatorId,
             decidedAt: now,
+            approvalNote: note || null,
           })
           .returning({ id: bookings.id });
         if (!booking) throw new Error("The booking was not created");
         await tx.update(flexibleRequests).set({ status: "placed", bookingId: booking.id }).where(eq(flexibleRequests.id, id));
-        await record(tx, { action: "rooms.approve", personId: request.requestedBy, eventId: request.eventId, venueId, details: `${timeRange(startsAt, endsAt)} · Allotted` });
+        await record(tx, { action: "rooms.approve", personId: request.requestedBy, eventId: request.eventId, venueId, details: `${timeRange(startsAt, endsAt)} · Allotted${note ? ` · Note: ${note}` : ""}` });
       }
       return { ok: true as const, id: null };
     });

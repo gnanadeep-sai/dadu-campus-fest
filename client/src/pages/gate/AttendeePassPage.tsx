@@ -3,6 +3,7 @@ import { Dialog } from "../../components/Dialog";
 import { Loading } from "../../components/Loading";
 import { PassCode } from "../../components/PassCode";
 import { mainButton } from "../../components/styles";
+import { Ticket } from "../../components/Ticket";
 import { useAttendeePass } from "../../lib/main-gate";
 import { formatEntryTimes, formatMoment } from "../../lib/time";
 import { Badge } from "../bookings/Badge";
@@ -56,12 +57,18 @@ function Details({ pass }: { pass: AttendeePass }) {
   const isTooLate = latest !== null && Date.parse(latest) < Date.now();
   return (
     <>
-      <p className="mt-2 text-sm">
-        <span className="text-ink-soft">Entry times:</span> <span className="font-medium">{formatEntryTimes(pass)}</span>
-      </p>
-      {isTooLate && <p className="mt-1 text-sm text-danger-ink">{isInside ? "If you leave now, you cannot come back in." : "Your time to enter is over."}</p>}
-      <div className="mt-6 border-t border-line pt-6">
-        <PassCode code={code} checkedInAt={null} prefix={GATE_QR_PREFIX} about={isInside ? "Leaving? Have this scanned at the exit, or you cannot enter again." : "Show this at the main gate to enter."} />
+      {isTooLate && <p className="mt-2 text-sm text-danger-ink">{isInside ? "If you leave now, you cannot come back in." : "Your time to enter is over."}</p>}
+      <div className="mt-4">
+        <Ticket
+          top={
+            <>
+              <p className="text-sm text-white/85">Entry times</p>
+              <p className="font-semibold">{formatEntryTimes(pass)}</p>
+            </>
+          }
+        >
+          <PassCode code={code} checkedInAt={null} prefix={GATE_QR_PREFIX} about={isInside ? "Leaving? Have this scanned at the exit, or you cannot enter again." : "Show this at the main gate to enter."} />
+        </Ticket>
       </div>
       {lastScanAt && (
         <p className="mt-4 text-center text-xs text-ink-soft">

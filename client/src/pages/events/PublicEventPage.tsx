@@ -48,7 +48,7 @@ export function PublicEventPage({ user }: { user: CurrentUser | null }) {
       </article>
       {signingIn && !user && (
         <div className="mx-auto mt-8 max-w-xl">
-          <LoginPage />
+          <LoginPage short />
         </div>
       )}
     </>

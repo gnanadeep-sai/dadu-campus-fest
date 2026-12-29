@@ -70,7 +70,7 @@ Learning matters as much as shipping. Keep replies calm and short, with one main
 - [x] Flexible booking: clubs give durations, cutoffs and preferences, and a coordinator reviews, sets things by hand, orders priorities and allots everyone together (`docs/flexible-booking.md`). Built before the wallet at the developer's request
 - [x] Wallet: buy coupons of any amount into one balance (their decision, 2026-12-27), pay a stall by scanning its permanent QR or typing its 4-digit code (their decision, 2026-12-29), stalls see payments live and refund them. Rules in `docs/architecture.md`. Still to try with a real camera
 - [x] Changing approved bookings (their request, 2026-12-30): coordinators and admins move one within what the club asked for, or delete it with a reason. The club and people with a pass are told
-- [ ] Approve a room request with an optional note for the club (their request, 2026-12-30)
+- [x] Approve a room request with an optional note for the club (their request, 2026-12-30)
 - [ ] Revoke the QR of an approved guest (their request, 2026-12-30)
 - [x] Booking settings (their decision, 2026-12-28): an admin chooses flexible or normal requests for the whole fest, and can only switch once every waiting request is decided. An admin can also stop and start new requests
 - [x] Venues: an admin adds and edits them, one by one or by CSV (`name,capacity`), and deletes them (their request, 2026-12-30). This sets `venues.deleted_at`: any new query that offers rooms must leave out deleted ones

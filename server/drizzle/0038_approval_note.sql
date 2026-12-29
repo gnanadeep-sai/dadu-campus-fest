@@ -1,0 +1,2 @@
+ALTER TABLE "bookings" ADD COLUMN "approval_note" text;--> statement-breakpoint
+ALTER TABLE "bookings" ADD CONSTRAINT "bookings_approval_note_only_if_approved" CHECK ("bookings"."approval_note" is null or "bookings"."status" in ('approved', 'cancelled'));

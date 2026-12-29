@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { LIMITS, textUpTo } from "./limits";
+import { LIMITS, optionalText, textUpTo } from "./limits";
 
 const HOUR = 60 * 60 * 1000;
 export const MAX_BOOKING_HOURS = 24;
@@ -27,6 +27,9 @@ export const newBookingSchema = z
   );
 export type NewBooking = z.infer<typeof newBookingSchema>;
 
+export const approvalNote = optionalText(LIMITS.approvalNote, "The note").optional();
+export const approveBookingSchema = z.object({ note: approvalNote });
+
 export const rejectBookingSchema = z.object({
   reason: textUpTo(LIMITS.rejectionReason, "The reason").min(3, "Give a reason, so they know what to change"),
 });
@@ -48,6 +51,7 @@ export const bookingSchema = z.object({
   status: bookingStatusSchema,
   decidedBy: z.string().nullable(), // a name
   rejectionReason: z.string().nullable(),
+  approvalNote: z.string().nullable(),
   cancellationReason: z.string().nullable(), // set when someone other than the club cancelled it
   clashes: z.boolean(), // the room is already booked or blocked for part of this time
   flexible: z.boolean(), // came from a flexible request, so it can be moved within that

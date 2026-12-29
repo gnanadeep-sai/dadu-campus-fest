@@ -502,3 +502,13 @@ describe("changing an approved booking", () => {
     expect(mine[0]?.status).toBe("cancelled");
   });
 });
+
+it("saves a note for one club of the plan only", async () => {
+  await ask({ headcount: 50 });
+  await ask({ headcount: 50 });
+  const { placed } = planOf(await draftFor());
+  await post(coordinator, "/confirm", { placed: placed.map((one, i) => (i === 0 ? { ...one, note: "Bring your own cables" } : one)) }).expect(200);
+  expect((await bookingsNow()).map(({ approvalNote }) => approvalNote).sort()).toEqual(["Bring your own cables", null]);
+  const { updates } = (await request(app).get("/api/updates").set("Cookie", club).expect(200)).body;
+  expect(updates.filter(({ text }: { text: string }) => text.includes("Note: Bring your own cables"))).toHaveLength(1);
+});

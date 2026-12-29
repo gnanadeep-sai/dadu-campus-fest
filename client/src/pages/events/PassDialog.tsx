@@ -5,6 +5,7 @@ import { PassCode } from "../../components/PassCode";
 import { Phones } from "../../components/Phones";
 import { SideArrows } from "../../components/SideArrows";
 import { mainButton } from "../../components/styles";
+import { Ticket } from "../../components/Ticket";
 import { usePasses } from "../../lib/passes";
 import { formatPlace } from "../../lib/time";
 
@@ -23,7 +24,7 @@ export function PassDialog({ eventId, first, saysWhere, onClose }: { eventId: st
   const next = pass && passes[place + 1]?.id;
   return (
     <Dialog
-      title={pass?.event.name ?? "Your pass"}
+      title={passes.length > 1 ? `Pass ${place + 1} of ${passes.length}` : "Your pass"}
       around={<SideArrows onPrevious={previous ? () => setOpen(previous) : undefined} onNext={next ? () => setOpen(next) : undefined} />}
       onClose={onClose}
     >
@@ -31,22 +32,25 @@ export function PassDialog({ eventId, first, saysWhere, onClose }: { eventId: st
         <>
           {pass ? (
             <>
-              <p className="mt-1 mb-4 text-sm text-ink-soft">
-                {formatPlace(pass.event)}
-                {pass.event.phones.length > 0 && (
-                  <span className="block">
-                    Contact: <Phones phones={pass.event.phones} />
-                  </span>
-                )}
-              </p>
-              {passes.length > 1 && (
-                <p className="mb-2 text-center font-semibold">
-                  Pass {place + 1} of {passes.length}
+              <div className="mt-3">
+                <Ticket
+                  top={
+                    <>
+                      <p className="text-lg font-semibold wrap-break-word">{pass.event.name}</p>
+                      <p className="mt-0.5 text-sm text-white/85">{formatPlace(pass.event)}</p>
+                    </>
+                  }
+                >
+                  {pass.cancelled ? <p className="text-center font-medium text-danger-ink">This event was cancelled.</p> : <PassCode {...pass} />}
+                </Ticket>
+              </div>
+              {pass.event.phones.length > 0 && (
+                <p className="mt-4 text-center text-sm text-ink-soft">
+                  Contact: <Phones phones={pass.event.phones} />
                 </p>
               )}
-              {pass.cancelled ? <p className="text-danger-ink">This event was cancelled.</p> : <PassCode {...pass} />}
               {saysWhere && (
-                <p className="mt-4 text-center text-sm text-ink-soft">
+                <p className="mt-2 text-center text-sm text-ink-soft">
                   You can find your passes under{" "}
                   <Link to="/events/passes" className="font-medium text-brand-ink hover:underline">
                     My passes

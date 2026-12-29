@@ -1,4 +1,4 @@
-import { bookingWindowSchema, changeBookingSettingsSchema, deleteBookingSchema, newBlockSchema, newBookingSchema, rejectBookingSchema } from "@fest/shared";
+import { approveBookingSchema, bookingWindowSchema, changeBookingSettingsSchema, deleteBookingSchema, newBlockSchema, newBookingSchema, rejectBookingSchema } from "@fest/shared";
 import { type Request, Router } from "express";
 import { z } from "zod";
 import { requirePermission, userOf } from "../../middleware/auth";
@@ -93,7 +93,10 @@ bookingsRouter.get("/decided", canApprove, async (_req, res) => {
 });
 
 bookingsRouter.post("/:id/approve", canApprove, async (req: Request<{ id: string }>, res) => {
-  const outcome = await decideBooking(req.params.id, userOf(req as Request).id, { status: "approved" });
+  const body = approveBookingSchema.safeParse(req.body ?? {});
+  if (!body.success) return badRequest(res, body.error);
+  const decision = { status: "approved" as const, note: body.data.note ?? null };
+  const outcome = await decideBooking(req.params.id, userOf(req as Request).id, decision);
   if (outcome.ok) res.json(null);
   else refused(res, outcome);
 });

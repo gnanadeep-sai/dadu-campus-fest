@@ -54,6 +54,7 @@ async function findBookings(where: SQL | undefined, order: SQL): Promise<Booking
     status: booking.status,
     decidedBy,
     rejectionReason: booking.rejectionReason,
+    approvalNote: booking.approvalNote,
     cancellationReason: booking.cancellationReason,
     clashes,
     flexible,
@@ -239,7 +240,7 @@ export async function listCalendar(viewer: CurrentUser): Promise<CalendarBooking
   });
 }
 
-type Decision = { status: "approved" } | { status: "rejected"; reason: string };
+type Decision = { status: "approved"; note: string | null } | { status: "rejected"; reason: string };
 
 export async function decideBooking(id: string, deciderId: string, decision: Decision): Promise<Outcome> {
   try {
@@ -260,6 +261,7 @@ export async function decideBooking(id: string, deciderId: string, decision: Dec
           decidedBy: deciderId,
           decidedAt: new Date(),
           rejectionReason: decision.status === "rejected" ? decision.reason : null,
+          approvalNote: decision.status === "approved" ? decision.note : null,
         })
         .where(
           and(
@@ -276,7 +278,7 @@ export async function decideBooking(id: string, deciderId: string, decision: Dec
           personId: row.requestedBy,
           eventId: row.eventId,
           venueId: row.venueId,
-          details: [timeRange(row.startsAt, row.endsAt), row.rejectionReason].filter(Boolean).join(" · "),
+          details: [timeRange(row.startsAt, row.endsAt), row.rejectionReason, row.approvalNote && `Note: ${row.approvalNote}`].filter(Boolean).join(" · "),
         });
       }
       return row;
