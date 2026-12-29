@@ -1,5 +1,20 @@
 import { z } from "zod";
 
+// Something the server refused, with its status, such as 404.
+class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+// It does not exist, or this person may not see it.
+export const isNotFound = (error: Error | null) => error instanceof ApiError && (error.status === 403 || error.status === 404);
+// Asking again only helps when the server or the connection had a problem, not when it said no.
+export const isWorthRetrying = (failures: number, error: Error) => failures < 3 && !(error instanceof ApiError && error.status < 500);
+
 const errorSchema = z.object({ error: z.string() });
 
 // T is worked out from the schema passed in, so callers get a typed result
@@ -8,7 +23,7 @@ async function readReply<T>(res: Response, schema: z.ZodType<T>): Promise<T> {
   if (!res.ok) {
     // Use the server's own message when it sent one.
     const body = errorSchema.safeParse(await res.json().catch(() => null));
-    throw new Error(body.success ? body.data.error : `Request failed (${res.status})`);
+    throw new ApiError(body.success ? body.data.error : `Request failed (${res.status})`, res.status);
   }
   return schema.parse(await res.json());
 }

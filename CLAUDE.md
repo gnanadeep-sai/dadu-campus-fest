@@ -75,6 +75,7 @@ Learning matters as much as shipping. Keep replies calm and short, with one main
 - [x] Passes and check-in: QR passes, scanned once, only by the event's club and the helpers it adds (no role permission). One pass can let in 1 to 6 people together (the club chooses). Paid from the wallet; nobody can delete their own pass, only the club removes or refunds. No limit by room size (their decision, 2026-12-27). Still to try with a real camera
 - [x] Stopping and limits (their request, 2026-12-29): a stall can stop payments, a club can stop an event's passes or limit how many there are, and change that at any time
 - [ ] Emails to guests are built (Brevo) but not switched on: they need an account, and `BREVO_API_KEY`, `EMAIL_FROM` and `APP_URL` (`docs/deployment.md`). Not yet tried with a real email
+- [x] Home page at `/` for every kind of user (their request, 2026-12-29), chosen by permissions; unknown or forbidden addresses redirect to it after 4 seconds. Venues moved to `/venues`
 - [x] Admin dashboard: live (every 5 seconds) pending approvals, rooms in use, sales, footfall. Rules in `docs/architecture.md`
 - [ ] Remind them (asked 2026-12-29): CSV export and import wherever people usually expect it. Exports: payments and earnings, members, passes and guests of an event, bookings, venues, wallet history. Imports: guests; members and venues already have one
 - [ ] Remind them (asked 2026-12-29): detailed logs. Ask first what they should cover

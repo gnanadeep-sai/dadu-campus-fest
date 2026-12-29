@@ -1,15 +1,12 @@
 import { formatRupees, LINES_PER_PAGE, type WalletLine } from "@fest/shared";
-import { useState } from "react";
 import { Pager } from "../../components/Pager";
-import { fittedPage, mainButton, pageTitle, panel, panelScroll, plainButton } from "../../components/styles";
+import { fittedPage, mainButton, pageTitle, panel, panelScroll } from "../../components/styles";
 import { usePages } from "../../components/usePages";
 import { formatDay, formatTime } from "../../lib/time";
 import { useWallet } from "../../lib/wallet";
-import { BuyCouponDialog } from "./BuyCouponDialog";
-import { PayDialog } from "./PayDialog";
+import { Balance } from "./Balance";
 
 export function WalletPage() {
-  const [open, setOpen] = useState<"buy" | "pay" | null>(null);
   const { page, openPage, top, rows } = usePages();
   const wallet = useWallet(page);
 
@@ -30,20 +27,7 @@ export function WalletPage() {
       <div className={pageTitle}>
         <h1 className="text-xl font-bold">Wallet</h1>
       </div>
-      <div className={`${panel} mb-4 flex shrink-0 flex-wrap items-center justify-between gap-4 p-4 md:flex-row`}>
-        <div>
-          <p className="text-sm text-ink-soft">Balance</p>
-          <p className="text-3xl font-bold tabular-nums">{formatRupees(balancePaise)}</p>
-        </div>
-        <div className="flex gap-2">
-          <button type="button" onClick={() => setOpen("buy")} className={balancePaise > 0 ? plainButton : mainButton}>
-            Buy coupons
-          </button>
-          <button type="button" disabled={balancePaise === 0} onClick={() => setOpen("pay")} className={balancePaise > 0 ? mainButton : plainButton}>
-            Pay
-          </button>
-        </div>
-      </div>
+      <Balance balancePaise={balancePaise} />
       <div ref={top} className={`${panel} scroll-mt-4 md:flex md:flex-1`}>
         <h2 className="shrink-0 border-b border-line px-4 py-3 font-semibold">History</h2>
         <div ref={rows} className={panelScroll}>
@@ -60,8 +44,6 @@ export function WalletPage() {
           </div>
         )}
       </div>
-      {open === "buy" && <BuyCouponDialog onClose={() => setOpen(null)} />}
-      {open === "pay" && <PayDialog balancePaise={balancePaise} onClose={() => setOpen(null)} />}
     </section>
   );
 }

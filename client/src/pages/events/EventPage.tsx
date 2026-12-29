@@ -17,6 +17,8 @@ import { RequestDialog } from "../venues/RequestDialog";
 import { EmailsDialog } from "./EmailsDialog";
 import { EventDialog } from "./EventDialog";
 import { GuestDialog } from "./GuestDialog";
+import { isNotFound } from "../../lib/api";
+import { NotFoundPage } from "../NotFoundPage";
 import { roomTexts } from "./roomTexts";
 
 const badges = {
@@ -41,6 +43,7 @@ export function EventPage({ user }: { user: CurrentUser }) {
   const confirm = useConfirm();
 
   if (!event) {
+    if (isNotFound(error)) return <NotFoundPage />;
     return isError ? (
       <div role="alert">
         <p>{error.message}</p>

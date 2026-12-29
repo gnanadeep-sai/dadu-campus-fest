@@ -2,6 +2,7 @@ import { LIMITS, type Role } from "@fest/shared";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate, useParams } from "react-router";
 import { useConfirm } from "../../components/ConfirmDialog";
+import { NotFoundPage } from "../NotFoundPage";
 import { DeleteIcon, LockIcon } from "../../components/icons";
 import { deleteButton, fittedPage, pageTitle, panel, panelScroll } from "../../components/styles";
 import { TextBox } from "../../components/TextBox";
@@ -33,6 +34,7 @@ export function RolesPage() {
   }
 
   const selected = roleId ? roles.data.find((role) => role.id === roleId) : roles.data[0];
+  if (!selected) return <NotFoundPage />;
 
   return (
     <div ref={page} data-own-scroll className={fittedPage}>
@@ -42,7 +44,7 @@ export function RolesPage() {
       </div>
       <div className="gap-4 md:flex md:min-h-0 md:flex-1">
         <aside className={`${panel} md:flex md:w-56 md:shrink-0 ${roleId ? "max-md:hidden" : ""}`}>
-          <RoleList roles={roles.data} selectedId={selected?.id} />
+          <RoleList roles={roles.data} selectedId={selected.id} />
         </aside>
         {roleId && (
           <Link to="/roles" className="mb-4 inline-block text-sm text-brand-ink md:hidden">
@@ -50,11 +52,7 @@ export function RolesPage() {
           </Link>
         )}
         <section className={`${panel} min-w-0 flex-1 md:flex ${roleId ? "" : "max-md:hidden"}`}>
-          {selected ? (
-            <RoleEditor key={selected.id} role={selected} tab={tab === "members" ? "members" : "permissions"} />
-          ) : (
-            <p className="p-4">This role no longer exists.</p>
-          )}
+          <RoleEditor key={selected.id} role={selected} tab={tab === "members" ? "members" : "permissions"} />
         </section>
       </div>
     </div>
@@ -151,7 +149,6 @@ function NewRoleForm({ onDone }: { onDone: () => void }) {
 function RoleEditor({ role, tab }: { role: Role; tab: "permissions" | "members" }) {
   const confirm = useConfirm();
   const remove = useDeleteRole(role.id);
-  const navigate = useNavigate();
 
   const tabClass = (active: boolean) =>
     `border-b-2 pb-2 font-medium ${
@@ -170,7 +167,7 @@ function RoleEditor({ role, tab }: { role: Role; tab: "permissions" | "members" 
             disabled={remove.isPending}
             onClick={async () => {
               if (await confirm({ title: `Delete the role "${role.name}"?`, action: "Delete", danger: true })) {
-                remove.mutate(undefined, { onSuccess: () => navigate("/roles") });
+                remove.mutate();
               }
             }}
             className={deleteButton}

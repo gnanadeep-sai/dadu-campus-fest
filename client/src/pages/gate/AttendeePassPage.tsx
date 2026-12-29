@@ -1,4 +1,5 @@
-import { GATE_QR_PREFIX } from "@fest/shared";
+import { type AttendeePass, GATE_QR_PREFIX } from "@fest/shared";
+import { Dialog } from "../../components/Dialog";
 import { PassCode } from "../../components/PassCode";
 import { mainButton } from "../../components/styles";
 import { useAttendeePass } from "../../lib/main-gate";
@@ -20,16 +21,49 @@ export function AttendeePassPage() {
       <p role="status">Loading…</p>
     );
   }
-  const { code, isInside, latest, lastScanAt } = pass;
-  const isTooLate = latest !== null && Date.parse(latest) < Date.now();
   return (
     <article className="mx-auto max-w-md rounded-xl border border-line-strong bg-surface p-5 sm:p-8">
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-bold">Gate pass</h1>
-        <span role="status">
-          <Badge look={isInside ? "good" : "quiet"} label={isInside ? "Inside" : "Outside"} />
-        </span>
+        <InsideBadge isInside={pass.isInside} />
       </div>
+      <Details pass={pass} />
+    </article>
+  );
+}
+
+// The same, as a popup on the home page.
+export function GatePassDialog({ pass, onClose }: { pass: AttendeePass; onClose: () => void }) {
+  return (
+    <Dialog title="Gate pass" onClose={onClose}>
+      {(close) => (
+        <>
+          <div className="mt-2">
+            <InsideBadge isInside={pass.isInside} />
+          </div>
+          <Details pass={pass} />
+          <div className="mt-5 flex justify-end">
+            <button type="button" onClick={close} className={mainButton}>
+              Close
+            </button>
+          </div>
+        </>
+      )}
+    </Dialog>
+  );
+}
+
+export const InsideBadge = ({ isInside }: { isInside: boolean }) => (
+  <span role="status">
+    <Badge look={isInside ? "good" : "quiet"} label={isInside ? "Inside" : "Outside"} />
+  </span>
+);
+
+function Details({ pass }: { pass: AttendeePass }) {
+  const { code, isInside, latest, lastScanAt } = pass;
+  const isTooLate = latest !== null && Date.parse(latest) < Date.now();
+  return (
+    <>
       <p className="mt-2 text-sm">
         <span className="text-ink-soft">You can enter:</span> <span className="font-medium">{formatEntryTimes(pass)}</span>
       </p>
@@ -42,6 +76,6 @@ export function AttendeePassPage() {
           Last scanned {isInside ? "in" : "out"} {formatDay(lastScanAt)}, {formatTime(lastScanAt)}
         </p>
       )}
-    </article>
+    </>
   );
 }

@@ -2,7 +2,7 @@ import { type CurrentUser, type Direction, ENTRY_NOT_SCANNED, NOT_ALLOWED } from
 import { Link, Navigate, useParams } from "react-router";
 import { ArrowIcon } from "../../components/icons";
 import { fittedPage, pageTitle, toolbarButton } from "../../components/styles";
-import { useGateScan } from "../../lib/main-gate";
+import { gateHome, useGateScan } from "../../lib/main-gate";
 import { Scanner } from "./Scanner";
 import { WhereTo } from "./WhereTo";
 
@@ -16,7 +16,7 @@ const isDirection = (text: string): text is Direction => text in signs;
 // First which way people are going, then scanning them one after another.
 export function MainGatePage({ user }: { user: CurrentUser }) {
   const { direction } = useParams();
-  if (direction) return isDirection(direction) ? <Scan direction={direction} /> : <Navigate to="/main-gate" replace />;
+  if (direction) return isDirection(direction) ? <Scan direction={direction} home={gateHome(user)} /> : <Navigate to={gateHome(user)} replace />;
   return (
     <section data-own-scroll className={fittedPage}>
       <div className={pageTitle}>
@@ -47,14 +47,14 @@ function SignArrow({ way }: { way: Direction }) {
   );
 }
 
-function Scan({ direction }: { direction: Direction }) {
+function Scan({ direction, home }: { direction: Direction; home: string }) {
   const scan = useGateScan();
   const { label, look } = signs[direction];
   // Guests are not scanned out, but they may leave, so that must not say "NOT ALLOWED".
   const isRefused = direction === "in" || scan.error?.message === NOT_ALLOWED || scan.error?.message === ENTRY_NOT_SCANNED;
   return (
     <section className="mx-auto max-w-md">
-      <Link to="/main-gate" className={`${toolbarButton} mb-3 flex w-fit items-center gap-2 pr-4 text-base`}>
+      <Link to={home} className={`${toolbarButton} mb-3 flex w-fit items-center gap-2 pr-4 text-base`}>
         <ArrowIcon direction="left" />
         Back
       </Link>

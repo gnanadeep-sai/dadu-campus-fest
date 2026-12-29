@@ -1,7 +1,8 @@
 import { type CurrentUser, isAttendee, isGateOnly, isStallOnly } from "@fest/shared";
 import { type PointerEvent, type ReactNode, useRef, useState } from "react";
-import { Link, NavLink } from "react-router";
+import { Link, NavLink, useLocation } from "react-router";
 import { useLogout } from "../lib/auth";
+import { gateHome } from "../lib/main-gate";
 import { type ThemeChoice, useTheme } from "../lib/theme";
 import { Avatar } from "./Avatar";
 import { ArrowIcon, MenuIcon, MoonIcon, SunIcon } from "./icons";
@@ -17,7 +18,7 @@ export function TopBar({ user }: { user: CurrentUser | null | undefined }) {
   const oneRow = links.length <= FIT_IN_ONE_ROW;
   return (
     // Keeps room for a scroll bar, as <main> does, so the two always line up.
-    <header className="shrink-0 overflow-hidden border-b border-line bg-surface [scrollbar-gutter:stable]">
+    <header className="shrink-0 overflow-hidden border-b border-line bg-surface [scrollbar-gutter:stable_both-edges]">
       <div className={`mx-auto flex max-w-4xl flex-wrap items-center gap-x-8 px-4 ${oneRow ? "md:flex-nowrap" : ""}`}>
         <Link to="/" className="flex h-14 shrink-0 items-center text-lg font-bold">
           Campus Fest
@@ -33,14 +34,14 @@ export function TopBar({ user }: { user: CurrentUser | null | undefined }) {
   );
 }
 
-// Whoever can scan starts there. The history is one click further.
-export const gateHome = ({ permissions }: CurrentUser) => (permissions.canCheckInGuests ? "/main-gate" : "/main-gate/history");
-
 function linksFor(user: CurrentUser) {
-  const seesFest = !isStallOnly(user.permissions) && !isGateOnly(user.permissions);
+  const isStall = isStallOnly(user.permissions);
+  const isGate = isGateOnly(user.permissions);
+  const seesFest = !isStall && !isGate;
   return [
-    { to: "/dashboard", label: "Dashboard", show: user.permissions.canViewDashboard },
-    { to: "/", label: "Venues", show: seesFest },
+    // For a stall and for security, "/" is the page of their one job, so that link comes below
+    { to: "/", label: user.permissions.canViewDashboard ? "Dashboard" : "Home", show: seesFest },
+    { to: "/venues", label: "Venues", show: seesFest },
     { to: "/events", label: "Events", show: seesFest },
     {
       to: "/bookings",
@@ -48,17 +49,18 @@ function linksFor(user: CurrentUser) {
       show: user.permissions.canRequestRooms || user.permissions.canApproveBookings,
     },
     { to: "/guests", label: "Guests", show: user.permissions.canManageUsers },
-    { to: gateHome(user), label: "Main gate", show: user.permissions.canCheckInGuests || user.permissions.canSeeGateHistory },
+    { to: gateHome(user), section: "/main-gate", label: "Main gate", show: user.permissions.canCheckInGuests || user.permissions.canSeeGateHistory },
     { to: "/gate-pass", label: "Gate pass", show: isAttendee(user.role) },
     { to: "/wallet", label: "Wallet", show: user.permissions.canUseWallet },
-    { to: "/payments", label: "Payments", show: user.permissions.canRedeemCoupons },
+    { to: isStall ? "/" : "/payments", section: "/payments", label: "Payments", show: user.permissions.canRedeemCoupons },
     { to: "/earnings", label: "Earnings", show: user.permissions.canRedeemCoupons },
     { to: "/roles", label: "Roles", show: user.permissions.canManageUsers },
     { to: "/members", label: "Members", show: user.permissions.canManageUsers },
   ].filter(({ show }) => show);
 }
 
-function Navigation({ links, oneRow }: { links: { to: string; label: string }[]; oneRow: boolean }) {
+function Navigation({ links, oneRow }: { links: { to: string; section?: string; label: string }[]; oneRow: boolean }) {
+  const { pathname } = useLocation();
   return (
     <nav
       aria-label="Main"
@@ -66,13 +68,13 @@ function Navigation({ links, oneRow }: { links: { to: string; label: string }[];
         oneRow ? "md:order-none md:basis-auto" : ""
       }`}
     >
-      {links.map(({ to, label }) => (
+      {links.map(({ to, section, label }) => (
         <NavLink
           key={to}
           to={to}
           className={({ isActive }) =>
             `flex h-10 shrink-0 items-center border-b-2 -outline-offset-2 ${oneRow ? "md:h-14" : ""} ${
-              isActive ? "border-brand-ink text-brand-ink" : "border-transparent text-ink-soft hover:text-ink"
+              isActive || (section && pathname.startsWith(section)) ? "border-brand-ink text-brand-ink" : "border-transparent text-ink-soft hover:text-ink"
             }`
           }
         >

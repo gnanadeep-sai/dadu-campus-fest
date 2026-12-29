@@ -1,10 +1,9 @@
-import { type CurrentUser, isAttendee, isGateOnly, isStallOnly } from "@fest/shared";
-import { Navigate, Route, Routes, useLocation } from "react-router";
-import { gateHome, TopBar } from "./components/TopBar";
+import { type CurrentUser, isAttendee } from "@fest/shared";
+import { Route, Routes, useLocation } from "react-router";
+import { TopBar } from "./components/TopBar";
 import { useCurrentUser } from "./lib/auth";
 import { BookingsPage } from "./pages/bookings/BookingsPage";
 import { ChooseNamePage } from "./pages/ChooseNamePage";
-import { DashboardPage } from "./pages/dashboard/DashboardPage";
 import { EventPage } from "./pages/events/EventPage";
 import { EventsPage } from "./pages/events/EventsPage";
 import { GateHistoryPage } from "./pages/gate/GateHistoryPage";
@@ -13,8 +12,10 @@ import { AttendeePassPage } from "./pages/gate/AttendeePassPage";
 import { MainGatePage } from "./pages/gate/MainGatePage";
 import { GuestPassPage } from "./pages/guests/GuestPassPage";
 import { GuestsPage } from "./pages/guests/GuestsPage";
+import { HomePage } from "./pages/home/HomePage";
 import { LoginPage } from "./pages/LoginPage";
 import { MembersPage } from "./pages/members/MembersPage";
+import { NotFoundPage } from "./pages/NotFoundPage";
 import { EarningsPage } from "./pages/payments/EarningsPage";
 import { PaymentsPage } from "./pages/payments/PaymentsPage";
 import { ProfilePage } from "./pages/ProfilePage";
@@ -28,10 +29,11 @@ export function App() {
 
   return (
     // The app fills the window exactly and only <main> scrolls, so the top bar stays put.
+    // Both keep room for a scrollbar on the two sides, so the page is centred exactly behind popups.
     <div className="flex h-dvh flex-col bg-page text-ink">
       <TopBar user={me.data?.needsName ? null : me.data} />
       {/* A new key for each section makes it start from the top instead of keeping the old scroll position */}
-      <main key={section} className="relative min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+      <main key={section} className="relative min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable_both-edges]">
         {/* A page marked data-own-scroll fits the window and scrolls inside itself (not on phones) */}
         <div className="mx-auto max-w-4xl px-4 py-8 md:has-data-own-scroll:h-full">
           {section === "guest" ? (
@@ -53,20 +55,13 @@ export function App() {
   );
 }
 
-// Someone with a single job starts at the page for it.
-function HomePage({ user }: { user: CurrentUser }) {
-  if (isStallOnly(user.permissions)) return <Navigate to="/payments" replace />;
-  if (isGateOnly(user.permissions)) return <Navigate to={gateHome(user)} replace />;
-  return <VenuesPage user={user} />;
-}
-
 // Which page belongs to which address. Pages a person may not use are left out here
 // for convenience; the server is what really refuses them.
 function Pages({ user }: { user: CurrentUser }) {
   return (
     <Routes>
       <Route path="/" element={<HomePage user={user} />} />
-      {user.permissions.canViewDashboard && <Route path="/dashboard" element={<DashboardPage user={user} />} />}
+      <Route path="/venues" element={<VenuesPage user={user} />} />
       {(user.permissions.canRequestRooms || user.permissions.canApproveBookings) && (
         <Route path="/bookings/:tab?" element={<BookingsPage user={user} />} />
       )}
@@ -84,7 +79,7 @@ function Pages({ user }: { user: CurrentUser }) {
       <Route path="/profile" element={<ProfilePage user={user} />} />
       {user.permissions.canManageUsers && <Route path="/members" element={<MembersPage />} />}
       {user.permissions.canManageUsers && <Route path="/roles/:roleId?/:tab?" element={<RolesPage />} />}
-      <Route path="*" element={<p>This page does not exist, or you do not have access to it.</p>} />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }

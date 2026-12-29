@@ -193,6 +193,11 @@ club asks for a guest ──> admin approves ──> QR by email ──> scanned
 - Payment, pass and guest QRs start with different words, so none is taken for another.
 - People who hold passes or have let others in cannot be deleted, like people with bookings.
 
+## Home page
+
+- Every kind of user has their own page at `/`, chosen by permissions and not by role names, so it also fits roles an admin creates. With "View dashboard" it is the dashboard, for people with a single job it is that page (Payments for stalls, Main gate for security), and for everyone else a summary of what they can use: gate pass, wallet, passes, events, and for coordinators the waiting requests.
+- An address that does not exist, or that the person may not open, shows one and the same message and goes to `/` after 4 seconds. It does not say which of the two it was.
+
 ## Dashboard
 
 - For people with "View dashboard", which only admins can have. One request, `GET /api/dashboard`, brings all numbers.

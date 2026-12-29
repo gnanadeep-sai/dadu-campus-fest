@@ -24,11 +24,12 @@ export function useOwnRequests(enabled: boolean) {
 }
 
 // For coordinators, with what they decided by hand.
-export function useWaitingRequests() {
+export function useWaitingRequests(enabled = true) {
   return useQuery({
     queryKey: [...BOOKINGS, "flexible", "waiting"],
     queryFn: () => apiGet("/allotment/requests/waiting", z.array(waitingRequestSchema)),
     refetchInterval: HALF_A_MINUTE,
+    enabled,
   });
 }
 

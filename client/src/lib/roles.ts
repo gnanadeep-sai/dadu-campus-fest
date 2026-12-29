@@ -10,6 +10,7 @@ import {
   TOO_MANY_PEOPLE,
 } from "@fest/shared";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router";
 import { z } from "zod";
 import { apiDelete, apiGet, apiPatch, apiPost } from "./api";
 
@@ -48,9 +49,14 @@ export function useChangePermission(roleId: string) {
 }
 
 export function useDeleteRole(roleId: string) {
+  const navigate = useNavigate();
+  const refresh = useRefreshRoles();
   return useMutation({
     mutationFn: () => apiDelete(`/roles/${roleId}`),
-    onSuccess: useRefreshRoles(),
+    onSuccess: () => {
+      navigate("/roles"); // first, because the page of the role is about to stop existing
+      return refresh();
+    },
   });
 }
 

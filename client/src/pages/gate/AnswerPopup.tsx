@@ -18,7 +18,7 @@ export function AnswerPopup({ look, onClose, children }: { look: string; onClose
       aria-describedby="scan-answer"
       onClose={onClose} // however it was closed: the button, a click outside or Escape
       {...outsideClick}
-      className="m-auto w-[min(26rem,calc(100%-2rem))] rounded-xl bg-raised p-5 text-center shadow-xl backdrop:bg-black/50"
+      className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-xl bg-raised p-5 text-center shadow-xl backdrop:bg-black/50"
     >
       <div id="scan-answer" className={`flex min-h-40 flex-col justify-center rounded-lg px-4 py-6 ${look}`}>
         {children}

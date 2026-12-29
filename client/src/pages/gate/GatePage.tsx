@@ -1,8 +1,10 @@
 import { Link, useParams } from "react-router";
 import { ArrowIcon } from "../../components/icons";
 import { fittedPage, pageTitle, panel, panelScroll } from "../../components/styles";
+import { isNotFound } from "../../lib/api";
 import { useCheckIn, useGate } from "../../lib/passes";
 import { formatRange, formatTime } from "../../lib/time";
+import { NotFoundPage } from "../NotFoundPage";
 import { Scanner } from "./Scanner";
 
 // The door of one event.
@@ -18,6 +20,7 @@ export function GatePage() {
     </Link>
   );
   if (!gate.data) {
+    if (isNotFound(gate.error)) return <NotFoundPage />;
     return (
       <>
         {back}

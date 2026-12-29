@@ -4,7 +4,7 @@ import { ArrowIcon } from "../../components/icons";
 import { Pager } from "../../components/Pager";
 import { fittedPage, mainButton, pageTitle, panel, panelScroll } from "../../components/styles";
 import { usePages } from "../../components/usePages";
-import { useGateHistory } from "../../lib/main-gate";
+import { gateHome, useGateHistory } from "../../lib/main-gate";
 import { formatDay, formatTime } from "../../lib/time";
 import { Badge } from "../bookings/Badge";
 import { WhereTo } from "./WhereTo";
@@ -22,7 +22,7 @@ export function GateHistoryPage({ user }: { user: CurrentUser }) {
   return (
     <section data-own-scroll className={fittedPage}>
       {user.permissions.canCheckInGuests && (
-        <Link to="/main-gate" className="mb-2 flex w-fit shrink-0 items-center gap-1 text-sm font-medium text-brand-ink hover:underline">
+        <Link to={gateHome(user)} className="mb-2 flex w-fit shrink-0 items-center gap-1 text-sm font-medium text-brand-ink hover:underline">
           <ArrowIcon direction="left" />
           Main gate
         </Link>

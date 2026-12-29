@@ -1675,6 +1675,31 @@ the entry not scanned shd be a msg under not allowed. same for the other one
 make not allowed all caps
 ```
 
+**287.** 18:41
+```text
+the pop us off center
+```
+
+**288.** 18:46
+```text
+add a home page for every kinda user. for admin it is the dashboard. for security it just this page there. home page shows up at /
+```
+
+**289.** 18:46
+```text
+if anyone tries to go to a page which either does not exist or they dont have access to, they redirect back here.
+```
+
+**290.** 18:46
+```text
+no show em ki, this does not exist or u dont have access to it. redirecting to home page and show a loading animation and redirect in 4 seconds
+```
+
+**291.** 18:50
+```text
+when gate pass is clicked on the home page, jus show a pop up instead of redirecting to the page. better qol
+```
+
 ## Side chat, 2026-12-25
 
 A side chat split off from the main session.

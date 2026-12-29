@@ -1,6 +1,12 @@
-import { attendeePassSchema, type Direction, gateHistorySchema, gateMovementSchema } from "@fest/shared";
+import { attendeePassSchema, type CurrentUser, type Direction, gateHistorySchema, gateMovementSchema, isGateOnly } from "@fest/shared";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { apiGet, apiPost } from "./api";
+
+// Where the main gate starts. For security that is their home page.
+export function gateHome({ permissions }: CurrentUser) {
+  if (isGateOnly(permissions)) return "/";
+  return permissions.canCheckInGuests ? "/main-gate" : "/main-gate/history";
+}
 
 export function useGateScan() {
   return useMutation({

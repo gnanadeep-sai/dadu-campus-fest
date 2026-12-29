@@ -1,5 +1,6 @@
 import { currentUserSchema, type DemoRole, demoRoleSchema, type Profile } from "@fest/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router";
 import { z } from "zod";
 import { apiGet, apiPatch, apiPost } from "./api";
 
@@ -32,10 +33,12 @@ export function useDemoLogin() {
 }
 
 export function useLogout() {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => apiPost("/auth/logout", {}, z.null()),
     onSuccess: () => {
+      navigate("/"); // the next person starts at their own home page
       queryClient.setQueryData(ME, null);
       // Forget everything else, so the next person on this computer cannot see it.
       queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== "me" });
