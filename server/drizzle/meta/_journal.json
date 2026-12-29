@@ -253,6 +253,13 @@
       "when": 1798567133706,
       "tag": "0035_announcements_always_ring",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798571179663,
+      "tag": "0036_removed_people",
+      "breakpoints": true
     }
   ]
 }

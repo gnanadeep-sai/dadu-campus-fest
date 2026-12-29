@@ -50,7 +50,7 @@ export async function saveTimes(tx: Transaction, people: PersonTimes[]): Promise
 // For one person, on the Members page. Returns false if there is no such attendee.
 export async function changeTimes(userId: string, { earliest, latest }: EntryTimes, madeUpOnly: boolean): Promise<boolean> {
   return db.transaction(async (tx) => {
-    const [person] = await tx.select({ role: roles.name }).from(users).innerJoin(roles, eq(roles.id, users.roleId)).where(and(eq(users.id, userId), within(madeUpOnly)));
+    const [person] = await tx.select({ role: roles.name }).from(users).innerJoin(roles, eq(roles.id, users.roleId)).where(and(eq(users.id, userId), isNull(users.removedAt), within(madeUpOnly)));
     if (!person || !isAttendee(person.role)) return false;
     const times = { earliest: earliest ? new Date(earliest) : null, latest: latest ? new Date(latest) : null };
     const changed = await saveTimes(tx, [{ userId, ...times }]);
@@ -61,7 +61,7 @@ export async function changeTimes(userId: string, { earliest, latest }: EntryTim
 
 async function findPass(code: string, madeUpOnly: boolean) {
   const [found] = await db
-    .select({ pass: attendeePasses, name: personName(), role: roles.name })
+    .select({ pass: attendeePasses, name: personName(), role: roles.name, removedAt: users.removedAt })
     .from(attendeePasses)
     .innerJoin(users, eq(users.id, attendeePasses.userId))
     .innerJoin(roles, eq(roles.id, users.roleId))
@@ -91,9 +91,10 @@ async function move(userId: string, scannerId: string, direction: "in" | "out") 
 export async function scanAttendee(scannerId: string, code: string, direction: "in" | "out", madeUpOnly: boolean): Promise<Scanned | undefined> {
   const found = await findPass(code, madeUpOnly);
   if (!found) return undefined;
-  const { name, role, pass } = found;
+  const { name, role, pass, removedAt } = found;
   thisIsAbout({ personId: pass.userId });
-  // Someone whose role changed while they were inside can still leave.
+  // Someone who was removed or got another role while they were inside can still leave.
+  if (direction === "in" && removedAt) return refuse(409, `${name} can no longer enter`);
   if (direction === "in" && !isAttendee(role)) return refuse(409, `${name} is no longer an attendee`);
 
   const scan = await move(pass.userId, scannerId, direction);

@@ -1,5 +1,5 @@
 import { MAX_BALANCE_PAISE, type Sales, LINES_PER_PAGE, type Wallet } from "@fest/shared";
-import { eq, sql } from "drizzle-orm";
+import { inArray, eq, sql } from "drizzle-orm";
 import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { app } from "../src/app";
@@ -314,10 +314,8 @@ describe("rules inside PostgreSQL", () => {
     const people = await db.select().from(users);
     const ids = people.filter(({ email }) => ["vendor@example.com", "attendee@example.com"].includes(email)).map(({ id }) => id);
     const results = await removePeople(ids, false);
-    expect(results.map(({ status, message }) => [status, message.includes("wallet payments")])).toEqual([
-      ["failed", true],
-      ["failed", true],
-    ]);
+    expect(results.map(({ status }) => status)).toEqual(["removed", "removed"]);
+    expect(await db.$count(users, inArray(users.id, ids))).toBe(2); // only marked
   });
 });
 

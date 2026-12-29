@@ -51,6 +51,7 @@ Learning matters as much as shipping. Keep replies calm and short, with one main
 - Google login only, no passwords. One role per person, from the `roles` table. Built-in: student, attendee, club, vendor, admin. Also added: coordinator (approves bookings), security (only scans at the main gate). Admins can create more.
 - Nobody may approve or reject their own booking request.
 - Admin emails come from `.env`. Admins add other users by typing emails or by CSV (`mail,role`, and for attendees `earliest check-in,latest check-in`); Excel files and detailed upload error handling come later.
+- Removing someone (their decision, 2026-12-30) sets `users.removed_at`: no access, but their history keeps their name with "(removed)". Adding them again brings them back. Any new query that lists or lets in people must leave out removed ones.
 - Admins can edit role permissions, within limits fixed in code.
 - `req.user` holds the logged-in person and permissions. Check permissions, never role names.
 - Demo login: buttons on the login page for `demo.<role>@example.com` accounts. The demo admin sees and changes only `@example.com` people (`madeUpOnly` in `modules/roles/members.ts`).

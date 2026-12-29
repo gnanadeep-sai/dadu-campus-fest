@@ -73,8 +73,9 @@ export const addMembersSchema = z.object({
 // One result per email, so good emails go through even when others have mistakes.
 export const addMemberResultSchema = z.object({
   email: z.string(),
-  status: z.enum(["added", "moved", "unchanged", "removed", "failed"]),
+  status: z.enum(["added", "moved", "unchanged", "removed", "returned", "failed"]),
   message: z.string(),
+  person: z.object({ id: z.uuid(), name: z.string() }).optional(), // only for "returned": who it is, to undo it
 });
 export type AddMemberResult = z.infer<typeof addMemberResultSchema>;
 

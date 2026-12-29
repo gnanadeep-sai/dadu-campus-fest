@@ -1,24 +1,26 @@
 import { type AddMemberResult, isAttendee, isBitsEmail, LIMITS, MEMBERS_PER_PAGE, type Role } from "@fest/shared";
-import { and, count, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import { and, count, eq, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../../db";
 import { personName } from "../../db/person-name";
-import { attendeePasses, bookings, events, flexibleRequests, gateScans, guests, passes, roles, users, wallets, walletTransactions } from "../../db/schema";
+import { attendeePasses, bookings, events, flexibleRequests, gateScans, guests, passes, roles, sessions, users, wallets, walletTransactions } from "../../db/schema";
 import { env } from "../../env";
 import { record } from "../activity/record";
 import { isDemoAccount, isMadeUp } from "../auth/demo";
+import { notOver, roomOfEvent } from "../events/events";
 import { saveTimes, timesText } from "../main-gate/attendees";
 import { roleOrder } from "./roles";
 
 export const ADMINS_IN_SETTINGS = "Admins are set in the server settings";
-const STUDENTS_STAY = "Everyone with a BITS email is a student. Give them another role instead";
-
-const HAS_EVENTS = "They have events, which must keep their name. Change their role instead";
-const HAS_BOOKINGS = "They have room bookings, which must keep their name. Change their role instead";
-const HAS_MONEY = "They have wallet payments, which must keep their name. Change their role instead";
-const HAS_PASSES = "They have event passes, went through the main gate or let people in, which must keep their name. Change their role instead";
 const DEMO_KEEPS_ROLE = "Demo accounts keep their role while demo login is on";
 const DEMO_LIMIT = "The demo admin can only change made-up people (@example.com)";
+
+// Names a few of the events, so the admin knows which ones.
+function cancelFirst(names: string[]) {
+  const [first, second, ...others] = names;
+  const list = second ? `${first}, ${second}${others.length > 0 ? ` and ${others.length} more` : ""}` : first;
+  return `They still run ${list}. The club has to cancel ${second ? "these events" : "this event"} first`;
+}
 
 const isProtectedDemo = (email: string) => env.DEMO_LOGIN && isDemoAccount(email);
 
@@ -37,6 +39,7 @@ export async function listMembers({ madeUpOnly, roleIds, search, page }: MemberF
   // % and _ mean "anything" in a search, so mark typed ones as ordinary characters.
   const pattern = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
   const matches = and(
+    isNull(users.removedAt),
     within(madeUpOnly),
     roleIds.length > 0 ? inArray(users.roleId, roleIds) : undefined,
     or(ilike(users.email, pattern), ilike(users.displayName, pattern)),
@@ -87,7 +90,8 @@ interface Person {
   times?: { earliest: Date | null; latest: Date | null } | undefined;
 }
 
-// Gives each person their role and returns one result per person, in the same order.
+// Gives each person their role and returns one result per person, in the same order. Someone who was
+// removed earlier is the same person again, with everything they had.
 // Works on the whole list at once, so 1000 people need only a handful of queries.
 export async function addPeople(list: Person[], madeUpOnly: boolean): Promise<AddMemberResult[]> {
   const people = list.map(({ email, ...person }) => ({ ...person, email: email.toLowerCase() }));
@@ -97,10 +101,10 @@ export async function addPeople(list: Person[], madeUpOnly: boolean): Promise<Ad
   }
 
   // A transaction: if the database fails halfway, nothing is saved.
-  const { before, saved, retimed } = await db.transaction(async (tx) => {
+  const { before, saved, returned, retimed } = await db.transaction(async (tx) => {
     const lowerEmail = sql<string>`lower(${users.email})`;
     const existing = await tx
-      .select({ id: users.id, email: lowerEmail, roleId: users.roleId, roleName: roles.name })
+      .select({ id: users.id, email: lowerEmail, roleId: users.roleId, roleName: roles.name, removedAt: users.removedAt })
       .from(users)
       .innerJoin(roles, eq(roles.id, users.roleId))
       .where(inArray(lowerEmail, [...allowed.keys()]));
@@ -118,16 +122,30 @@ export async function addPeople(list: Person[], madeUpOnly: boolean): Promise<Ad
       await record(tx, created.map(({ id, email }) => ({ action: "people.add", personId: id, details: `As ${allowed.get(email)?.name}` })));
     }
 
+    // The same for people who were removed, whatever role they had.
+    const returned = new Map<string, { id: string; name: string }>();
+    for (const role of new Map([...allowed.values()].map((role) => [role.id, role])).values()) {
+      const ids = existing.filter((user) => user.removedAt && allowed.get(user.email)?.id === role.id).map(({ id }) => id);
+      if (ids.length === 0) continue;
+      const back = await tx
+        .update(users)
+        .set({ roleId: role.id, removedAt: null })
+        .where(and(inArray(users.id, ids), isNotNull(users.removedAt)))
+        .returning({ id: users.id, email: lowerEmail, displayName: users.displayName });
+      for (const { id, email, displayName } of back) returned.set(email, { id, name: displayName ?? email });
+      await record(tx, back.map(({ id }) => ({ action: "people.return", personId: id, details: `As ${role.name}` })));
+    }
+
     // One update for each role that people are moving to.
     for (const roleId of new Set([...allowed.values()].map((role) => role.id))) {
       const ids = existing
-        .filter((user) => allowed.get(user.email)?.id === roleId && user.roleId !== roleId)
+        .filter((user) => !user.removedAt && allowed.get(user.email)?.id === roleId && user.roleId !== roleId)
         .map((user) => user.id);
       if (ids.length === 0) continue;
       const moved = await tx
         .update(users)
         .set({ roleId })
-        .where(inArray(users.id, ids))
+        .where(and(inArray(users.id, ids), isNull(users.removedAt)))
         .returning({ id: users.id, email: lowerEmail });
       for (const { email } of moved) saved.add(email);
       await record(tx, moved.map(({ id, email }) => ({ action: "people.role", personId: id, changes: [{ what: "Role", before: before.get(email)?.roleName ?? "", after: allowed.get(email)?.name ?? "" }] })));
@@ -146,7 +164,7 @@ export async function addPeople(list: Person[], madeUpOnly: boolean): Promise<Ad
     const changed = await saveTimes(tx, attendees.flatMap(({ id, email }) => { const times = timesByEmail.get(email); return times ? [{ userId: id, ...times }] : []; }));
     const retimed = new Set(attendees.filter(({ id }) => changed.has(id)).map(({ email }) => email));
     await record(tx, attendees.flatMap(({ id, email }) => { const times = timesByEmail.get(email); return times && changed.has(id) ? [{ action: "people.times" as const, personId: id, details: timesText(times) }] : []; }));
-    return { before, saved, retimed };
+    return { before, saved, returned, retimed };
   });
 
   const done = new Set<string>();
@@ -154,11 +172,16 @@ export async function addPeople(list: Person[], madeUpOnly: boolean): Promise<Ad
     const refused = whyRefused({ email, role }, madeUpOnly);
     if (refused) return { email, status: "failed", message: refused };
     const old = before.get(email);
+    const back = returned.get(email);
+    if (back && !done.has(email)) {
+      done.add(email);
+      return { email, status: "returned", message: `Brought back as ${role.name}`, person: back };
+    }
     if (!done.has(email) && old?.roleId === role.id && retimed.has(email)) {
       done.add(email);
       return { email, status: "moved", message: "New check-in times" };
     }
-    if (done.has(email) || old?.roleId === role.id) {
+    if (done.has(email) || (old && !old.removedAt && old.roleId === role.id)) {
       return { email, status: "unchanged", message: `Already ${role.name}` };
     }
     // The person signed in, or another admin changed them, at this very moment.
@@ -178,7 +201,7 @@ export async function addMembers(role: Role, emails: string[], madeUpOnly: boole
 }
 
 export async function changeRoles(role: Role, userIds: string[], madeUpOnly: boolean): Promise<AddMemberResult[]> {
-  const people = await db.select({ email: users.email }).from(users).where(and(inArray(users.id, userIds), within(madeUpOnly)));
+  const people = await db.select({ email: users.email }).from(users).where(and(inArray(users.id, userIds), isNull(users.removedAt), within(madeUpOnly)));
   return addPeople(people.map(({ email }) => ({ email, role })), madeUpOnly);
 }
 
@@ -188,7 +211,7 @@ export async function renameMember(userId: string, displayName: string, madeUpOn
     .select({ email: users.email, displayName: users.displayName, role: roles.name })
     .from(users)
     .innerJoin(roles, eq(roles.id, users.roleId))
-    .where(and(eq(users.id, userId), within(madeUpOnly)));
+    .where(and(eq(users.id, userId), isNull(users.removedAt), within(madeUpOnly)));
   if (!person) return { status: 404, error: "This person no longer exists" };
   if (isProtectedDemo(person.email)) return { status: 409, error: "Demo accounts keep their name while demo login is on" };
   if (person.role === "admin") return { status: 409, error: "Admins change their own name, on their profile" };
@@ -200,15 +223,17 @@ export async function renameMember(userId: string, displayName: string, madeUpOn
   return null;
 }
 
-// BITS people go back to being students. Anyone else loses access, because only an
-// admin can let them in. People who are already gone are left out of the results.
+// Ends their access. Their payments, passes and bookings stay and keep their name, so the row is only
+// marked as removed. Someone who never did anything is deleted, unless they have a BITS email: without
+// a row, their next sign-in would make them a student again.
+// People who are already gone are left out of the results.
 export async function removePeople(userIds: string[], madeUpOnly: boolean): Promise<AddMemberResult[]> {
   return db.transaction(async (tx) => {
     const people = await tx
       .select({ id: users.id, email: users.email, roleName: roles.name })
       .from(users)
       .innerJoin(roles, eq(roles.id, users.roleId))
-      .where(and(inArray(users.id, userIds), within(madeUpOnly)))
+      .where(and(inArray(users.id, userIds), isNull(users.removedAt), within(madeUpOnly)))
       .for("update", { of: users }); // nobody else can change these people until we finish
 
     const ids = people.map(({ id }) => id);
@@ -220,17 +245,22 @@ export async function removePeople(userIds: string[], madeUpOnly: boolean): Prom
       .select({ requestedBy: flexibleRequests.requestedBy, decidedBy: flexibleRequests.decidedBy })
       .from(flexibleRequests)
       .where(or(inArray(flexibleRequests.requestedBy, ids), inArray(flexibleRequests.decidedBy, ids)));
-    const hasBookings = new Set([...theirs, ...theirRequests].flatMap(({ requestedBy, decidedBy }) => [requestedBy, decidedBy]));
-
     const organisers = await tx.selectDistinct({ id: events.organiserId }).from(events).where(inArray(events.organiserId, ids));
-    const hasEvents = new Set(organisers.map(({ id }) => id));
+    // Other people may have passes for these, so somebody has to stay responsible.
+    const ahead = await tx
+      .select({ id: events.organiserId, name: events.name })
+      .from(events)
+      .leftJoin(bookings, roomOfEvent)
+      .where(and(inArray(events.organiserId, ids), isNull(events.cancelledAt), notOver()))
+      .orderBy(events.createdAt);
+    const eventsAhead = new Map<string, string[]>();
+    for (const { id, name } of ahead) eventsAhead.set(id, [...(eventsAhead.get(id) ?? []), name]);
 
     const withWallet = await tx.select({ id: wallets.userId }).from(wallets).where(inArray(wallets.userId, ids));
     const sellers = await tx
       .selectDistinct({ id: walletTransactions.sellerId })
       .from(walletTransactions)
       .where(inArray(walletTransactions.sellerId, ids));
-    const hasMoney = new Set([...withWallet, ...sellers].map(({ id }) => id));
 
     const theirPasses = await tx
       .select({ holder: passes.userId, scanner: passes.checkedInBy })
@@ -244,39 +274,35 @@ export async function removePeople(userIds: string[], madeUpOnly: boolean): Prom
       .selectDistinct({ userId: gateScans.userId, scannedBy: gateScans.scannedBy })
       .from(gateScans)
       .where(or(inArray(gateScans.userId, ids), inArray(gateScans.scannedBy, ids)));
-    const hasPasses = new Set([...theirScans.flatMap(({ userId, scannedBy }) => [userId, scannedBy]), ...theirPasses.flatMap(({ holder, scanner }) => [holder, scanner]), ...theirGuests.flatMap(({ decidedBy, letInBy }) => [decidedBy, letInBy])]);
+    const hasHistory = new Set<string | null>([
+      ...[...theirs, ...theirRequests].flatMap(({ requestedBy, decidedBy }) => [requestedBy, decidedBy]),
+      ...[...organisers, ...withWallet, ...sellers].map(({ id }) => id),
+      ...theirPasses.flatMap(({ holder, scanner }) => [holder, scanner]),
+      ...theirGuests.flatMap(({ decidedBy, letInBy }) => [decidedBy, letInBy]),
+      ...theirScans.flatMap(({ userId, scannedBy }) => [userId, scannedBy]),
+    ]);
 
-    const toStudent: string[] = [];
+    const toMark: string[] = [];
     const toDelete: string[] = [];
     const results = people.map(({ id, email, roleName }): AddMemberResult => {
       if (isProtectedDemo(email)) return { email, status: "failed", message: DEMO_KEEPS_ROLE };
       if (roleName === "admin" || env.ADMIN_EMAILS.includes(email.toLowerCase())) {
         return { email, status: "failed", message: ADMINS_IN_SETTINGS };
       }
-      if (roleName === "student") return { email, status: "failed", message: STUDENTS_STAY };
-      if (isBitsEmail(email)) {
-        toStudent.push(id);
-        return { email, status: "moved", message: `Moved from ${roleName} to student` };
-      }
-      if (hasBookings.has(id)) return { email, status: "failed", message: HAS_BOOKINGS };
-      if (hasEvents.has(id)) return { email, status: "failed", message: HAS_EVENTS };
-      if (hasMoney.has(id)) return { email, status: "failed", message: HAS_MONEY };
-      if (hasPasses.has(id)) return { email, status: "failed", message: HAS_PASSES };
-      toDelete.push(id);
+      const waiting = eventsAhead.get(id);
+      if (waiting) return { email, status: "failed", message: cancelFirst(waiting) };
+      (hasHistory.has(id) || isBitsEmail(email) ? toMark : toDelete).push(id);
       return { email, status: "removed", message: "Removed" };
     });
 
     // Before they are gone, because the log copies their names.
     const roleOf = new Map(people.map(({ id, email, roleName }) => [id, { email, roleName }]));
-    await record(tx, [
-      ...toDelete.map((id) => ({ action: "people.remove" as const, personId: id, details: `${roleOf.get(id)?.email}, was ${roleOf.get(id)?.roleName}` })),
-      ...toStudent.map((id) => ({ action: "people.role" as const, personId: id, changes: [{ what: "Role", before: roleOf.get(id)?.roleName ?? "", after: "student" }] })),
-    ]);
+    const gone = [...toDelete, ...toMark];
+    await record(tx, gone.map((id) => ({ action: "people.remove", personId: id, details: `${roleOf.get(id)?.email}, was ${roleOf.get(id)?.roleName}` })));
     if (toDelete.length > 0) await tx.delete(users).where(inArray(users.id, toDelete));
-    if (toStudent.length > 0) {
-      const [student] = await tx.select({ id: roles.id }).from(roles).where(eq(roles.name, "student"));
-      if (!student) throw new Error('Role "student" is missing from the database');
-      await tx.update(users).set({ roleId: student.id }).where(inArray(users.id, toStudent));
+    if (toMark.length > 0) {
+      await tx.update(users).set({ removedAt: new Date() }).where(inArray(users.id, toMark));
+      await tx.delete(sessions).where(inArray(sessions.userId, toMark));
     }
     return results;
   });

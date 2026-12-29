@@ -20,6 +20,9 @@ interface MemberRowProps {
   selection?: { selected: boolean; disabled: boolean; onToggle: () => void };
 }
 
+// Also for several people at once, on the Members page.
+export const REMOVAL_EFFECT = ["They are signed out and can no longer sign in.", "Past payments, passes and bookings keep their name.", "Adding them again brings everything back."];
+
 const roleBox = "flex h-9 w-32 items-center gap-1.5 rounded-md px-2 text-sm sm:w-40 sm:gap-2 sm:px-3";
 
 export function MemberRow({ member, busy, otherRoles, onChangeRole, onRemove, selection }: MemberRowProps) {
@@ -27,9 +30,6 @@ export function MemberRow({ member, busy, otherRoles, onChangeRole, onRemove, se
   const [renaming, setRenaming] = useState(false);
   const [timing, setTiming] = useState(false);
   const name = member.displayName ?? member.email;
-  const effect = isBitsEmail(member.email)
-    ? "They will become a student."
-    : "They will no longer be able to sign in.";
   // Only BITS people can be students, so do not offer it to anyone else.
   const choices = otherRoles.filter(({ name }) => name !== "student" || isBitsEmail(member.email));
 
@@ -135,7 +135,7 @@ export function MemberRow({ member, busy, otherRoles, onChangeRole, onRemove, se
             title={`Remove ${name}`}
             disabled={busy}
             onClick={async () => {
-              const question = { title: `Remove ${name}?`, details: [effect], action: "Remove", danger: true };
+              const question = { title: `Remove ${name}?`, details: REMOVAL_EFFECT, action: "Remove", danger: true };
               if (await confirm(question)) onRemove();
             }}
             className={deleteButton}

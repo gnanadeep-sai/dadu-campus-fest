@@ -1,5 +1,5 @@
 import { type AddMemberResult, type CurrentUser, isBitsEmail } from "@fest/shared";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, type Transaction } from "../../db";
 import { eventHelpers, passes, roles, users } from "../../db/schema";
@@ -31,7 +31,7 @@ async function addByEmail(tx: Transaction, club: CurrentUser, typed: string[], t
   if (student && bits.length > 0) await tx.insert(users).values(bits.map((email) => ({ email, roleId: student.id }))).onConflictDoNothing();
 
   const lowerEmail = sql<string>`lower(${users.email})`;
-  const found = await tx.select({ id: users.id, email: lowerEmail }).from(users).where(inArray(lowerEmail, good));
+  const found = await tx.select({ id: users.id, email: lowerEmail }).from(users).where(and(inArray(lowerEmail, good), isNull(users.removedAt)));
   const added = new Set(found.length > 0 ? (await give(found.map(({ id }) => id))).map(({ id }) => id) : []);
   const idOf = new Map(found.map(({ id, email }) => [email, id]));
 

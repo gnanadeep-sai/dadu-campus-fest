@@ -28,6 +28,7 @@ async function findUser(person: GooglePerson) {
         email: users.email,
         googleId: users.googleId,
         displayName: users.displayName,
+        removedAt: users.removedAt,
         role: roles.name,
       })
       .from(users)
@@ -54,6 +55,8 @@ export async function signInUser(person: GooglePerson): Promise<string | null> {
   if (existing?.googleId && existing.googleId !== person.googleId) return null;
 
   const email = (existing?.email ?? person.email).toLowerCase();
+  // Only an admin can bring back someone who was removed. The admin list in the settings wins.
+  if (existing?.removedAt && !env.ADMIN_EMAILS.includes(email)) return null;
   const roleName = decideRole(email, existing?.role);
   if (!roleName) return null;
 
@@ -69,7 +72,7 @@ export async function signInUser(person: GooglePerson): Promise<string | null> {
   };
 
   if (existing) {
-    await db.update(users).set(details).where(eq(users.id, existing.id));
+    await db.update(users).set(existing.removedAt ? { ...details, removedAt: null } : details).where(eq(users.id, existing.id));
     return existing.id;
   }
 

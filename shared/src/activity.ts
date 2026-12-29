@@ -64,6 +64,7 @@ export const activityGroups = {
     "people.add": "Add a person",
     "people.role": "Change a person's role",
     "people.remove": "Remove a person",
+    "people.return": "Bring back a person",
     "people.rename": "Rename a person",
     "people.times": "Change gate times",
     "roles.add": "Add a role",

@@ -83,6 +83,9 @@ export const users = pgTable(
     phones: text().array().notNull().default(sql`'{}'`),
     // The newest line of the activity log they had seen in their updates, for the number on the bell.
     updatesSeen: bigint("updates_seen", { mode: "number" }).notNull().default(0),
+    // Set when an admin removes someone. The row stays, because payments and passes point to it.
+    // Empty again when they are added back.
+    removedAt: timestamp("removed_at", { withTimezone: true }),
 
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

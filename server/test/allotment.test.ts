@@ -389,6 +389,6 @@ it("keeps the name of people who asked for a room", async () => {
   const admin = await loginAs("admin", "admin@example.com");
   const [person] = await db.select().from(users).where(eq(users.email, "club@example.com"));
   const reply = await request(app).post("/api/members/remove").set("Cookie", admin).send({ userIds: [person?.id] }).expect(200);
-  expect(reply.body).toMatchObject([{ status: "failed", message: expect.stringContaining("room bookings") }]);
+  expect(reply.body).toMatchObject([{ status: "failed", message: expect.stringContaining("The club has to cancel") }]);
   expect(await db.select().from(users).where(eq(users.email, "club@example.com"))).toHaveLength(1);
 });

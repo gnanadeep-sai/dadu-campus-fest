@@ -481,5 +481,12 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **Tested by the AI:** all tests; the pages in the browser as admin, club, student, stall, security and coordinator, on a computer, some at phone and tablet size, some in dark mode. Not tried: the "Now" button and "On now" during the fest, and a real phone.
 - **Developer review:** pending.
 
+### 2026-12-30: Removing people without losing history
+- **Prompts:** 310 to 315. Keeping the person and only marking them as removed is the developer's idea, instead of the refusal the AI had built. So is the count when many people come back.
+- **AI produced:** migration `0036`, the rules, the "brought back" box with its undo, and tests.
+- **AI choices to review:** a date instead of a role; a removed student cannot sign in again until an admin adds them; a club with events ahead has to cancel them first.
+- **Tested by the AI:** all tests; removing, uploading an old list, and undoing it in the browser.
+- **Developer review:** pending.
+
 ## Chat links
 To be added by the developer.

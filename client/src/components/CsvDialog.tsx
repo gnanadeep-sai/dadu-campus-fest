@@ -1,4 +1,4 @@
-import { type DragEvent, useEffect, useRef, useState } from "react";
+import { type DragEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { useConfirm } from "./ConfirmDialog";
 import { useOutsideClick } from "./useOutsideClick";
 
@@ -15,11 +15,12 @@ interface CsvDialogProps {
   example: string;
   totals: { label: string; status: string }[];
   upload: { data?: CsvResult[]; error: Error | null; isPending: boolean; isError: boolean; mutate: (file: File) => void; reset: () => void };
+  note?: ReactNode; // shown below the totals
   onClose: () => void;
 }
 
 // A popup to drop or choose a CSV file, which then shows what happened to each line.
-export function CsvDialog({ title, hint, example, totals, upload, onClose }: CsvDialogProps) {
+export function CsvDialog({ title, hint, example, totals, upload, note, onClose }: CsvDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [problem, setProblem] = useState("");
@@ -105,7 +106,10 @@ export function CsvDialog({ title, hint, example, totals, upload, onClose }: Csv
       </div>
 
       {upload.data ? (
-        <ImportSummary fileName={file?.name ?? ""} results={upload.data} totals={totals} />
+        <>
+          <ImportSummary fileName={file?.name ?? ""} results={upload.data} totals={totals} />
+          {note}
+        </>
       ) : (
         <>
           <DropZone dragging={dragging} disabled={upload.isPending} onFiles={choose} />

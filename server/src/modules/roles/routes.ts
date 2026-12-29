@@ -1,10 +1,10 @@
 import { addMembersSchema, changePermissionSchema, chooseNameSchema, changeRolesSchema, entryTimesSchema, importMembersSchema, isLocked, LIMITS, pageNumber, permissionLabels, newRoleSchema, selectedPeopleSchema } from "@fest/shared";
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, isNotNull, ne } from "drizzle-orm";
 import { type Request, type Response, Router } from "express";
 import { z } from "zod";
 import { db } from "../../db";
 import { dbErrorCode, STILL_IN_USE, UNIQUE_VIOLATION } from "../../db/errors";
-import { roles } from "../../db/schema";
+import { roles, users } from "../../db/schema";
 import { record } from "../activity/record";
 import { isDemoAdmin } from "../auth/demo";
 import { changeTimes } from "../main-gate/attendees";
@@ -89,6 +89,10 @@ rolesRouter.delete("/:id", async (req, res) => {
   if (role.builtIn) return fail(res, 403, "Built-in roles cannot be deleted");
   try {
     await db.transaction(async (tx) => {
+      // Removed people are not in any list, so they must not be in the way. If they are added back,
+      // they get a role again anyway.
+      const [attendee] = await tx.select({ id: roles.id }).from(roles).where(eq(roles.name, "attendee"));
+      if (attendee) await tx.update(users).set({ roleId: attendee.id }).where(and(eq(users.roleId, role.id), isNotNull(users.removedAt)));
       await tx.delete(roles).where(eq(roles.id, role.id));
       await record(tx, { action: "roles.delete", details: role.name });
     });

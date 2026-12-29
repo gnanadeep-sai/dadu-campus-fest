@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import type { OwnStall } from "@fest/shared";
-import { and, desc, eq, ne, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import { db, type Transaction } from "../../db";
 import { personName } from "../../db/person-name";
 import { roles, stalls, users } from "../../db/schema";
@@ -16,14 +16,14 @@ const read = (tx: Transaction | typeof db) =>
 
 // Someone whose role may no longer take payments cannot be paid, although their code stays theirs.
 export async function findStall(code: string, tx: Transaction | typeof db = db): Promise<(OwnStall & { userId: string }) | undefined> {
-  const [stall] = await read(tx).where(and(eq(stalls.code, code), eq(roles.canRedeemCoupons, true)));
+  const [stall] = await read(tx).where(and(eq(stalls.code, code), eq(roles.canRedeemCoupons, true), isNull(users.removedAt)));
   return stall;
 }
 
 // For the list in the wallet: open ones first. Admins can take payments too, but are not a stall.
 export async function listStalls(buyerId: string): Promise<OwnStall[]> {
   const found = await read(db)
-    .where(and(eq(roles.canRedeemCoupons, true), eq(roles.canManageUsers, false), ne(stalls.userId, buyerId)))
+    .where(and(eq(roles.canRedeemCoupons, true), eq(roles.canManageUsers, false), isNull(users.removedAt), ne(stalls.userId, buyerId)))
     .orderBy(desc(stalls.open), sql`lower(${personName()})`, stalls.code);
   return found.map(({ code, name, open }) => ({ code, name, open }));
 }

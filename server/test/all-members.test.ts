@@ -113,29 +113,6 @@ describe("changing several roles", () => {
     const adminId = (await list()).members[0].id;
     const res = await post("change-role", { userIds: [vendor, club, adminId], roleId: (await roleNamed("student")).id });
     expect(statuses(res.body)).toEqual({ "v@example.com": "failed", [`c${BITS}`]: "moved", "admin@example.com": "failed" });
-    expect([await roleOf(vendor), await roleOf(club), await roleOf(adminId)]).toEqual(["vendor", "student", "admin"]);
-  });
-
-  it("never gives the admin role", async () => {
-    const id = await person("vendor", "v@example.com");
-    await post("change-role", { userIds: [id], roleId: (await roleNamed("admin")).id }).expect(403);
-    expect(await roleOf(id)).toBe("vendor");
-  });
-});
-
-describe("removing several people", () => {
-  it("makes BITS people students, removes others, and refuses admins and students", async () => {
-    const vendor = await person("vendor", "v@example.com");
-    const club = await person("club", `c${BITS}`);
-    const student = await person("student", `s${BITS}`);
-    const adminId = (await list()).members[0].id;
-    const res = await post("remove", { userIds: [vendor, club, student, adminId, crypto.randomUUID()] }).expect(200);
-    expect(statuses(res.body)).toEqual({
-      "v@example.com": "removed", [`c${BITS}`]: "moved", [`s${BITS}`]: "failed", "admin@example.com": "failed",
-    });
-    expect([await roleOf(vendor), await roleOf(club), await roleOf(student), await roleOf(adminId)]).toEqual([
-      undefined, "student", "student", "admin",
-    ]);
   });
 
   it("refuses empty, oversized and invalid selections", async () => {

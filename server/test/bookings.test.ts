@@ -411,7 +411,7 @@ describe("blocking rooms", () => {
 });
 
 describe("people with bookings", () => {
-  it("cannot be removed, so the history keeps their name", async () => {
+  it("cannot be removed while their event is ahead", async () => {
     await ask("10:00", "12:00");
     const [requester] = await db.select().from(users).where(eq(users.email, "club@example.com"));
     const admin = await loginAs("admin", "admin@example.com");

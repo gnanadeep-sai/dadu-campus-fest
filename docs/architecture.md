@@ -259,11 +259,15 @@ club asks for a guest ──> admin approves ──> QR by email ──> scanned
 ## Managing members
 - Each email gets its own result, so valid ones are added even when others have mistakes.
 - A person has one role, so adding someone who already has another role moves them.
-- Removing a BITS person makes them a student again. Removing anyone else deletes their account, because only an admin can let them in. People with bookings cannot be deleted, only given another role, so the history keeps their name. Wallets need the same rule.
+- **Removing marks, it does not delete.** `users.removed_at` is set, so payments, passes and bookings keep pointing to a real row, and `personName` adds "(removed)" wherever the name is shown. It is a date and not a role, because a role would appear in every list of roles.
+- A removed person is signed out and refused at every sign-in, and is missing from members, role counts and stalls. Their unused passes and gate QR no longer let them in; leaving by the main gate always works. Their wallet stays as it is.
+- Only someone without any history is really deleted, and never someone with a BITS email: without a row, their next sign-in would make them a student again.
+- A club with events ahead cannot be removed until it cancels them, because other people may have passes.
+- **Adding them again**, by hand or CSV, brings back the same person with the role in the file. The result says how many came back and can undo it for all of them, in case the file was an old one. The log has it as "Bring back a person".
 - The Members page lists everyone: admin, coordinator, security, vendor, club, added roles, attendee, student, then by name. PostgreSQL does the ordering and returns 50 people per page.
 - Manage Members on the Roles page uses the same list component (`MemberList`), so both look and page the same way.
 - Actions on several people follow the same rules as for one person, and report anyone who was not changed.
 - Lists are saved in bulk inside one transaction, so 1000 people need a handful of queries and a failure halfway saves nobody.
 - CSV upload (`mail,role,earliest check-in,latest check-in`, up to 1000 people; the times are optional) follows the same rules, and reports bad lines by line number. If an email is listed with two different roles or times, neither line is used.
 - Check-in times are Indian time, such as `2026-12-30 09:00`. Excel rewrites them when it saves a CSV, so `30-12-2026 09:00` and `30/12/2026 9:00 AM` work too, always with the day first.
-- Admins cannot be added or removed on the page. Students cannot be removed, only moved.
+- Admins cannot be added or removed on the page.

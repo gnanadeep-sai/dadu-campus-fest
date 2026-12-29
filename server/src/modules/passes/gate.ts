@@ -66,7 +66,7 @@ export async function checkIn(
   if (!event) return refuse(404, NO_EVENT);
 
   const [found] = await db
-    .select({ pass: passes, name: personName(), event: events.name, visibility: events.visibility, cancelledAt: events.cancelledAt, endsAt: bookings.endsAt })
+    .select({ pass: passes, name: personName(), event: events.name, visibility: events.visibility, cancelledAt: events.cancelledAt, endsAt: bookings.endsAt, removedAt: users.removedAt })
     .from(passes)
     .innerJoin(events, eq(events.id, passes.eventId))
     .leftJoin(bookings, roomOfEvent)
@@ -78,6 +78,7 @@ export async function checkIn(
     return refuse(409, `This pass is for another event${found.visibility === "public" ? `: ${found.event}` : ""}`);
   }
   if (found.cancelledAt) return refuse(409, "This event was cancelled");
+  if (found.removedAt) return refuse(409, `${found.name} can no longer enter`);
   if (!found.endsAt) return refuse(409, "This event has no room yet");
   if (found.endsAt <= new Date()) return refuse(409, "This event is already over");
 

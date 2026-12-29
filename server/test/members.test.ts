@@ -4,6 +4,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { app } from "../src/app";
 import { db, pool } from "../src/db";
 import { roles, users } from "../src/db/schema";
+import { signInUser } from "../src/modules/auth/users";
 import { loginAs, roleNamed } from "./helpers";
 
 const BITS = "@hyderabad.bits-pilani.ac.in";
@@ -67,11 +68,19 @@ describe("adding", () => {
 });
 
 describe("removing", () => {
-  it("turns a BITS person back into a student", async () => {
+  it("deletes someone who never did anything", async () => {
+    await add("vendor", "a@example.com");
+    await remove((await list("vendor")).members[0].id);
+    expect(await roleOf("a@example.com")).toBeUndefined();
+  });
+
+  it("does not let a BITS person sign in again as a student", async () => {
     await add("club", `a${BITS}`);
-    const { members } = await list("club");
-    expect(await remove(members[0].id)).toMatchObject([{ status: "moved" }]);
-    expect(await roleOf(`a${BITS}`)).toBe("student");
+    expect(await remove((await list("club")).members[0].id)).toMatchObject([{ status: "removed" }]);
+    expect((await list("club")).total).toBe(0);
+    expect(await signInUser({ googleId: "1", email: `a${BITS}`, name: "A" })).toBeNull();
+    expect((await add("student", `a${BITS}`)).body[0]).toMatchObject({ status: "returned", person: { name: `a${BITS}` } });
+    expect(await signInUser({ googleId: "1", email: `a${BITS}`, name: "A" })).not.toBeNull();
   });
 
   it("ends access for anyone else, even while signed in", async () => {
@@ -81,11 +90,8 @@ describe("removing", () => {
     await request(app).get("/api/venues").set("Cookie", cookie).expect(401);
   });
 
-  it("refuses to remove admins and students", async () => {
-    await loginAs("student");
-    const id = async (role: string) => (await list(role)).members[0].id;
-    expect(await remove(await id("admin"))).toMatchObject([{ status: "failed" }]);
-    expect(await remove(await id("student"))).toMatchObject([{ status: "failed" }]);
+  it("refuses to remove admins", async () => {
+    expect(await remove((await list("admin")).members[0].id)).toMatchObject([{ status: "failed" }]);
   });
 });
 

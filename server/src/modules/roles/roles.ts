@@ -1,5 +1,5 @@
 import { permissionsSchema, type Role } from "@fest/shared";
-import { count, eq, sql } from "drizzle-orm";
+import { and, count, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../../db";
 import { roles, users } from "../../db/schema";
@@ -25,7 +25,7 @@ const rolesWithCount = () =>
   db
     .select({ role: roles, memberCount: count(users.id) })
     .from(roles)
-    .leftJoin(users, eq(users.roleId, roles.id))
+    .leftJoin(users, and(eq(users.roleId, roles.id), isNull(users.removedAt)))
     .groupBy(roles.id);
 
 const toRole = ({ role, memberCount }: { role: typeof roles.$inferSelect; memberCount: number }): Role => ({

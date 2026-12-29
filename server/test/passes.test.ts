@@ -186,7 +186,8 @@ describe("checking in", () => {
     const attendee = await loginAs("attendee", "attendee@example.com");
     await take(attendee).expect(200);
     const [person] = await db.select().from(users).where(eq(users.email, "attendee@example.com"));
-    expect((await removePeople([person?.id ?? ""], false))[0]).toMatchObject({ status: "failed" });
+    expect((await removePeople([person?.id ?? ""], false))[0]).toMatchObject({ status: "removed" });
+    expect(await db.$count(users, eq(users.email, "attendee@example.com"))).toBe(1); // only marked
   });
 });
 

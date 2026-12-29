@@ -2,6 +2,7 @@ import { MAX_PEOPLE } from "@fest/shared";
 import { useState } from "react";
 import { CsvDialog } from "../../components/CsvDialog";
 import { useImportMembers } from "../../lib/roles";
+import { BroughtBack } from "./BroughtBack";
 
 // The button and the popup it opens. Used on the Members page.
 export function ImportButton() {
@@ -33,6 +34,7 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
         { label: "Already correct", status: "unchanged" },
       ]}
       upload={{ ...upload, data: upload.data?.map(({ email, ...result }) => ({ ...result, name: email })) }}
+      note={upload.data && <BroughtBack results={upload.data} />}
       onClose={onClose}
     />
   );

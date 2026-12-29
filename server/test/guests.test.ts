@@ -1,5 +1,5 @@
 import { GATE_QR_PREFIX } from "@fest/shared";
-import { eq } from "drizzle-orm";
+import { eq, isNotNull } from "drizzle-orm";
 import request from "supertest";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src/app";
@@ -206,7 +206,8 @@ describe("the main gate", () => {
     await get(guard, "/guests/waiting").expect(403);
     // Whoever let people in keeps their account, so the history keeps the name.
     const [result] = await removePeople([await idOf(guard)], false);
-    expect(result?.status).toBe("failed");
+    expect(result?.status).toBe("removed");
+    expect(await db.select().from(users).where(isNotNull(users.removedAt))).toHaveLength(1);
   });
 
   it("lets each guest in once, also before there is a room", async () => {

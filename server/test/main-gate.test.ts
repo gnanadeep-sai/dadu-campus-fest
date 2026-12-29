@@ -1,5 +1,5 @@
 import { GATE_QR_PREFIX } from "@fest/shared";
-import { eq, sql } from "drizzle-orm";
+import { eq, isNotNull, sql } from "drizzle-orm";
 import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { app } from "../src/app";
@@ -73,7 +73,8 @@ describe("the QR of an attendee", () => {
     await post(admin, "/main-gate", { code, direction: "sideways" }).expect(400);
     // Both sides of the scan keep their account, so the history keeps the names.
     const results = await removePeople([await idOf(guard), await idOf(attendee)], false);
-    expect(results.map(({ status }) => status)).toEqual(["failed", "failed"]);
+    expect(results.map(({ status }) => status)).toEqual(["removed", "removed"]);
+    expect(await db.$count(users, isNotNull(users.removedAt))).toBe(2);
   });
 
   it("is all that the security role can do", async () => {

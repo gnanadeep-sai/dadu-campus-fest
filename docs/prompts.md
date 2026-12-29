@@ -2163,6 +2163,38 @@ u can do everything but c1.
 do the entire thing
 ```
 
+**310.** 00:30
+```text
+aarav.fernandes@example.com: They have wallet payments, which must keep their name. Change their role instead
+
+what is this
+```
+
+**311.** 00:31
+```text
+why cant u just store their name and shit and just turn their role into deleted or sum?
+```
+
+**312.** 00:31
+```text
+no ion want deleted to show up in the roles
+```
+
+**313.** 00:32
+```text
+what if in a new upload they are added back?
+```
+
+**314.** 00:32
+```text
+what if 100 removed ppl came back? you cant name everyone
+```
+
+**315.** 00:33
+```text
+yea build it gangalanagnaganaganag
+```
+
 ## Side chat, 2026-12-25
 
 A side chat split off from the main session.

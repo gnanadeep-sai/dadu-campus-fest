@@ -34,7 +34,7 @@ export async function openDemoAccount(name: DemoRole): Promise<string | null> {
   await db.insert(users).values({ email: emailFor(name), ...details }).onConflictDoNothing();
   const [user] = await db
     .update(users)
-    .set(details)
+    .set({ ...details, removedAt: null })
     .where(eq(users.email, emailFor(name)))
     .returning({ id: users.id });
   return user?.id ?? null;

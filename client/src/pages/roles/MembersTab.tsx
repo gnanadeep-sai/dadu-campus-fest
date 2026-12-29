@@ -3,6 +3,7 @@ import { type FormEvent, useState } from "react";
 import { toolbarButton, toolbarSearch } from "../../components/styles";
 import { useAddMembers, useMemberAction, useMembers, useRoles } from "../../lib/roles";
 import { ActionResults } from "./ActionResults";
+import { BroughtBack } from "./BroughtBack";
 import { MemberList } from "./MemberList";
 import { MemberRow } from "./MemberRow";
 
@@ -14,7 +15,7 @@ export function MembersTab({ role }: { role: Role }) {
   const roles = useRoles();
 
   const canAdd = role.name !== "admin";
-  const canRemove = role.name !== "admin" && role.name !== "student";
+  const canRemove = role.name !== "admin";
   const otherRoles =
     role.name === "admin" ? [] : (roles.data ?? []).filter(({ id, name }) => id !== role.id && name !== "admin");
 
@@ -133,7 +134,13 @@ export function AddMembersForm({ role, onAdded }: { role: Role; onAdded?: () => 
           {add.error.message}
         </p>
       )}
-      {add.data && <AddResults results={add.data} />}
+      {add.data && (
+        <>
+          <AddResults results={add.data} />
+          {/* The key forgets an undo that belonged to the people before */}
+          <BroughtBack key={add.submittedAt} results={add.data} />
+        </>
+      )}
     </form>
   );
 }

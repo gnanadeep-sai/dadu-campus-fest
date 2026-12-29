@@ -1,4 +1,4 @@
-import { type CurrentUser, isBitsEmail, LIMITS, MAX_PEOPLE, type Member, type Role } from "@fest/shared";
+import { type CurrentUser, LIMITS, MAX_PEOPLE, type Member, type Role } from "@fest/shared";
 import { useState } from "react";
 import { useConfirm } from "../../components/ConfirmDialog";
 import { fittedPage, mainButton, pageTitle, panel, toolbarButton, toolbarSearch } from "../../components/styles";
@@ -7,7 +7,7 @@ import { type MemberAction, useMemberAction, useMembers, useRoles } from "../../
 import { ActionResults } from "../roles/ActionResults";
 import { ImportButton } from "../roles/ImportDialog";
 import { MemberList } from "../roles/MemberList";
-import { MemberRow } from "../roles/MemberRow";
+import { MemberRow, REMOVAL_EFFECT } from "../roles/MemberRow";
 import { RolePicker } from "../roles/RolePicker";
 import { AddPeopleDialog } from "./AddPeopleDialog";
 import { RoleFilter } from "./RoleFilter";
@@ -118,7 +118,7 @@ export function MembersPage({ user }: { user: CurrentUser }) {
               otherRoles={isAdmin(member) ? [] : rolesToGive.filter(({ id }) => id !== member.role.id)}
               onChangeRole={(roleId) => run({ userIds: [member.id], roleId })}
               onRemove={
-                isAdmin(member) || member.role.name === "student" ? undefined : () => run({ userIds: [member.id] })
+                isAdmin(member) ? undefined : () => run({ userIds: [member.id] })
               }
               selection={{
                 selected: isSelected(member),
@@ -145,7 +145,6 @@ function SelectionActions({ selected, busy, roles, onRun }: SelectionActionsProp
   const confirm = useConfirm();
   const userIds = selected.map(({ id }) => id);
   const people = selected.length === 1 ? "1 person" : `${selected.length} people`;
-  const removable = selected.filter(({ role }) => role.name !== "student");
 
   if (selected.length > MAX_PEOPLE) {
     return <p className="text-sm text-danger-ink">Select at most {MAX_PEOPLE} people at a time.</p>;
@@ -169,12 +168,12 @@ function SelectionActions({ selected, busy, roles, onRun }: SelectionActionsProp
       <button
         type="button"
         aria-label={`Remove ${people}`}
-        title={removable.length === 0 ? "Students can only be given another role" : `Remove ${people}`}
-        disabled={busy || removable.length === 0}
+        title={`Remove ${people}`}
+        disabled={busy}
         onClick={async () => {
           const question = {
             title: `Remove ${people}?`,
-            details: removalSummary(selected),
+            details: REMOVAL_EFFECT,
             action: "Remove",
             danger: true,
           };
@@ -186,16 +185,4 @@ function SelectionActions({ selected, busy, roles, onRun }: SelectionActionsProp
       </button>
     </div>
   );
-}
-
-// Shown before removing several people, so it is clear what happens to each of them.
-function removalSummary(members: Member[]) {
-  const students = members.filter(({ role }) => role.name === "student").length;
-  const toStudent = members.filter(({ role, email }) => role.name !== "student" && isBitsEmail(email)).length;
-  const lines: [string, number][] = [
-    ["Become students (BITS email)", toStudent],
-    ["Can no longer sign in", members.length - students - toStudent],
-    ["Not changed (already students)", students],
-  ];
-  return lines.filter(([, count]) => count > 0).map(([label, count]) => `${label}: ${count}`);
 }

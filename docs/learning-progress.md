@@ -257,6 +257,7 @@ A concept counts as **demonstrated** only after the developer explained it, pred
 - **Append-only log and triggers** (introduced 2026-12-29): PostgreSQL runs a small function before a change and can refuse it, so nobody can rewrite history. See `server/drizzle/0032_activity.sql`.
 - **Request context** (introduced 2026-12-29): `AsyncLocalStorage`, like Python's `contextvars`, remembers who is asking. See `server/src/modules/activity/record.ts`.
 - **Reading instead of copying** (introduced 2026-12-29): the bell chooses lines from the activity log when someone looks, instead of saving a copy for each person. See `server/src/modules/updates/updates.ts`.
+- **Soft delete** (introduced 2026-12-30, their own idea): marking a row as removed instead of deleting it, so rows that point to it stay valid. See `removePeople` in `server/src/modules/roles/members.ts`.
 - Generics (`apiGet<T>`)
 - Environment settings (`env.ts`), the connection pool, Docker, Tailwind
 
