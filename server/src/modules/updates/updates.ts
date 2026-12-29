@@ -1,7 +1,8 @@
 import { type Action, type CurrentUser, formatRupees, isAttendee, type Update, type Updates } from "@fest/shared";
-import { and, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { db } from "../../db";
-import { activity, eventHelpers, passes, users } from "../../db/schema";
+import { activity, announcements, eventHelpers, passes, users } from "../../db/schema";
+import { FEST_TEAM, isFor } from "../announcements/announcements";
 
 const MOST_SHOWN = 50;
 
@@ -21,13 +22,15 @@ export async function listUpdates(user: CurrentUser): Promise<Updates> {
   const holding = sql`exists (select 1 from ${passes} where ${passes.eventId} = ${activity.eventId} and ${passes.userId} = ${user.id} and ${passes.createdAt} <= ${activity.at})`;
   const renamed = and(eq(activity.action, "events.change"), sql`${activity.changes} @> '[{"what":"Name"}]'`);
   const rows = await db
-    .select()
+    .select({ line: activity, announcement: { title: announcements.title, text: announcements.text } })
     .from(activity)
+    .leftJoin(announcements, and(eq(announcements.ringsAs, activity.id), isFor(user)))
     .where(
       and(
         eq(activity.refused, false),
         or(isNull(activity.actorId), ne(activity.actorId, user.id)), // not what they did themselves
         or(
+          isNotNull(announcements.id),
           and(eq(activity.personId, user.id), inArray(activity.action, personal)),
           and(or(inArray(activity.action, aboutEvent), renamed), or(holding, inArray(activity.eventId, helping))),
         ),
@@ -36,7 +39,7 @@ export async function listUpdates(user: CurrentUser): Promise<Updates> {
     .orderBy(desc(activity.id))
     .limit(MOST_SHOWN);
   const [me] = await db.select({ seen: users.updatesSeen }).from(users).where(eq(users.id, user.id));
-  return { seen: me?.seen ?? 0, updates: rows.map((row) => ({ id: row.id, at: row.at.toISOString(), ...inWords(row, user) })) };
+  return { seen: me?.seen ?? 0, updates: rows.map(({ line, announcement }) => ({ id: line.id, at: line.at.toISOString(), ...(announcement ? announced(announcement, line.eventName) : inWords(line, user)) })) };
 }
 
 // Never goes back, for example when an older tab reports late.
@@ -46,6 +49,12 @@ export async function markSeen(userId: string, upTo: number): Promise<void> {
     .set({ updatesSeen: sql`least(${upTo}::bigint, (select max(id) from activity))` })
     .where(and(eq(users.id, userId), sql`${users.updatesSeen} < ${upTo}`));
 }
+
+const announced = ({ title, text }: { title: string; text: string | null }, eventName: string | null) => ({
+  title,
+  text: [eventName ?? FEST_TEAM, text].filter(Boolean).join(": "),
+  to: "/announcements",
+});
 
 type Line = typeof activity.$inferSelect;
 

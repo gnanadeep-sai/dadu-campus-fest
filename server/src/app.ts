@@ -7,6 +7,7 @@ import { errorHandler, notFound } from "./middleware/errors";
 import { watch } from "./modules/activity/refusals";
 import { activityRouter } from "./modules/activity/routes";
 import { allotmentRouter } from "./modules/allotment/routes";
+import { announcementsRouter } from "./modules/announcements/routes";
 import { authRouter } from "./modules/auth/routes";
 import { bookingsRouter } from "./modules/bookings/routes";
 import { dashboardRouter } from "./modules/dashboard/routes";
@@ -52,6 +53,7 @@ app.use("/api/events", requireLogin, eventsRouter);
 app.use("/api/passes", requireLogin, passesRouter);
 app.use("/api/guests", requireLogin, guestsRouter);
 app.use("/api/main-gate", requireLogin, mainGateRouter);
+app.use("/api/announcements", requireLogin, announcementsRouter);
 app.use("/api/updates", requireLogin, updatesRouter);
 app.use("/api/guest-pass", guestPassRouter); // no login: guests have no account
 

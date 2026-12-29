@@ -34,6 +34,10 @@ export const activityGroups = {
     "events.helper-add": "Add a helper",
     "events.helper-remove": "Remove a helper",
   },
+  Announcements: {
+    "announcements.post": "Post an announcement",
+    "announcements.remove": "Remove an announcement",
+  },
   Guests: {
     "guests.ask": "Ask for a guest",
     "guests.change": "Change a guest",

@@ -523,3 +523,26 @@ export const activity = pgTable(
     index("activity_action_idx").on(t.action, t.at),
   ],
 );
+
+// Messages to the whole fest, to some roles, or to the people of one event.
+export const announcements = pgTable(
+  "announcements",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    eventId: uuid("event_id").references(() => events.id, { onDelete: "restrict" }), // empty: from the fest team
+    roleIds: uuid("role_ids").array().notNull().default(sql`'{}'`), // empty: everyone
+    title: text().notNull(),
+    text: text(),
+    // The line in the activity log. The bell finds the announcement through it. Empty if it does not ring.
+    ringsAs: bigint("rings_as", { mode: "number" }),
+    madeUpOnly: boolean("made_up_only").notNull(), // from a demo account, so real people never get it
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("announcements_created_idx").on(t.createdAt),
+    index("announcements_event_idx").on(t.eventId),
+    uniqueIndex("announcements_rings_as_unique").on(t.ringsAs),
+    check("announcements_one_audience", sql`${t.eventId} is null or cardinality(${t.roleIds}) = 0`),
+  ],
+);

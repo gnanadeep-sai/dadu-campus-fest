@@ -9,6 +9,7 @@ import { useAttendeePass } from "../../lib/main-gate";
 import { byEvent, useGates, usePasses } from "../../lib/passes";
 import { formatEntryTimes, formatPlace } from "../../lib/time";
 import { useWallet } from "../../lib/wallet";
+import { LatestAnnouncements } from "../announcements/LatestAnnouncements";
 import { DashboardPage } from "../dashboard/DashboardPage";
 import { PassDialog } from "../events/PassDialog";
 import { roomTexts } from "../events/roomTexts";
@@ -26,11 +27,21 @@ const isOver = ({ endsAt }: { endsAt: string | null }) => endsAt !== null && Dat
 export function HomePage({ user }: { user: CurrentUser }) {
   const { permissions } = user;
   if (permissions.canViewDashboard) return <DashboardPage user={user} />;
-  if (isStallOnly(permissions)) return <PaymentsPage />;
-  if (isGateOnly(permissions)) return permissions.canCheckInGuests ? <MainGatePage user={user} /> : <GateHistoryPage user={user} />;
+  if (isStallOnly(permissions) || isGateOnly(permissions)) {
+    return (
+      // Their page fits the window, so it gets the height that the announcement leaves.
+      <div className="flex flex-col md:h-full">
+        <LatestAnnouncements user={user} shown={1} />
+        <div className="md:min-h-0 md:flex-1">
+          {isStallOnly(permissions) ? <PaymentsPage /> : permissions.canCheckInGuests ? <MainGatePage user={user} /> : <GateHistoryPage user={user} />}
+        </div>
+      </div>
+    );
+  }
   return (
     <section>
       <h1 className="mb-4 text-xl font-bold wrap-break-word">Hi, {user.displayName}</h1>
+      <LatestAnnouncements user={user} />
       {isAttendee(user.role) && <GatePass />}
       {permissions.canUseWallet && <Wallet />}
       <div className="grid gap-3 md:grid-cols-2">

@@ -2,6 +2,7 @@ import { type CurrentUser, type Dashboard, formatRupees } from "@fest/shared";
 import { Box, OnNow, Row } from "../../components/Box";
 import { mainButton, pageTitle } from "../../components/styles";
 import { Phones } from "../../components/Phones";
+import { LatestAnnouncements } from "../announcements/LatestAnnouncements";
 import { useDashboard } from "../../lib/dashboard";
 import { useWithoutRoom } from "../../lib/events";
 import { formatDay, formatRange, formatTime } from "../../lib/time";
@@ -20,6 +21,7 @@ export function DashboardPage({ user }: { user: CurrentUser }) {
           </p>
         )}
       </div>
+      <LatestAnnouncements user={user} />
       {data ? (
         <Numbers data={data} user={user} />
       ) : isError ? (

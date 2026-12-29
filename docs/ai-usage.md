@@ -452,5 +452,12 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **Tested by the AI:** all tests; the bell in the browser on desktop and at phone size.
 - **Developer review:** pending.
 
+### 2026-12-29: Announcements
+- **Prompts:** 295 and 301. Choosing whether to notify people is the developer's idea; the AI suggested putting that choice here and keeping the automatic updates always on.
+- **AI produced:** migration `0034`, the rules for who posts and who gets it, the Announcements page, the tab on the event page, the box on every home page, and tests.
+- **AI choices to review:** clubs can still post after an event is cancelled; no editing; the demo admin reaches only made-up people.
+- **Tested by the AI:** all tests; posting and reading in the browser as admin, stall, security, student and club, some of them at phone size.
+- **Developer review:** pending.
+
 ## Chat links
 To be added by the developer.

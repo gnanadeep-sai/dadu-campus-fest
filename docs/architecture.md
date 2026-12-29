@@ -229,6 +229,15 @@ club asks for a guest ──> admin approves ──> QR by email ──> scanned
 - The page asks every 15 seconds and shows the latest 50.
 - "Cancel a room" and "Take back a room request" are separate actions in the log, because only the first is news for pass holders.
 
+## Announcements
+
+- People who manage users post to the whole fest: to everyone, or to chosen roles. A club posts on the page of its event, to everyone with a pass and its helpers, also after the event is cancelled or over.
+- The sender chooses whether it is also in the bell. It is always on the home page (the newest) and on the Announcements page (the latest 100).
+- Announcements ring through the activity log: `rings_as` is the number of the line that says it was posted. So the bell has one list and one count for everything.
+- Someone who gets a pass later also sees the earlier announcements of that event.
+- Removing one hides it everywhere, also in the bell. The log keeps that it was posted and removed. There is no editing: remove it and post again.
+- Anyone can open the demo admin, so its announcements reach only made-up people, and it cannot remove real ones.
+
 ## Managing members
 - Each email gets its own result, so valid ones are added even when others have mistakes.
 - A person has one role, so adding someone who already has another role moves them.

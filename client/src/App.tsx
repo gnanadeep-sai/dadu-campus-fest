@@ -3,6 +3,7 @@ import { Route, Routes, useLocation } from "react-router";
 import { TopBar } from "./components/TopBar";
 import { useCurrentUser } from "./lib/auth";
 import { ActivityPage } from "./pages/activity/ActivityPage";
+import { AnnouncementsPage } from "./pages/announcements/AnnouncementsPage";
 import { BookingsPage } from "./pages/bookings/BookingsPage";
 import { ChooseNamePage } from "./pages/ChooseNamePage";
 import { EventPage } from "./pages/events/EventPage";
@@ -78,6 +79,7 @@ function Pages({ user }: { user: CurrentUser }) {
       {user.permissions.canCheckInGuests && <Route path="/main-gate/:direction?" element={<MainGatePage user={user} />} />}
       {user.permissions.canSeeGateHistory && <Route path="/main-gate/history/:tab?" element={<GateHistoryPage user={user} />} />}
       {isAttendee(user.role) && <Route path="/gate-pass" element={<AttendeePassPage />} />}
+      <Route path="/announcements" element={<AnnouncementsPage user={user} />} />
       <Route path="/profile" element={<ProfilePage user={user} />} />
       {user.permissions.canManageUsers && <Route path="/log" element={<ActivityPage />} />}
       {user.permissions.canManageUsers && <Route path="/members" element={<MembersPage />} />}

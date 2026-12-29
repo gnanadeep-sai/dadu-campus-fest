@@ -50,10 +50,11 @@ interface Options {
 // Writes lines in the log. Always give it the transaction of the action itself, so that both are
 // saved or neither is. Names are looked up and copied, so call it before deleting something.
 // Outside a request nothing is written: the seed fills the log in its own way.
-export async function record(tx: Transaction | typeof db, entries: Entry | Entry[], { actorId = asking.getStore()?.userId, refused = false }: Options = {}): Promise<void> {
+// Returns the numbers of the new lines.
+export async function record(tx: Transaction | typeof db, entries: Entry | Entry[], { actorId = asking.getStore()?.userId, refused = false }: Options = {}): Promise<number[]> {
   const list = [entries].flat();
-  if (!actorId || list.length === 0) return;
-  await tx.insert(activity).values(
+  if (!actorId || list.length === 0) return [];
+  const saved = await tx.insert(activity).values(
     list.map(({ action, personId, eventId, venueId, amountPaise, details, changes }) => {
       const other = personId === actorId ? null : personId;
       return {
@@ -74,7 +75,8 @@ export async function record(tx: Transaction | typeof db, entries: Entry | Entry
         madeUp: onlyMadeUp(other ? [actorId, other] : [actorId], eventId),
       };
     }),
-  );
+  ).returning({ id: activity.id });
+  return saved.map(({ id }) => id);
 }
 
 // Someone with a Google account that is not on the list. They have no row in users.

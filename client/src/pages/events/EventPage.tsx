@@ -14,6 +14,8 @@ import { useVenues } from "../../lib/venues";
 import { Badge } from "../bookings/Badge";
 import { GuestFacts } from "../guests/GuestFacts";
 import { RequestDialog } from "../venues/RequestDialog";
+import { AnnouncementDialog } from "../announcements/AnnouncementDialog";
+import { AnnouncementList } from "../announcements/AnnouncementList";
 import { EmailsDialog } from "./EmailsDialog";
 import { EventDialog } from "./EventDialog";
 import { GuestDialog } from "./GuestDialog";
@@ -27,14 +29,14 @@ const badges = {
   rejected: { label: "Rejected", look: "bad" },
 } as const;
 
-type Tab = "people" | "guests" | "helpers";
+type Tab = "people" | "guests" | "helpers" | "announcements";
 
 // One event as its club sees it: the details, who has a pass, the guests, and who helps scan.
 export function EventPage({ user }: { user: CurrentUser }) {
   const { eventId = "" } = useParams();
   const { data: event, isError, error, refetch } = useEvent(eventId);
   const [tab, setTab] = useState<Tab>("people");
-  const [open, setOpen] = useState<"event" | "room" | "guest" | "people" | "helpers" | Guest | null>(null);
+  const [open, setOpen] = useState<"event" | "room" | "guest" | "people" | "helpers" | "announcement" | Guest | null>(null);
   const removeGuest = useRemoveGuest(eventId);
   const removePerson = useRemoveFrom(eventId, "people");
   const removeHelper = useRemoveFrom(eventId, "helpers");
@@ -102,8 +104,9 @@ export function EventPage({ user }: { user: CurrentUser }) {
     { id: "people", label: `Passes (${event.passes}${event.passLimit === null ? "" : ` of ${event.passLimit}`})` },
     { id: "guests", label: `Guests (${event.guestCount})` },
     { id: "helpers", label: `Helpers (${event.helpers.length})` },
+    { id: "announcements", label: "Announcements" },
   ];
-  const add = tab === "guests" ? { label: "Ask for a guest", open: "guest" as const } : tab === "helpers" ? { label: "Add helpers", open: "helpers" as const } : event.visibility === "private" ? { label: "Add people", open: "people" as const } : null;
+  const add = tab === "announcements" ? null : tab === "guests" ? { label: "Ask for a guest", open: "guest" as const } : tab === "helpers" ? { label: "Add helpers", open: "helpers" as const } : event.visibility === "private" ? { label: "Add people", open: "people" as const } : null;
 
   return (
     <section data-own-scroll className={fittedPage}>
@@ -174,7 +177,7 @@ export function EventPage({ user }: { user: CurrentUser }) {
       </div>
       <div className={`${panel} md:flex md:flex-1`}>
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-6 border-b border-line px-4 text-sm font-medium">
-          <div className="flex gap-6">
+          <div className="flex min-w-0 gap-6 overflow-x-auto whitespace-nowrap [scrollbar-width:none]">
             {tabs.map(({ id, label }) => (
               <button
                 key={id}
@@ -187,6 +190,11 @@ export function EventPage({ user }: { user: CurrentUser }) {
               </button>
             ))}
           </div>
+          {tab === "announcements" && (
+            <button type="button" onClick={() => setOpen("announcement")} className={`${toolbarButton} my-1 h-9`}>
+              New announcement
+            </button>
+          )}
           {canChange && add && (
             <button type="button" onClick={() => setOpen(add.open)} className={`${toolbarButton} my-1 h-9`}>
               {add.label}
@@ -201,6 +209,7 @@ export function EventPage({ user }: { user: CurrentUser }) {
           )}
           {tab === "people" && <People event={event} onRemove={canChange ? askRemovePerson : undefined} isBusy={removePerson.isPending} />}
           {tab === "helpers" && <Helpers helpers={event.helpers} onRemove={canChange ? ({ id }) => removeHelper.mutate(id) : undefined} isBusy={removeHelper.isPending} />}
+          {tab === "announcements" && <AnnouncementList eventId={event.id} empty="Nothing yet. Tell everyone with a pass about a change, or what to bring." />}
           {tab === "guests" && (
             <>
               {event.guests.length === 0 && <p className="p-4 text-ink-soft">No guests yet. Ask for a guest or performer from outside, and an admin decides.</p>}
@@ -240,6 +249,7 @@ export function EventPage({ user }: { user: CurrentUser }) {
         </div>
       </div>
       {open === "event" && <EventDialog user={user} event={event} onClose={() => setOpen(null)} />}
+      {open === "announcement" && <AnnouncementDialog event={event} onClose={() => setOpen(null)} />}
       {open === "room" && <RoomRequest eventId={event.id} onClose={() => setOpen(null)} />}
       {(open === "people" || open === "helpers") && <EmailsDialog eventId={event.id} list={open} onClose={() => setOpen(null)} />}
       {(open === "guest" || (open !== null && typeof open === "object")) && (

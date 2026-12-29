@@ -1,5 +1,5 @@
 import {
-  eventDetailsSchema, guestDetailsSchema, LIMITS, newBlockSchema, newBookingSchema, newRoleSchema,
+  eventDetailsSchema, guestDetailsSchema, LIMITS, newAnnouncementSchema, newBlockSchema, newBookingSchema, newRoleSchema,
   newVenueSchema, payStallSchema, phonesSchema, profileSchema, rejectBookingSchema,
 } from "@fest/shared";
 import request from "supertest";
@@ -19,6 +19,7 @@ const start = "2026-12-31T10:00:00Z";
 const end = "2026-12-31T12:00:00Z";
 const event = { name: "Star Night", description: "", visibility: "public", pricePaise: 0, peoplePerPass: 1, passLimit: null, passesPerPerson: null, extraPhones: [] };
 const guest = { name: "Asha", reason: "Judges the finals", workLink: "", requirements: "", email: "asha@example.com" };
+const announcement = { eventId: null, roleIds: [], title: "Gates", text: "", rings: true };
 
 // Every text people can type: where it is checked, and the rest of a valid request around it.
 const texts: [keyof typeof LIMITS, z.ZodType, (text: string) => unknown][] = [
@@ -33,6 +34,8 @@ const texts: [keyof typeof LIMITS, z.ZodType, (text: string) => unknown][] = [
   ["requirements", newBookingSchema, (requirements) => ({ eventId: id, venueId: id, headcount: 5, startsAt: start, endsAt: end, requirements })],
   ["rejectionReason", rejectBookingSchema, (reason) => ({ reason })],
   ["blockReason", newBlockSchema, (reason) => ({ venueIds: [id], startsAt: start, endsAt: end, cancelIds: [], reason })],
+  ["announcementTitle", newAnnouncementSchema, (title) => ({ ...announcement, title })],
+  ["announcementText", newAnnouncementSchema, (text) => ({ ...announcement, text })],
   ["paymentNote", payStallSchema, (note) => ({ code: "1234", amountPaise: 100, requestKey: id, note })],
 ];
 

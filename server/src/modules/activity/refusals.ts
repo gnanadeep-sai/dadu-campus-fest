@@ -35,6 +35,8 @@ const tried: Record<string, Action | null | ((req: Request) => Action)> = {
   "POST /api/guests/:id/approve": "guests.approve",
   "POST /api/guests/:id/reject": "guests.reject",
   "POST /api/guests/:id/email": "guests.email",
+  "POST /api/announcements/": "announcements.post",
+  "DELETE /api/announcements/:id": "announcements.remove",
   "POST /api/bookings/": "rooms.request",
   "POST /api/bookings/:id/approve": "rooms.approve",
   "POST /api/bookings/:id/reject": "rooms.reject",

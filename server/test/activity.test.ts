@@ -164,7 +164,7 @@ describe("the demo admin", () => {
     await coupon();
     await take(realEvent).expect(200);
     const madeUp = await idOf(student);
-    await new Promise<void>((done, fail) => during(madeUp, () => void record(db, { action: "gate.in", eventId: realEvent, details: "Guest: Real Person" }).then(done, fail)));
+    await new Promise<number[]>((done, fail) => during(madeUp, () => void record(db, { action: "gate.in", eventId: realEvent, details: "Guest: Real Person" }).then(done, fail)));
     const seen = await log("", demo);
     expect(seen.map(({ action }) => action)).toContain("wallet.coupon");
     expect(JSON.stringify(seen)).not.toMatch(/real/i);

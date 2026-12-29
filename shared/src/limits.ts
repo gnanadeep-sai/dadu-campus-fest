@@ -15,6 +15,8 @@ export const LIMITS = {
   requirements: 300, // of a room request
   rejectionReason: 200,
   blockReason: 60,
+  announcementTitle: 80,
+  announcementText: 500,
   paymentNote: 60,
   phone: 20,
   email: 100,

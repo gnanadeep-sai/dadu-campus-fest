@@ -239,6 +239,13 @@
       "when": 1798566017475,
       "tag": "0033_updates_seen",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798566745257,
+      "tag": "0034_announcements",
+      "breakpoints": true
     }
   ]
 }
