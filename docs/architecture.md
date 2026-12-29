@@ -209,6 +209,17 @@ club asks for a guest ──> admin approves ──> QR by email ──> scanned
 - "Today" starts at midnight in India. Sales are payments minus refunds; footfall counts people let in, not people inside now.
 - Pending approvals leave out requests whose time has already passed.
 
+## Activity log
+
+- Everything anyone does is one line in the table `activity`: who, what, whom it happened to, the event, the venue, the amount, and the values before and after a change. Only people who manage users see it, at `/log`.
+- **Done:** every action calls `record` inside its own transaction, so an action and its line are saved together or not at all. **Refused:** the middleware `watch` writes a line when a signed-in person was told no (403, 404 or 409). Forms that were filled in wrongly, and just looking at pages, are not written.
+- `AsyncLocalStorage` remembers who is asking during a request, so functions deep inside do not have to be told.
+- Lines cannot be changed or deleted: a trigger in PostgreSQL refuses it. There are no foreign keys, and names are copied, so a line stays true after someone is renamed or removed.
+- The filters are in the address of the page, so they survive a reload and can be sent as a link. All of them can be combined, and PostgreSQL does the filtering.
+- The demo admin only sees lines in which every person is made up, including the club of the event.
+- The seed fills the log from the older bookings, payments, passes and scans. Changes that no other table remembers (sign-ins, edits, roles) start on the day the log was added.
+- A new action needs a name in `shared/src/activity.ts`, a `record` call, and a line in `refusals.ts` for its address.
+
 ## Managing members
 - Each email gets its own result, so valid ones are added even when others have mistakes.
 - A person has one role, so adding someone who already has another role moves them.

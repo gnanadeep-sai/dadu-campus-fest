@@ -2,6 +2,7 @@ import { type CurrentUser, isAttendee } from "@fest/shared";
 import { Route, Routes, useLocation } from "react-router";
 import { TopBar } from "./components/TopBar";
 import { useCurrentUser } from "./lib/auth";
+import { ActivityPage } from "./pages/activity/ActivityPage";
 import { BookingsPage } from "./pages/bookings/BookingsPage";
 import { ChooseNamePage } from "./pages/ChooseNamePage";
 import { EventPage } from "./pages/events/EventPage";
@@ -77,6 +78,7 @@ function Pages({ user }: { user: CurrentUser }) {
       {user.permissions.canSeeGateHistory && <Route path="/main-gate/history/:tab?" element={<GateHistoryPage user={user} />} />}
       {isAttendee(user.role) && <Route path="/gate-pass" element={<AttendeePassPage />} />}
       <Route path="/profile" element={<ProfilePage user={user} />} />
+      {user.permissions.canManageUsers && <Route path="/log" element={<ActivityPage />} />}
       {user.permissions.canManageUsers && <Route path="/members" element={<MembersPage />} />}
       {user.permissions.canManageUsers && <Route path="/roles/:roleId?/:tab?" element={<RolesPage />} />}
       <Route path="*" element={<NotFoundPage />} />

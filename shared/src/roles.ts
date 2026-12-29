@@ -6,6 +6,19 @@ import { entryTimesSchema } from "./main-gate";
 export const permissionSchema = permissionsSchema.keyof();
 export type Permission = z.infer<typeof permissionSchema>;
 
+export const permissionLabels: Record<Permission, string> = {
+  canGetPasses: "Get event passes",
+  canUseWallet: "Use wallet",
+  canRequestRooms: "Request rooms",
+  canManageEvents: "Manage own events",
+  canRedeemCoupons: "Redeem coupons",
+  canApproveBookings: "Approve bookings",
+  canCheckInGuests: "Scan at the main gate",
+  canSeeGateHistory: "See the main gate history",
+  canViewDashboard: "View dashboard",
+  canManageUsers: "Manage users and roles",
+};
+
 export const roleSchema = z.object({
   id: z.uuid(),
   name: z.string(),

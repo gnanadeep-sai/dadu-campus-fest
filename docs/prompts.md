@@ -1711,6 +1711,220 @@ give ability to buy multiple passes
 club can set the limit per head
 ```
 
+**294.** 22:17
+```text
+Comprehensive Product Audit & Improvement Discovery
+I want you to conduct an exhaustive review of the entire existing application and identify opportunities to make it a substantially more capable, useful, intuitive and polished product.
+Your objective is to discover new additions, improvements to existing features, enhancements to workflows, missing capabilities, UI/UX refinements and creative product opportunities.
+I don't want this to be merely a code quality audit or a list of bugs. Think deeply about how every part of the product could be made better.
+You already know the project context, requirements, architecture and development history. Use that knowledge. Do not ask me to explain the project again.
+1. Exhaustive application-wide inspection
+Before making recommendations, understand everything that already exists.
+I do not want a high-level or sample-based review.
+Go through every single page, route, screen, modal, popup, dropdown, drawer, tab, form, button, interaction, component, feature and underlying logic in the application.
+Every page and route
+
+* Visit every route in the application.
+* Inspect every page in its entirety.
+* Examine different states of the same page.
+* Check role-specific versions and permissions.
+* Inspect nested pages, detail views and secondary screens.
+* Identify pages that are redundant, incomplete, inaccessible or disconnected.
+
+Every UI element and interaction
+Inspect every:
+
+* Modal and popup.
+* Dropdown and select menu.
+* Sidebar and navigation item.
+* Tab and accordion.
+* Button and clickable element.
+* Form and input field.
+* Tooltip and contextual menu.
+* Drawer and overlay.
+* Search, filter and sorting control.
+* Notification and confirmation dialog.
+* Loading, empty, error and success state.
+
+Actually trigger interactions wherever possible. Do not assume something works because it looks correct.
+Every feature and workflow
+Trace each feature from beginning to end.
+Understand what users can currently do, what they cannot do, what is unnecessarily difficult, and what additional functionality would make each workflow more complete.
+Inspect the frontend, backend, database and interactions between them.
+2. Discover opportunities for improvement
+This is the primary objective of the exercise.
+Do not limit yourself to identifying missing standalone features. Examine every existing part of the application and ask:
+How could this be expanded, enhanced, simplified, made more useful or fundamentally improved?
+Consider all of the following:
+A. New additions
+Identify capabilities, tools, controls, information, workflows and functionality that are currently absent but would add meaningful value.
+These could be entirely new modules or relatively small additions to existing pages.
+B. Enhancements to existing features
+Look at what already exists and identify ways to make it more powerful or complete.
+Consider:
+
+* Additional capabilities within existing features.
+* More useful controls and actions.
+* Better configuration and customisation options.
+* More informative data and contextual information.
+* Additional workflow stages.
+* Better management and administrative capabilities.
+* Automation of repetitive operations.
+* More flexible handling of edge cases.
+* Better integration with other parts of the application.
+
+C. Workflow improvements
+Examine whether existing workflows could be made more efficient.
+Consider:
+
+* Reducing unnecessary steps.
+* Combining related actions.
+* Introducing shortcuts and bulk actions.
+* Making frequently performed tasks easier.
+* Providing better feedback and status visibility.
+* Adding useful intermediate actions.
+* Supporting editing, cancellation, rescheduling and recovery where appropriate.
+
+D. UI/UX and quality-of-life improvements
+Inspect the actual interfaces and identify:
+
+* Missing information that users would find useful.
+* Better ways to organise and present existing information.
+* Improved navigation and discoverability.
+* Better forms and input experiences.
+* More meaningful dashboard content.
+* Contextual actions and shortcuts.
+* Better mobile experiences.
+* More intuitive interactions.
+* Improvements to visual hierarchy and consistency.
+* Better empty, loading, error and success states.
+
+Think about small details too. Sometimes adding a useful filter, a contextual action, a status indicator or a confirmation step can improve a workflow more than introducing an entirely new feature.
+E. Cross-module opportunities
+Look for ways existing modules could work together more effectively.
+Identify useful interactions between events, bookings, attendees, wallets, vendors, guests, organisers and administrators.
+Consider whether information currently scattered across different pages could be connected, surfaced or acted upon more conveniently.
+F. Creative opportunities
+Think independently about what would make this platform genuinely better for organising and attending a large campus fest.
+Don't restrict yourself to the mandatory requirements or the features already present.
+Explore useful ideas that could improve convenience, coordination, transparency, operational efficiency and the overall fest experience.
+Avoid gimmicks and unnecessary complexity.
+3. Evaluate the application from every user's perspective
+Consider the experience of:
+
+* Students and attendees.
+* Clubs and organisers.
+* Vendors.
+* Administrators.
+
+For each role, identify:
+
+* What they can currently accomplish.
+* What they might reasonably want to accomplish but cannot.
+* What existing actions could be improved.
+* What additional information would help them.
+* What repetitive tasks could be simplified or automated.
+* What capabilities would make their experience significantly better.
+
+Also consider how actions by one role affect other roles.
+4. Technical and functional assessment
+While exploring the application, identify improvements to:
+
+* Business logic and validation.
+* Database integrity.
+* API design and consistency.
+* Authentication and authorisation.
+* Transaction handling and concurrency.
+* Performance.
+* Error handling and recovery.
+* Real-time updates.
+* Security.
+* Reliability under actual fest conditions.
+
+Pay particular attention to whether the application behaves correctly beyond the ideal happy path.
+5. How to present your findings
+For every recommendation, explain:
+
+1. What: The proposed addition or change.
+2. Where: The existing page, feature or workflow it relates to.
+3. Why: The problem it solves or value it creates.
+4. How: A concrete explanation of the proposed behaviour.
+5. Effort: Small / Medium / Large.
+6. Impact: Low / Medium / High.
+7. Priority: Critical / High / Medium / Low.
+
+Clearly distinguish between:
+
+* Entirely new additions.
+* Enhancements to existing features.
+* Workflow improvements.
+* UI/UX and quality-of-life improvements.
+* Technical and reliability improvements.
+
+When something already exists partially, explain what additional functionality would make it complete.
+Avoid repeating existing functionality under a different name.
+6. Prioritisation
+Prioritise recommendations based on their actual value relative to implementation effort.
+Consider the hackathon judging criteria:
+
+* Completeness of mandatory requirements.
+* Technical quality and robustness.
+* Creativity and innovation.
+* UX and usability.
+* Real-world feasibility and deployability.
+
+We have limited time before the deadline. Identify improvements that can meaningfully improve the product without unnecessarily jeopardising existing functionality.
+Do not automatically prioritise large features over smaller, high-impact improvements.
+7. Final deliverable
+Produce a comprehensive report organised into:
+
+1. Overall product assessment: Current strengths, weaknesses and opportunities.
+2. Inspection coverage: Every area inspected and anything that could not be verified.
+3. New additions: Capabilities and functionality worth introducing.
+4. Existing feature enhancements: Specific ways to expand and improve what is already implemented.
+5. Workflow improvements: Ways to make existing processes more efficient.
+6. UI/UX and QoL improvements: Specific interface and interaction changes.
+7. Cross-module opportunities: Ways to make existing modules work together better.
+8. Technical improvements: Security, reliability, performance and correctness.
+9. Creative opportunities: Ideas that could distinguish the product.
+10. Prioritised roadmap: Recommendations ranked by value, effort and judging impact.
+
+Conclude with your top 15 recommendations across all categories, not just new features.
+8. Important constraints
+
+* This is an audit and discovery exercise ONLY.
+* Do not modify any files.
+* Do not implement suggestions.
+* Do not refactor existing code.
+* Do not make assumptions without inspecting the actual implementation.
+* Do not suggest functionality that already exists and works correctly.
+* Do not limit recommendations to entirely new features.
+* Do not overwhelm the report with trivial or generic suggestions.
+* Respect the existing architecture and PERN stack requirement.
+* Be realistic about the hackathon deadline.
+
+Think like a product designer, an experienced software architect, a campus fest organiser and an actual end user simultaneously.
+I want you to be ambitious in identifying opportunities but grounded in the actual application.
+The goal is to discover not only what is missing, but also what could be done considerably better than it currently is.
+Be honest and critical. Do not praise the application just to be encouraging.
+Do not implement anything after producing the report. Wait for my decisions.
+```
+
+**295.** 22:49
+```text
+let us do N1, N2, N3, N5, N6. expand N6 to add logs of every single thing done on the app from getting passes to payments to checkins etc etc etc. kind of like discord mod log with extensive filtering.
+```
+
+**296.** 22:50
+```text
+wait yea do these sequentially asking me to commit after every feat
+```
+
+**297.** 22:52
+```text
+I've committed it
+```
+
 ## Side chat, 2026-12-25
 
 A side chat split off from the main session.

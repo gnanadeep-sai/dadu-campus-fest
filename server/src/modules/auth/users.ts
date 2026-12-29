@@ -3,6 +3,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { roles, users } from "../../db/schema";
 import { env } from "../../env";
+import { changesBetween, record } from "../activity/record";
 
 interface GooglePerson {
   googleId: string;
@@ -83,14 +84,23 @@ export async function signInUser(person: GooglePerson): Promise<string | null> {
 
 // Returns false if they already have a name, for example chosen a moment ago in another tab.
 export async function chooseFirstName(userId: string, displayName: string): Promise<boolean> {
-  const saved = await db
-    .update(users)
-    .set({ displayName })
-    .where(and(eq(users.id, userId), isNull(users.displayName)))
-    .returning({ id: users.id });
-  return saved.length > 0;
+  return db.transaction(async (tx) => {
+    const saved = await tx
+      .update(users)
+      .set({ displayName })
+      .where(and(eq(users.id, userId), isNull(users.displayName)))
+      .returning({ email: users.email });
+    if (saved[0]) await record(tx, { action: "auth.name", details: saved[0].email });
+    return saved.length > 0;
+  });
 }
 
 export async function saveProfile(userId: string, details: { displayName: string; phones: string[] }): Promise<void> {
-  await db.update(users).set(details).where(eq(users.id, userId));
+  await db.transaction(async (tx) => {
+    const [before] = await tx.select().from(users).where(eq(users.id, userId)).for("update");
+    await tx.update(users).set(details).where(eq(users.id, userId));
+    const readable = (name: string | null, phones: string[]) => ({ Name: name ?? "None", "Contact numbers": phones.join(", ") || "None" });
+    const changes = changesBetween(readable(before?.displayName ?? null, before?.phones ?? []), readable(details.displayName, details.phones));
+    if (changes.length > 0) await record(tx, { action: "auth.profile", changes });
+  });
 }

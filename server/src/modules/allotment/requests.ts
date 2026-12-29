@@ -3,6 +3,8 @@ import { and, asc, desc, eq, gt, inArray, ne, type SQL } from "drizzle-orm";
 import { db } from "../../db";
 import { personName } from "../../db/person-name";
 import { flexibleChoices, flexibleRequests, users, venues } from "../../db/schema";
+import { timeRange } from "../../short-time";
+import { record } from "../activity/record";
 import { eventToBook, festTimes, type Outcome, refuse, refuseIfClosed } from "../bookings/bookings";
 
 const MOST_SHOWN = 200;
@@ -122,6 +124,7 @@ export async function addRequest(userId: string, wanted: NewFlexibleRequest): Pr
         })),
       );
     }
+    await record(tx, { action: "rooms.request", eventId, details: `Flexible: ${timeRange(earliestStart, latestEnd)}, ${headcount} people` });
     return { ok: true, id: created.id };
   });
 }
@@ -131,22 +134,26 @@ export const notWaiting = (status: string) => refuse(409, `This request was alre
 
 export async function withdrawRequest(id: string, userId: string): Promise<Outcome> {
   const own = and(eq(flexibleRequests.id, id), eq(flexibleRequests.requestedBy, userId));
-  const [done] = await db
-    .update(flexibleRequests)
-    .set({ status: "withdrawn" })
-    .where(and(own, eq(flexibleRequests.status, "waiting")))
-    .returning({ id: flexibleRequests.id });
+  const done = await db.transaction(async (tx) => {
+    const [row] = await tx.update(flexibleRequests).set({ status: "withdrawn" }).where(and(own, eq(flexibleRequests.status, "waiting"))).returning();
+    if (row) await record(tx, { action: "rooms.cancel", eventId: row.eventId, details: "Took the request back" });
+    return row;
+  });
   if (done) return { ok: true, id };
   const [request] = await db.select().from(flexibleRequests).where(own);
   return request ? notWaiting(request.status) : refuse(404, GONE);
 }
 
 export async function rejectRequest(id: string, deciderId: string, reason: string): Promise<Outcome> {
-  const [done] = await db
-    .update(flexibleRequests)
-    .set({ status: "rejected", decidedBy: deciderId, decidedAt: new Date(), rejectionReason: reason })
-    .where(and(eq(flexibleRequests.id, id), eq(flexibleRequests.status, "waiting"), ne(flexibleRequests.requestedBy, deciderId)))
-    .returning({ id: flexibleRequests.id });
+  const done = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(flexibleRequests)
+      .set({ status: "rejected", decidedBy: deciderId, decidedAt: new Date(), rejectionReason: reason })
+      .where(and(eq(flexibleRequests.id, id), eq(flexibleRequests.status, "waiting"), ne(flexibleRequests.requestedBy, deciderId)))
+      .returning();
+    if (row) await record(tx, { action: "rooms.reject", personId: row.requestedBy, eventId: row.eventId, details: reason });
+    return row;
+  });
   if (done) return { ok: true, id };
   const [request] = await db.select().from(flexibleRequests).where(eq(flexibleRequests.id, id));
   if (!request) return refuse(404, GONE);

@@ -1,9 +1,10 @@
-import type { eventDetailsSchema, EventPage, OwnEvent, RoomState, ScheduleItem, WithoutRoom } from "@fest/shared";
+import { type eventDetailsSchema, type EventPage, formatRupees, type OwnEvent, type RoomState, type ScheduleItem, type WithoutRoom } from "@fest/shared";
 import { and, asc, eq, gt, inArray, isNotNull, isNull, or, type SQL, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { db, type Transaction } from "../../db";
 import { personName } from "../../db/person-name";
 import { bookings, eventHelpers, events, flexibleRequests, guests, passes, users, venues, walletTransactions } from "../../db/schema";
+import { changesBetween, record } from "../activity/record";
 import { type Outcome, refuse } from "../bookings/bookings";
 import { showGuest } from "../guests/show";
 import { refundPasses } from "../wallet/wallet";
@@ -182,6 +183,21 @@ export async function getEvent(userId: string, eventId: string): Promise<EventPa
 }
 
 type Details = z.output<typeof eventDetailsSchema>;
+
+const priceText = (paise: number) => (paise > 0 ? formatRupees(paise) : "Free");
+
+// An event the way people read it, for the activity log.
+const readable = (event: Pick<typeof events.$inferSelect, "name" | "description" | "visibility" | "pricePaise" | "peoplePerPass" | "passLimit" | "passesPerPerson" | "extraPhones">) => ({
+  Name: event.name,
+  Description: event.description ?? "None",
+  "Who can come": event.visibility === "public" ? "Everyone" : "Only people the club adds",
+  Price: priceText(event.pricePaise),
+  "People per pass": String(event.peoplePerPass),
+  "Number of passes": String(event.passLimit ?? "No limit"),
+  "Passes per person": String(event.passesPerPerson ?? "No limit"),
+  "Extra numbers": event.extraPhones.join(", ") || "None",
+});
+
 const NEEDS_PHONE = "Add a contact number, so people can reach you about a public event";
 
 // People who get a pass must be able to reach someone.
@@ -193,9 +209,12 @@ async function hasNumber(read: Pick<typeof db, "select">, userId: string, { visi
 
 export async function addEvent(userId: string, details: Details): Promise<Outcome> {
   if (!(await hasNumber(db, userId, details))) return refuse(400, NEEDS_PHONE);
-  const [added] = await db.insert(events).values({ ...details, organiserId: userId }).returning({ id: events.id });
-  if (!added) throw new Error("The event was not saved");
-  return { ok: true, id: added.id };
+  return db.transaction(async (tx) => {
+    const [added] = await tx.insert(events).values({ ...details, organiserId: userId }).returning({ id: events.id });
+    if (!added) throw new Error("The event was not saved");
+    await record(tx, { action: "events.add", eventId: added.id, details: `${details.visibility === "public" ? "Public" : "Private"}, ${priceText(details.pricePaise)}` });
+    return { ok: true, id: added.id };
+  });
 }
 
 // Locks an event for a change. Anyone who is getting a pass or asking for its room at this moment
@@ -215,6 +234,8 @@ export function changeEvent(userId: string, eventId: string, details: Details): 
     if (!open.ok) return open;
     if (!(await hasNumber(tx, userId, details))) return refuse(400, NEEDS_PHONE);
     await tx.update(events).set(details).where(eq(events.id, eventId));
+    const changes = changesBetween(readable(open.event), readable({ ...open.event, ...details }));
+    if (changes.length > 0) await record(tx, { action: "events.change", eventId, changes });
     // Coordinators and the timeline show the booking under the name of the event.
     if (details.name !== open.event.name) {
       const purpose = details.name;
@@ -231,6 +252,7 @@ export function setPassesOpen(userId: string, eventId: string, passesOpen: boole
     const open = await lockOwn(tx, userId, eventId);
     if (!open.ok) return open;
     await tx.update(events).set({ passesOpen }).where(eq(events.id, eventId));
+    if (passesOpen !== open.event.passesOpen) await record(tx, { action: "events.passes-open", eventId, details: passesOpen ? "Started passes" : "Stopped passes" });
     return { ok: true, id: eventId };
   });
 }
@@ -245,6 +267,7 @@ export function cancelEvent(userId: string, eventId: string): Promise<Outcome> {
     // Requests first: one that is getting its room right now is a booking by the time this has waited for it.
     await tx.update(flexibleRequests).set({ status: "withdrawn" }).where(and(eq(flexibleRequests.eventId, eventId), eq(flexibleRequests.status, "waiting")));
     await tx.update(bookings).set({ status: "cancelled" }).where(and(eq(bookings.eventId, eventId), inArray(bookings.status, ["pending", "approved"])));
+    await record(tx, { action: "events.cancel", eventId, venueId: open.room?.venueId });
     await refundPasses(tx, and(eq(passes.eventId, eventId), isNotNull(passes.paymentId)));
     return { ok: true, id: eventId };
   });

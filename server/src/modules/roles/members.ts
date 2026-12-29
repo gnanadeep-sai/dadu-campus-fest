@@ -5,8 +5,9 @@ import { db } from "../../db";
 import { personName } from "../../db/person-name";
 import { attendeePasses, bookings, events, flexibleRequests, gateScans, guests, passes, roles, users, wallets, walletTransactions } from "../../db/schema";
 import { env } from "../../env";
+import { record } from "../activity/record";
 import { isDemoAccount, isMadeUp } from "../auth/demo";
-import { saveTimes } from "../main-gate/attendees";
+import { saveTimes, timesText } from "../main-gate/attendees";
 import { roleOrder } from "./roles";
 
 export const ADMINS_IN_SETTINGS = "Admins are set in the server settings";
@@ -112,8 +113,9 @@ export async function addPeople(list: Person[], madeUpOnly: boolean): Promise<Ad
         .insert(users)
         .values(isNew.map(([email, role]) => ({ email, roleId: role.id })))
         .onConflictDoNothing()
-        .returning({ email: users.email });
+        .returning({ id: users.id, email: users.email });
       for (const { email } of created) saved.add(email);
+      await record(tx, created.map(({ id, email }) => ({ action: "people.add", personId: id, details: `As ${allowed.get(email)?.name}` })));
     }
 
     // One update for each role that people are moving to.
@@ -126,8 +128,9 @@ export async function addPeople(list: Person[], madeUpOnly: boolean): Promise<Ad
         .update(users)
         .set({ roleId })
         .where(inArray(users.id, ids))
-        .returning({ email: lowerEmail });
+        .returning({ id: users.id, email: lowerEmail });
       for (const { email } of moved) saved.add(email);
+      await record(tx, moved.map(({ id, email }) => ({ action: "people.role", personId: id, changes: [{ what: "Role", before: before.get(email)?.roleName ?? "", after: allowed.get(email)?.name ?? "" }] })));
     }
 
     // Once more, because some of these people were only just added.
@@ -142,6 +145,7 @@ export async function addPeople(list: Person[], madeUpOnly: boolean): Promise<Ad
             .where(and(inArray(lowerEmail, [...timesByEmail.keys()]), eq(roles.name, "attendee")));
     const changed = await saveTimes(tx, attendees.flatMap(({ id, email }) => { const times = timesByEmail.get(email); return times ? [{ userId: id, ...times }] : []; }));
     const retimed = new Set(attendees.filter(({ id }) => changed.has(id)).map(({ email }) => email));
+    await record(tx, attendees.flatMap(({ id, email }) => { const times = timesByEmail.get(email); return times && changed.has(id) ? [{ action: "people.times" as const, personId: id, details: timesText(times) }] : []; }));
     return { before, saved, retimed };
   });
 
@@ -189,7 +193,10 @@ export async function renameMember(userId: string, displayName: string, madeUpOn
   if (isProtectedDemo(person.email)) return { status: 409, error: "Demo accounts keep their name while demo login is on" };
   if (person.role === "admin") return { status: 409, error: "Admins change their own name, on their profile" };
   if (!person.displayName) return { status: 409, error: "They have not chosen a name yet" };
-  await db.update(users).set({ displayName }).where(eq(users.id, userId));
+  await db.transaction(async (tx) => {
+    await tx.update(users).set({ displayName }).where(eq(users.id, userId));
+    if (displayName !== person.displayName) await record(tx, { action: "people.rename", personId: userId, changes: [{ what: "Name", before: person.displayName ?? "", after: displayName }] });
+  });
   return null;
 }
 
@@ -259,6 +266,12 @@ export async function removePeople(userIds: string[], madeUpOnly: boolean): Prom
       return { email, status: "removed", message: "Removed" };
     });
 
+    // Before they are gone, because the log copies their names.
+    const roleOf = new Map(people.map(({ id, email, roleName }) => [id, { email, roleName }]));
+    await record(tx, [
+      ...toDelete.map((id) => ({ action: "people.remove" as const, personId: id, details: `${roleOf.get(id)?.email}, was ${roleOf.get(id)?.roleName}` })),
+      ...toStudent.map((id) => ({ action: "people.role" as const, personId: id, changes: [{ what: "Role", before: roleOf.get(id)?.roleName ?? "", after: "student" }] })),
+    ]);
     if (toDelete.length > 0) await tx.delete(users).where(inArray(users.id, toDelete));
     if (toStudent.length > 0) {
       const [student] = await tx.select({ id: roles.id }).from(roles).where(eq(roles.name, "student"));

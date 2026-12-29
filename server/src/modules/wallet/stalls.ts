@@ -1,9 +1,10 @@
 import { randomInt } from "node:crypto";
 import type { OwnStall } from "@fest/shared";
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { db, type Transaction } from "../../db";
 import { personName } from "../../db/person-name";
 import { roles, stalls, users } from "../../db/schema";
+import { record } from "../activity/record";
 
 const read = (tx: Transaction | typeof db) =>
   tx
@@ -34,6 +35,9 @@ export const stallClosed = ({ name }: OwnStall) => `${name} is not taking paymen
 
 export async function setStallOpen(userId: string, open: boolean): Promise<OwnStall> {
   await ownStall(userId); // makes the stall if this is the first time
-  await db.update(stalls).set({ open }).where(eq(stalls.userId, userId));
+  await db.transaction(async (tx) => {
+    const changed = await tx.update(stalls).set({ open }).where(and(eq(stalls.userId, userId), ne(stalls.open, open))).returning({ code: stalls.code });
+    if (changed.length > 0) await record(tx, { action: "wallet.stall", details: open ? "Started payments" : "Stopped payments" });
+  });
   return ownStall(userId);
 }

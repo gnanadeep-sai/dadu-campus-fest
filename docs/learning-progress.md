@@ -254,6 +254,8 @@ A concept counts as **demonstrated** only after the developer explained it, pred
 - **Database snapshot** (introduced 2026-12-28): why the dashboard reads all its numbers in one "repeatable read" transaction. See `server/src/modules/dashboard/dashboard.ts`.
 - **Shared and exclusive locks** (introduced 2026-12-28): `FOR SHARE` and `FOR UPDATE` on the settings row, so a request cannot slip in while an admin switches. See `server/src/modules/bookings/bookings.ts`.
 - **Money and goods in one transaction** (introduced 2026-12-28): a paid pass and its payment are saved together or not at all. See `getPass` in `server/src/modules/passes/passes.ts`.
+- **Append-only log and triggers** (introduced 2026-12-29): PostgreSQL runs a small function before a change and can refuse it, so nobody can rewrite history. See `server/drizzle/0032_activity.sql`.
+- **Request context** (introduced 2026-12-29): `AsyncLocalStorage`, like Python's `contextvars`, remembers who is asking. See `server/src/modules/activity/record.ts`.
 - Generics (`apiGet<T>`)
 - Environment settings (`env.ts`), the connection pool, Docker, Tailwind
 

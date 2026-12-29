@@ -1,4 +1,4 @@
-import { type BuyCoupon, type Earnings, formatRupees, MAX_BALANCE_PAISE, type Payment, type payStallSchema, type Sales, LINES_PER_PAGE, pagesFor, type Wallet } from "@fest/shared";
+import { type BuyCoupon, type Earnings, formatRupees, MAX_BALANCE_PAISE, type Payment, paymentNumber, type payStallSchema, type Sales, LINES_PER_PAGE, pagesFor, type Wallet } from "@fest/shared";
 import { and, asc, count, desc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { z } from "zod";
@@ -6,6 +6,7 @@ import { db, type Transaction } from "../../db";
 import { dbErrorCode, UNIQUE_VIOLATION } from "../../db/errors";
 import { personName } from "../../db/person-name";
 import { type events, passes, users, wallets, walletTransactions } from "../../db/schema";
+import { record, thisIsAbout } from "../activity/record";
 import { findStall, stallClosed } from "./stalls";
 
 export type Refusal = { ok: false; status: 404 | 409; error: string };
@@ -90,6 +91,7 @@ export function buyCoupon(userId: string, { amountPaise, requestKey }: BuyCoupon
     await tx
       .insert(walletTransactions)
       .values({ userId, kind: "coupon", amountPaise, balanceAfterPaise: balance, requestKey });
+    await record(tx, { action: "wallet.coupon", amountPaise });
     return balance;
   });
 }
@@ -101,6 +103,7 @@ export function payStall(userId: string, { code, amountPaise, note, requestKey }
     const stall = await findStall(code, tx);
     if (!stall) throw new Refused(404, "No stall has this code");
     if (stall.userId === userId) throw new Refused(409, "You cannot pay yourself");
+    thisIsAbout({ personId: stall.userId, amountPaise });
 
     // Locks this wallet: a second payment from the same person waits here until we finish, so two
     // payments can never spend the same money.
@@ -133,6 +136,7 @@ export function payStall(userId: string, { code, amountPaise, note, requestKey }
       .values({ userId, kind: "payment", amountPaise: -amountPaise, balanceAfterPaise, sellerId: stall.userId, note: note || null, requestKey })
       .returning();
     if (!saved) throw new Error("The payment was not saved");
+    await record(tx, { action: "wallet.pay", personId: stall.userId, amountPaise, details: `${paymentNumber(saved.id)}${note ? ` · ${note}` : ""}` });
     return result(saved);
   });
 }
@@ -183,6 +187,7 @@ export async function refundPasses(tx: Transaction, which: SQL | undefined): Pro
     await tx.update(wallets).set({ balancePaise: balances.get(userId) }).where(eq(wallets.userId, userId));
   }
   await tx.insert(walletTransactions).values(lines);
+  await record(tx, lines.map(({ userId, eventId, amountPaise }) => ({ action: "wallet.refund", personId: userId, eventId, amountPaise, details: "Event pass" })));
 }
 
 // Gives back the whole amount of one of the seller's own payments at the stall. Event passes are
@@ -202,6 +207,7 @@ export async function refund(sellerId: string, paymentId: string): Promise<Outco
           ),
         );
       if (!payment) throw new Refused(404, "This payment does not exist");
+      thisIsAbout({ personId: payment.userId, amountPaise: -payment.amountPaise });
 
       const amountPaise = -payment.amountPaise;
       const [wallet] = await tx
@@ -219,6 +225,7 @@ export async function refund(sellerId: string, paymentId: string): Promise<Outco
         note: payment.note,
         refundOf: payment.id,
       });
+      await record(tx, { action: "wallet.refund", personId: payment.userId, amountPaise, details: `${paymentNumber(payment.id)}${payment.note ? ` · ${payment.note}` : ""}` });
       return null;
     });
   } catch (err) {

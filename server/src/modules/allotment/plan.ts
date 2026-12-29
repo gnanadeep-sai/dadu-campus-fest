@@ -4,6 +4,8 @@ import { db } from "../../db";
 import { dbErrorCode, OVERLAP } from "../../db/errors";
 import { personName } from "../../db/person-name";
 import { bookings, flexibleChoices, flexibleRequests, users, venues } from "../../db/schema";
+import { shortTime, timeRange } from "../../short-time";
+import { record } from "../activity/record";
 import { festTimes, type Outcome, type Refusal, refuse, takesRoom } from "../bookings/bookings";
 import { Allotment, countPlaced, type Problem, type Progress, search, SETTLED, type Wish } from "./allot";
 import { closeGaps, GONE, notWaiting } from "./requests";
@@ -118,6 +120,9 @@ export async function setByHand(id: string, coordinatorId: string, { priority, v
         .update(flexibleRequests)
         .set({ priority, fixedVenueId: venueId, fixedStart: start, fixedMinutes: minutes })
         .where(eq(flexibleRequests.id, id));
+      // Written now, but a refusal further down undoes this line together with the change.
+      const chosen = [priority && `Priority ${priority}`, start && shortTime(start), minutes && `${minutes} minutes`].filter(Boolean).join(", ");
+      await record(tx, { action: "rooms.preset", personId: request.requestedBy, eventId: request.eventId, venueId, details: chosen || "Left to the allotment" });
       const onlyPriority =
         venueId === request.fixedVenueId && start?.getTime() === request.fixedStart?.getTime() && minutes === request.fixedMinutes;
       if (onlyPriority || (!venueId && !start && !minutes)) return { ok: true as const, id };
@@ -282,6 +287,7 @@ export async function confirmPlan(coordinatorId: string, { placed }: ConfirmPlan
           .returning({ id: bookings.id });
         if (!booking) throw new Error("The booking was not created");
         await tx.update(flexibleRequests).set({ status: "placed", bookingId: booking.id }).where(eq(flexibleRequests.id, id));
+        await record(tx, { action: "rooms.approve", personId: request.requestedBy, eventId: request.eventId, venueId, details: `${timeRange(startsAt, endsAt)} · Allotted` });
       }
       return { ok: true as const, id: null };
     });

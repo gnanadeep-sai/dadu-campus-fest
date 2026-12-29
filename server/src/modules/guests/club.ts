@@ -4,6 +4,7 @@ import type { z } from "zod";
 import { db } from "../../db";
 import { dbErrorCode, UNIQUE_VIOLATION } from "../../db/errors";
 import { guests } from "../../db/schema";
+import { record } from "../activity/record";
 import { isDemoAccount, isMadeUp } from "../auth/demo";
 import { type Outcome, refuse } from "../bookings/bookings";
 import { lockOwn } from "../events/events";
@@ -36,6 +37,7 @@ export async function addGuest(club: CurrentUser, eventId: string, details: Deta
       if ((await tx.$count(guests, eq(guests.eventId, eventId))) >= MAX_GUESTS) return refuse(409, `An event can have at most ${MAX_GUESTS} guests`);
       const [added] = await tx.insert(guests).values({ ...details, eventId, askedAt: new Date() }).returning({ id: guests.id });
       if (!added) throw new Error("The guest was not saved");
+      await record(tx, { action: "guests.ask", eventId, details: `${details.name} · ${details.reason}` });
       return { ok: true, id: added.id };
     }),
   );
@@ -54,7 +56,10 @@ export async function changeGuest(club: CurrentUser, eventId: string, guestId: s
         .set({ ...details, askedAt: new Date(), status: "waiting", decidedBy: null, decidedAt: null, rejectionReason: null })
         .where(and(oneGuest(eventId, guestId), inArray(guests.status, ["waiting", "rejected"])))
         .returning({ id: guests.id });
-      if (changed) return { ok: true, id: changed.id };
+      if (changed) {
+        await record(tx, { action: "guests.change", eventId, details: details.name });
+        return { ok: true, id: changed.id };
+      }
       const [approved] = await tx.select({ id: guests.id }).from(guests).where(oneGuest(eventId, guestId));
       return approved ? refuse(409, "An admin has already approved this guest. To change something, remove them and ask again") : refuse(404, NO_GUEST);
     }),
@@ -66,8 +71,11 @@ export function removeGuest(clubId: string, eventId: string, guestId: string): P
   return db.transaction(async (tx) => {
     const open = await lockOwn(tx, clubId, eventId);
     if (!open.ok) return open;
-    const [removed] = await tx.delete(guests).where(and(oneGuest(eventId, guestId), isNull(guests.arrivedAt))).returning({ id: guests.id });
-    if (removed) return { ok: true, id: removed.id };
+    const [removed] = await tx.delete(guests).where(and(oneGuest(eventId, guestId), isNull(guests.arrivedAt))).returning({ id: guests.id, name: guests.name });
+    if (removed) {
+      await record(tx, { action: "guests.remove", eventId, details: removed.name });
+      return { ok: true, id: removed.id };
+    }
     const [arrived] = await tx.select({ id: guests.id }).from(guests).where(oneGuest(eventId, guestId));
     return arrived ? refuse(409, "This guest has already arrived, so they stay on the list") : refuse(404, NO_GUEST);
   });

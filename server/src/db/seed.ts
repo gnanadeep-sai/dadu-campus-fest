@@ -1,6 +1,7 @@
 import { and, count, eq, gt, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import { db, pool } from "./index";
 import { attendeePasses, bookings, events, festSettings, flexibleChoices, flexibleRequests, guests, roles, users, venues, wallets, walletTransactions } from "./schema";
+import { fillActivity } from "./seed-activity";
 import { sampleBookings, sampleRequests } from "./seed-bookings";
 import { saveTimes } from "../modules/main-gate/attendees";
 import { getPasses } from "../modules/passes/passes";
@@ -250,5 +251,7 @@ if ((await db.$count(attendeePasses, isNotNull(attendeePasses.earliestEntry))) =
   addedTimes = (await db.transaction((tx) => saveTimes(tx, timed))).size;
 }
 
-console.log(`Seed complete: added ${addedVenues.length} venues, ${addedPeople} made-up people, ${addedBookings} bookings, ${requests.length} flexible requests, ${addedLines} wallet lines, ${addedEvents} events, ${addedPasses} passes, ${addedGuests} guests, check-in times for ${addedTimes} attendees`);
+const addedToLog = await fillActivity();
+
+console.log(`Seed complete: added ${addedVenues.length} venues, ${addedPeople} made-up people, ${addedBookings} bookings, ${requests.length} flexible requests, ${addedLines} wallet lines, ${addedEvents} events, ${addedPasses} passes, ${addedGuests} guests, check-in times for ${addedTimes} attendees, ${addedToLog} lines in the activity log`);
 await pool.end();

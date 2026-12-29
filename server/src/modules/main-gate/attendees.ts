@@ -5,6 +5,7 @@ import { personName } from "../../db/person-name";
 import { attendeePasses, gateScans, roles, users } from "../../db/schema";
 import { randomCode } from "../../random-code";
 import { shortTime } from "../../short-time";
+import { record, thisIsAbout } from "../activity/record";
 import { refuse, type Refusal } from "../bookings/bookings";
 
 export type Scanned = { ok: true; movement: GateMovement } | Refusal;
@@ -27,6 +28,9 @@ export interface PersonTimes {
   latest: Date | null;
 }
 
+export const timesText = ({ earliest, latest }: Pick<PersonTimes, "earliest" | "latest">) =>
+  [earliest && `from ${shortTime(earliest)}`, latest && `until ${shortTime(latest)}`].filter(Boolean).join(" ") || "Any time";
+
 // Returns the people whose times are now different.
 export async function saveTimes(tx: Transaction, people: PersonTimes[]): Promise<Set<string>> {
   if (people.length === 0) return new Set();
@@ -48,7 +52,9 @@ export async function changeTimes(userId: string, { earliest, latest }: EntryTim
   return db.transaction(async (tx) => {
     const [person] = await tx.select({ role: roles.name }).from(users).innerJoin(roles, eq(roles.id, users.roleId)).where(and(eq(users.id, userId), within(madeUpOnly)));
     if (!person || !isAttendee(person.role)) return false;
-    await saveTimes(tx, [{ userId, earliest: earliest ? new Date(earliest) : null, latest: latest ? new Date(latest) : null }]);
+    const times = { earliest: earliest ? new Date(earliest) : null, latest: latest ? new Date(latest) : null };
+    const changed = await saveTimes(tx, [{ userId, ...times }]);
+    if (changed.size > 0) await record(tx, { action: "people.times", personId: userId, details: timesText(times) });
     return true;
   });
 }
@@ -76,6 +82,7 @@ async function move(userId: string, scannerId: string, direction: "in" | "out") 
       .returning({ userId: attendeePasses.userId });
     if (moved.length === 0) return undefined;
     const [scan] = await tx.insert(gateScans).values({ userId, direction, scannedBy: scannerId }).returning();
+    await record(tx, { action: direction === "in" ? "gate.in" : "gate.out", personId: userId });
     return scan;
   });
 }
@@ -85,6 +92,7 @@ export async function scanAttendee(scannerId: string, code: string, direction: "
   const found = await findPass(code, madeUpOnly);
   if (!found) return undefined;
   const { name, role, pass } = found;
+  thisIsAbout({ personId: pass.userId });
   // Someone whose role changed while they were inside can still leave.
   if (direction === "in" && !isAttendee(role)) return refuse(409, `${name} is no longer an attendee`);
 

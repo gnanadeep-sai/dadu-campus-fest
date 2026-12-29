@@ -4,6 +4,8 @@ import express from "express";
 import { db } from "./db";
 import { loadUser, requireLogin, requirePermission } from "./middleware/auth";
 import { errorHandler, notFound } from "./middleware/errors";
+import { watch } from "./modules/activity/refusals";
+import { activityRouter } from "./modules/activity/routes";
 import { allotmentRouter } from "./modules/allotment/routes";
 import { authRouter } from "./modules/auth/routes";
 import { bookingsRouter } from "./modules/bookings/routes";
@@ -34,10 +36,12 @@ app.get("/api/health", async (_req, res) => {
 // From here on, req.user is the logged-in person, if there is one.
 app.use(cookieParser());
 app.use(loadUser);
+app.use(watch); // writes refused attempts in the activity log
 
 app.use("/api/auth", authRouter);
 app.use("/api/roles", requirePermission("canManageUsers"), rolesRouter);
 app.use("/api/members", requirePermission("canManageUsers"), membersRouter);
+app.use("/api/activity", requirePermission("canManageUsers"), activityRouter);
 app.use("/api/dashboard", requirePermission("canViewDashboard"), dashboardRouter);
 app.use("/api/venues", requireLogin, venuesRouter);
 app.use("/api/bookings", requireLogin, bookingsRouter);

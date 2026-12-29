@@ -1,7 +1,9 @@
 import { chooseNameSchema, demoLoginSchema, googleLoginSchema, profileSchema } from "@fest/shared";
 import { type CookieOptions, type Request, type Response, Router } from "express";
+import { db } from "../../db";
 import { env } from "../../env";
 import { readSessionToken, requireLogin, SESSION_COOKIE } from "../../middleware/auth";
+import { record, recordStranger } from "../activity/record";
 import { listDemoRoles, openDemoAccount } from "./demo";
 import { checkGoogleNote } from "./google";
 import { createSession, deleteSession, findSessionUser, SESSION_LENGTH_MS } from "./sessions";
@@ -44,6 +46,7 @@ authRouter.post("/google", async (req, res) => {
     name: person.name ?? person.email,
   });
   if (!userId) {
+    await recordStranger(person.email.toLowerCase(), "This email is not on the fest list");
     res.status(403).json({ error: "This email is not on the fest list. Ask the fest team to add you" });
     return;
   }
@@ -108,6 +111,7 @@ authRouter.patch("/me", requireLogin, async (req, res) => {
 authRouter.post("/logout", async (req, res) => {
   const token = readSessionToken(req.cookies);
   if (token) await deleteSession(token);
+  if (req.user) await record(db, { action: "auth.sign-out" });
   res.clearCookie(SESSION_COOKIE, cookieOptions);
   res.json(null);
 });

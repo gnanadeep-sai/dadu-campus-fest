@@ -3,6 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { bookings, events, passes, users, venues, wallets, walletTransactions } from "../../db/schema";
 import { randomCode } from "../../random-code";
+import { record } from "../activity/record";
 import { type Outcome, refuse } from "../bookings/bookings";
 import { eventColumns, NO_EVENT, roomOfEvent, withIsoTimes } from "../events/events";
 import { payForPasses } from "../wallet/wallet";
@@ -80,6 +81,7 @@ export function getPasses(userId: string, { eventId, count, pricePaise, people, 
     const rows = Array.from({ length: count }, (_, i) => ({ eventId, userId, people, paymentId: paymentIds[i], requestKey, requestPlace: i + 1, code: randomCode() }));
     const [first] = await tx.insert(passes).values(rows).returning({ id: passes.id });
     if (!first) throw new Error("The passes were not saved"); // undoes the payment too
+    await record(tx, { action: "passes.get", eventId, personId: event.organiserId, amountPaise: event.pricePaise > 0 ? event.pricePaise * count : undefined, details: `${passesText(count)}${people > 1 ? `, each for up to ${people} people` : ""}` });
     return { ok: true, id: first.id };
   });
 }

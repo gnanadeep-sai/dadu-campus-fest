@@ -56,6 +56,7 @@ function linksFor(user: CurrentUser) {
     { to: "/earnings", label: "Earnings", show: user.permissions.canRedeemCoupons },
     { to: "/roles", label: "Roles", show: user.permissions.canManageUsers },
     { to: "/members", label: "Members", show: user.permissions.canManageUsers },
+    { to: "/log", label: "Log", show: user.permissions.canManageUsers },
   ].filter(({ show }) => show);
 }
 
@@ -64,7 +65,7 @@ function Navigation({ links, oneRow }: { links: { to: string; section?: string; 
   return (
     <nav
       aria-label="Main"
-      className={`order-last flex min-w-0 basis-full gap-6 overflow-x-auto text-sm font-medium [scrollbar-width:none] ${
+      className={`order-last flex min-w-0 basis-full gap-5 overflow-x-auto text-sm font-medium [scrollbar-width:none] ${
         oneRow ? "md:order-none md:basis-auto" : ""
       }`}
     >

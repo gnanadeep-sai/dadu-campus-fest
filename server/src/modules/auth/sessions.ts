@@ -5,6 +5,7 @@ import { db } from "../../db";
 import { roles, sessions, users } from "../../db/schema";
 import { env } from "../../env";
 import { sha256 } from "../../sha256";
+import { record } from "../activity/record";
 import { isDemoAccount, isDemoAdmin } from "./demo";
 
 export const SESSION_LENGTH_MS = 7 * 24 * 60 * 60 * 1000;
@@ -15,7 +16,10 @@ export async function createSession(userId: string): Promise<string> {
 
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + SESSION_LENGTH_MS);
-  await db.insert(sessions).values({ tokenHash: sha256(token), userId, expiresAt });
+  await db.transaction(async (tx) => {
+    await tx.insert(sessions).values({ tokenHash: sha256(token), userId, expiresAt });
+    await record(tx, { action: "auth.sign-in" }, { actorId: userId });
+  });
   return token;
 }
 

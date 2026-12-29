@@ -225,6 +225,13 @@
       "when": 1798562285861,
       "tag": "0031_passes_per_person",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798565062044,
+      "tag": "0032_activity",
+      "breakpoints": true
     }
   ]
 }

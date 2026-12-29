@@ -3,6 +3,7 @@ import { and, asc, desc, eq, ilike, isNull, ne, type SQL, sql } from "drizzle-or
 import { db } from "../../db";
 import { bookings, events, guests, users, venues } from "../../db/schema";
 import { randomCode } from "../../random-code";
+import { record } from "../activity/record";
 import { isMadeUp } from "../auth/demo";
 import { type Outcome, refuse } from "../bookings/bookings";
 import { eventColumns, notOver, roomOfEvent } from "../events/events";
@@ -63,18 +64,29 @@ interface Decision {
 // Changes the request only if nobody decided it and the club did not change it in the meantime.
 async function decide({ guestId, askedAt, adminId, madeUpOnly }: Decision, changes: Partial<typeof guests.$inferInsert>): Promise<Outcome> {
   const one = and(eq(guests.id, guestId), within(madeUpOnly));
-  const [decided] = await db
-    .update(guests)
-    .set({ ...changes, decidedBy: adminId, decidedAt: new Date() })
-    .where(
-      and(
-        one,
-        eq(guests.status, "waiting"),
-        eq(guests.askedAt, new Date(askedAt)),
-        sql`exists (select 1 from ${events} where ${events.id} = ${guests.eventId} and ${events.cancelledAt} is null)`,
-      ),
-    )
-    .returning({ id: guests.id });
+  const decided = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(guests)
+      .set({ ...changes, decidedBy: adminId, decidedAt: new Date() })
+      .where(
+        and(
+          one,
+          eq(guests.status, "waiting"),
+          eq(guests.askedAt, new Date(askedAt)),
+          sql`exists (select 1 from ${events} where ${events.id} = ${guests.eventId} and ${events.cancelledAt} is null)`,
+        ),
+      )
+      .returning({ id: guests.id, name: guests.name, eventId: guests.eventId });
+    if (!row) return undefined;
+    const [event] = await tx.select({ club: events.organiserId }).from(events).where(eq(events.id, row.eventId));
+    await record(tx, {
+      action: changes.status === "approved" ? "guests.approve" : "guests.reject",
+      personId: event?.club,
+      eventId: row.eventId,
+      details: [row.name, changes.rejectionReason].filter(Boolean).join(" · "),
+    });
+    return row;
+  });
   if (decided) return { ok: true, id: decided.id };
   const [guest] = await guestsWithEvent().where(one);
   if (!guest) return refuse(404, "The club took this request back");
@@ -99,7 +111,12 @@ export async function sendPass(guestId: string, madeUpOnly: boolean): Promise<Se
   if (cancelledAt) return refuse(409, "This event was cancelled");
   if (isMadeUp(guest.email)) return { ok: true, emailProblem: "No email was sent, because this is a made-up address" };
   const emailProblem = await emailGuest({ ...card, name: guest.name, email: guest.email, code: row.guest.code });
-  if (!emailProblem) await db.update(guests).set({ emailedAt: new Date() }).where(eq(guests.id, guestId));
+  if (!emailProblem) {
+    await db.transaction(async (tx) => {
+      await tx.update(guests).set({ emailedAt: new Date() }).where(eq(guests.id, guestId));
+      await record(tx, { action: "guests.email", eventId: guest.eventId, details: guest.name });
+    });
+  }
   return { ok: true, emailProblem };
 }
 

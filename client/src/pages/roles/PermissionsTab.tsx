@@ -1,23 +1,17 @@
-import { isLocked, type Permission, permissionSchema, type Role } from "@fest/shared";
+import { isLocked, type Permission, permissionLabels, permissionSchema, type Role } from "@fest/shared";
 import { useChangePermission } from "../../lib/roles";
 
-const details: Record<Permission, { label: string; description: string }> = {
-  canGetPasses: { label: "Get event passes", description: "Get a digital pass for an event." },
-  canUseWallet: { label: "Use wallet", description: "Buy coupons and pay with the balance." },
-  canRequestRooms: { label: "Request rooms", description: "Ask to book a room or auditorium." },
-  canManageEvents: {
-    label: "Manage own events",
-    description: "Create events, ask for guests and let people in.",
-  },
-  canRedeemCoupons: { label: "Redeem coupons", description: "Take payments from wallets at a stall, and refund them." },
-  canApproveBookings: {
-    label: "Approve bookings",
-    description: "Approve or reject room requests made by other people.",
-  },
-  canCheckInGuests: { label: "Scan at the main gate", description: "Let attendees in and out, and let in guests from outside." },
-  canSeeGateHistory: { label: "See the main gate history", description: "Who went in and out, when, and who scanned them." },
-  canViewDashboard: { label: "View dashboard", description: "See bookings, sales and footfall for the whole fest." },
-  canManageUsers: { label: "Manage users and roles", description: "Use this page." },
+const descriptions: Record<Permission, string> = {
+  canGetPasses: "Get a digital pass for an event.",
+  canUseWallet: "Buy coupons and pay with the balance.",
+  canRequestRooms: "Ask to book a room or auditorium.",
+  canManageEvents: "Create events, ask for guests and let people in.",
+  canRedeemCoupons: "Take payments from wallets at a stall, and refund them.",
+  canApproveBookings: "Approve or reject room requests made by other people.",
+  canCheckInGuests: "Let attendees in and out, and let in guests from outside.",
+  canSeeGateHistory: "Who went in and out, when, and who scanned them.",
+  canViewDashboard: "See bookings, sales and footfall for the whole fest.",
+  canManageUsers: "Use this page.",
 };
 
 export function PermissionsTab({ role }: { role: Role }) {
@@ -39,7 +33,8 @@ export function PermissionsTab({ role }: { role: Role }) {
         {permissionSchema.options.map((permission) => (
           <li key={permission}>
             <PermissionSwitch
-              {...details[permission]}
+              label={permissionLabels[permission]}
+              description={descriptions[permission]}
               on={role.permissions[permission]}
               locked={isLocked(role.name, permission)}
               busy={change.isPending}

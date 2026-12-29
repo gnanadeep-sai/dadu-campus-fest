@@ -1,3 +1,4 @@
+import type { ActivityChange } from "@fest/shared";
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
@@ -7,6 +8,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
@@ -482,5 +484,40 @@ export const passes = pgTable(
     index("passes_checked_in_idx").on(t.eventId, t.checkedInAt),
     check("passes_people", sql`${t.people} between 1 and 6`),
     check("passes_check_in_recorded", sql`(${t.checkedInAt} is null) = (${t.checkedInBy} is null)`),
+  ],
+);
+
+// Who did what, and when. Lines are only ever added: a trigger in the migration refuses changing or
+// deleting them. There are no foreign keys on purpose. The names are copies from that moment, so a
+// line stays the same when the person, event or venue is renamed or removed.
+export const activity = pgTable(
+  "activity",
+  {
+    id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    at: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    action: text().notNull(), // one of activityGroups in shared/src/activity.ts
+    refused: boolean().notNull().default(false),
+    actorId: uuid("actor_id"), // empty when nobody was signed in
+    actorName: text("actor_name"),
+    actorRole: text("actor_role"),
+    personId: uuid("person_id"), // whom it happened to, when that is someone else
+    personName: text("person_name"),
+    eventId: uuid("event_id"),
+    eventName: text("event_name"),
+    venueId: uuid("venue_id"),
+    venueName: text("venue_name"),
+    amountPaise: integer("amount_paise"),
+    details: text(),
+    changes: jsonb().$type<ActivityChange[]>().notNull().default([]),
+    // Only made-up people are in it, so the demo admin may see it.
+    madeUp: boolean("made_up").notNull(),
+  },
+  (t) => [
+    index("activity_at_idx").on(t.at, t.id),
+    index("activity_actor_idx").on(t.actorId, t.at),
+    index("activity_person_idx").on(t.personId, t.at),
+    index("activity_event_idx").on(t.eventId, t.at),
+    index("activity_venue_idx").on(t.venueId, t.at),
+    index("activity_action_idx").on(t.action, t.at),
   ],
 );

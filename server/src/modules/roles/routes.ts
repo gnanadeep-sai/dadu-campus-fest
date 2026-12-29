@@ -1,10 +1,11 @@
-import { addMembersSchema, changePermissionSchema, chooseNameSchema, changeRolesSchema, entryTimesSchema, importMembersSchema, isLocked, LIMITS, pageNumber, newRoleSchema, selectedPeopleSchema } from "@fest/shared";
-import { eq } from "drizzle-orm";
+import { addMembersSchema, changePermissionSchema, chooseNameSchema, changeRolesSchema, entryTimesSchema, importMembersSchema, isLocked, LIMITS, pageNumber, permissionLabels, newRoleSchema, selectedPeopleSchema } from "@fest/shared";
+import { and, eq, ne } from "drizzle-orm";
 import { type Request, type Response, Router } from "express";
 import { z } from "zod";
 import { db } from "../../db";
 import { dbErrorCode, STILL_IN_USE, UNIQUE_VIOLATION } from "../../db/errors";
 import { roles } from "../../db/schema";
+import { record } from "../activity/record";
 import { isDemoAdmin } from "../auth/demo";
 import { changeTimes } from "../main-gate/attendees";
 import { importMembers } from "./import";
@@ -40,7 +41,11 @@ rolesRouter.post("/", async (req, res) => {
   const body = newRoleSchema.safeParse(req.body);
   if (!body.success) return fail(res, 400, body.error.issues[0]?.message ?? "Invalid role");
   try {
-    const [created] = await db.insert(roles).values({ name: body.data.name }).returning({ id: roles.id });
+    const created = await db.transaction(async (tx) => {
+      const [role] = await tx.insert(roles).values({ name: body.data.name }).returning({ id: roles.id });
+      await record(tx, { action: "roles.add", details: body.data.name });
+      return role;
+    });
     res.status(201).json(await findRole(created?.id));
   } catch (err) {
     if (dbErrorCode(err) !== UNIQUE_VIOLATION) throw err;
@@ -67,10 +72,12 @@ rolesRouter.patch("/:id", async (req, res) => {
   if (isLocked(role.name, permission)) {
     return fail(res, 403, "This permission cannot be changed for this role");
   }
-  await db
-    .update(roles)
-    .set({ [permission]: allowed })
-    .where(eq(roles.id, role.id));
+  await db.transaction(async (tx) => {
+    // Only if it is different, so that pressing it twice is one line in the log.
+    const changed = await tx.update(roles).set({ [permission]: allowed }).where(and(eq(roles.id, role.id), ne(roles[permission], allowed))).returning({ id: roles.id });
+    const say = (on: boolean) => (on ? "Allowed" : "Not allowed");
+    if (changed.length > 0) await record(tx, { action: "roles.permission", details: role.name, changes: [{ what: permissionLabels[permission], before: say(!allowed), after: say(allowed) }] });
+  });
   const updated = await findRole(role.id);
   if (!updated) return fail(res, 404, ROLE_GONE);
   res.json(updated);
@@ -81,7 +88,10 @@ rolesRouter.delete("/:id", async (req, res) => {
   if (!role) return fail(res, 404, ROLE_GONE);
   if (role.builtIn) return fail(res, 403, "Built-in roles cannot be deleted");
   try {
-    await db.delete(roles).where(eq(roles.id, role.id));
+    await db.transaction(async (tx) => {
+      await tx.delete(roles).where(eq(roles.id, role.id));
+      await record(tx, { action: "roles.delete", details: role.name });
+    });
     res.json(null);
   } catch (err) {
     if (!STILL_IN_USE.includes(dbErrorCode(err) ?? "")) throw err;

@@ -4,22 +4,36 @@ import { readCsv } from "../../csv";
 import { db } from "../../db";
 import { dbErrorCode, UNIQUE_VIOLATION } from "../../db/errors";
 import { bookings, venues } from "../../db/schema";
+import { changesBetween, record } from "../activity/record";
 import { type Outcome, refuse, type Refusal } from "../bookings/bookings";
 
 export const listVenues = () => db.select().from(venues).orderBy(asc(venues.name));
 
+const readable = ({ name, capacity }: NewVenue) => ({ Name: name, Capacity: String(capacity) });
+
 const nameTaken = (name: string) => refuse(409, `There is already a venue called ${name}`);
 
 export async function addVenue(wanted: NewVenue): Promise<Outcome> {
-  const [added] = await db.insert(venues).values(wanted).onConflictDoNothing().returning({ id: venues.id });
-  return added ? { ok: true, id: added.id } : nameTaken(wanted.name);
+  return db.transaction(async (tx) => {
+    const [added] = await tx.insert(venues).values(wanted).onConflictDoNothing().returning({ id: venues.id });
+    if (!added) return nameTaken(wanted.name);
+    await record(tx, { action: "venues.add", venueId: added.id, details: `${wanted.capacity} people` });
+    return { ok: true, id: added.id };
+  });
 }
 
 // Bookings are kept when a room gets smaller. Returns how many no longer fit.
 export async function changeVenue(id: string, wanted: NewVenue): Promise<{ ok: true; bookingsTooLarge: number } | Refusal> {
   try {
-    const [changed] = await db.update(venues).set(wanted).where(eq(venues.id, id)).returning({ id: venues.id });
-    if (!changed) return refuse(404, "This venue no longer exists");
+    const found = await db.transaction(async (tx) => {
+      const [before] = await tx.select().from(venues).where(eq(venues.id, id)).for("update");
+      if (!before) return false;
+      await tx.update(venues).set(wanted).where(eq(venues.id, id));
+      const changes = changesBetween(readable(before), readable(wanted));
+      if (changes.length > 0) await record(tx, { action: "venues.change", venueId: id, changes });
+      return true;
+    });
+    if (!found) return refuse(404, "This venue no longer exists");
   } catch (err) {
     if (dbErrorCode(err) === UNIQUE_VIOLATION) return nameTaken(wanted.name);
     throw err;
@@ -80,7 +94,10 @@ export async function importVenues(csv: string): Promise<{ results: VenueResult[
       const venue = existing.get(name.toLowerCase());
       if (!venue) {
         const [added] = await tx.insert(venues).values(read.data).onConflictDoNothing().returning({ id: venues.id });
-        if (added) say("added", "Added");
+        if (added) {
+          await record(tx, { action: "venues.add", venueId: added.id, details: `${read.data.capacity} people, from a file` });
+          say("added", "Added");
+        }
         else say("failed", "Someone else just added this venue");
       } else if (venue.capacity === read.data.capacity) {
         say("unchanged", "Already correct");
@@ -89,6 +106,7 @@ export async function importVenues(csv: string): Promise<{ results: VenueResult[
         say("failed", `A booking for ${largest.get(venue.id)} people would no longer fit. Edit this room by hand to change it anyway`);
       } else {
         await tx.update(venues).set({ capacity: read.data.capacity }).where(eq(venues.id, venue.id));
+        await record(tx, { action: "venues.change", venueId: venue.id, details: "From a file", changes: changesBetween(readable(venue), readable({ ...venue, capacity: read.data.capacity })) });
         say("changed", "Changed");
       }
     }

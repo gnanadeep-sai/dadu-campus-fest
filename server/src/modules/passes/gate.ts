@@ -5,6 +5,7 @@ import { db } from "../../db";
 import { personName } from "../../db/person-name";
 import { bookings, eventHelpers, events, passes, users, venues } from "../../db/schema";
 import { shortTime } from "../../short-time";
+import { record, thisIsAbout } from "../activity/record";
 import { refuse, type Refusal } from "../bookings/bookings";
 import { NO_EVENT, roomOfEvent } from "../events/events";
 
@@ -72,6 +73,7 @@ export async function checkIn(
     .innerJoin(users, eq(users.id, passes.userId))
     .where(eq(passes.code, code));
   if (!found) return refuse(404, "This pass is not valid");
+  thisIsAbout({ personId: found.pass.userId });
   if (found.pass.eventId !== eventId) {
     return refuse(409, `This pass is for another event${found.visibility === "public" ? `: ${found.event}` : ""}`);
   }
@@ -81,11 +83,15 @@ export async function checkIn(
 
   // Only a pass that was not used yet. When two gates scan the same one together, PostgreSQL makes
   // the second wait, and then it no longer matches.
-  const [used] = await db
-    .update(passes)
-    .set({ checkedInAt: new Date(), checkedInBy: scannerId })
-    .where(and(eq(passes.id, found.pass.id), isNull(passes.checkedInAt)))
-    .returning();
+  const used = await db.transaction(async (tx) => {
+    const [pass] = await tx
+      .update(passes)
+      .set({ checkedInAt: new Date(), checkedInBy: scannerId })
+      .where(and(eq(passes.id, found.pass.id), isNull(passes.checkedInAt)))
+      .returning();
+    if (pass) await record(tx, { action: "passes.scan", personId: pass.userId, eventId, details: pass.people > 1 ? `Up to ${pass.people} people` : null });
+    return pass;
+  });
   if (used?.checkedInAt) {
     return { ok: true, person: { id: used.id, name: found.name, people: used.people, checkedInAt: used.checkedInAt.toISOString() } };
   }

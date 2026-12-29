@@ -4,6 +4,8 @@ import { alias } from "drizzle-orm/pg-core";
 import { db, type Transaction } from "../../db";
 import { dbErrorCode, OVERLAP } from "../../db/errors";
 import { personName } from "../../db/person-name";
+import { shortTime, timeRange } from "../../short-time";
+import { changesBetween, record } from "../activity/record";
 import { bookings, events, festSettings, flexibleRequests, users, venues } from "../../db/schema";
 
 // Either it worked, or the reason it did not, with the HTTP status to send.
@@ -105,7 +107,11 @@ export function saveSettings({ flexible, accepting }: ChangeBookingSettings): Pr
     if (waiting > 0) {
       return refuse(409, `${waiting} ${waiting === 1 ? "request is" : "requests are"} still waiting. Decide on every request before switching`);
     }
-    await tx.update(festSettings).set({ flexibleBookings: flexible ?? now.flexibleBookings, acceptingRequests: accepting ?? now.acceptingRequests });
+    const next = { flexibleBookings: flexible ?? now.flexibleBookings, acceptingRequests: accepting ?? now.acceptingRequests };
+    await tx.update(festSettings).set(next);
+    const readable = (settings: typeof next) => ({ "Kind of request": settings.flexibleBookings ? "Flexible" : "Normal", "New requests": settings.acceptingRequests ? "Accepted" : "Stopped" });
+    const changes = changesBetween(readable(now), readable(next));
+    if (changes.length > 0) await record(tx, { action: "settings.requests", changes });
     return { ok: true };
   });
 }
@@ -170,6 +176,7 @@ export async function addBooking(userId: string, wanted: NewBooking): Promise<Ou
       })
       .returning({ id: bookings.id });
     if (!added) throw new Error("The request was not saved");
+    await record(tx, { action: "rooms.request", eventId: open.event.id, venueId: room.id, details: `${timeRange(startsAt, endsAt)}, ${wanted.headcount} people` });
     return { ok: true, id: added.id };
   });
 }
@@ -178,7 +185,13 @@ export async function addBooking(userId: string, wanted: NewBooking): Promise<Ou
 export async function saveWindow(wanted: BookingWindow): Promise<number> {
   const opens = new Date(wanted.opensAt);
   const closes = new Date(wanted.closesAt);
-  await db.update(festSettings).set({ bookingsOpenAt: opens, bookingsCloseAt: closes });
+  await db.transaction(async (tx) => {
+    const [before] = await tx.select().from(festSettings).for("update");
+    await tx.update(festSettings).set({ bookingsOpenAt: opens, bookingsCloseAt: closes });
+    if (!before) return;
+    const changes = changesBetween({ Start: shortTime(before.bookingsOpenAt), End: shortTime(before.bookingsCloseAt) }, { Start: shortTime(opens), End: shortTime(closes) });
+    if (changes.length > 0) await record(tx, { action: "settings.hours", changes });
+  });
   const [outside] = await db
     .select({ total: count() })
     .from(bookings)
@@ -258,7 +271,16 @@ export async function decideBooking(id: string, deciderId: string, decision: Dec
             gt(bookings.startsAt, new Date()),
           ),
         )
-        .returning({ id: bookings.id });
+        .returning();
+      if (row) {
+        await record(tx, {
+          action: decision.status === "approved" ? "rooms.approve" : "rooms.reject",
+          personId: row.requestedBy,
+          eventId: row.eventId,
+          venueId: row.venueId,
+          details: [timeRange(row.startsAt, row.endsAt), row.rejectionReason].filter(Boolean).join(" · "),
+        });
+      }
       return row;
     });
     if (decided) return { ok: true, id };
@@ -279,11 +301,15 @@ export async function decideBooking(id: string, deciderId: string, decision: Dec
 // Only your own, and only before it starts. The time becomes free again.
 export async function cancelBooking(id: string, userId: string): Promise<Outcome> {
   const own = and(eq(bookings.id, id), eq(bookings.requestedBy, userId), ne(bookings.status, "blocked"));
-  const [cancelled] = await db
-    .update(bookings)
-    .set({ status: "cancelled" })
-    .where(and(own, inArray(bookings.status, ["pending", "approved"]), gt(bookings.startsAt, new Date())))
-    .returning({ id: bookings.id });
+  const cancelled = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(bookings)
+      .set({ status: "cancelled" })
+      .where(and(own, inArray(bookings.status, ["pending", "approved"]), gt(bookings.startsAt, new Date())))
+      .returning();
+    if (row) await record(tx, { action: "rooms.cancel", eventId: row.eventId, venueId: row.venueId, details: timeRange(row.startsAt, row.endsAt) });
+    return row;
+  });
   if (cancelled) return { ok: true, id };
 
   const [booking] = await db.select().from(bookings).where(own);
@@ -348,6 +374,16 @@ export async function blockRooms(adminId: string, wanted: NewBlock): Promise<({ 
         .update(bookings)
         .set({ status: "cancelled", cancellationReason: wanted.reason })
         .where(and(inArray(bookings.id, toCancel), eq(bookings.status, "approved")));
+      await record(
+        tx,
+        taken.map(({ booking }) => ({
+          action: "rooms.cancel",
+          personId: booking.requestedBy,
+          eventId: booking.eventId,
+          venueId: booking.venueId,
+          details: `${timeRange(booking.startsAt, booking.endsAt)} · To block the room: ${wanted.reason}`,
+        })),
+      );
     }
 
     // Blocks that overlap the new one are replaced by a single block that covers them all:
@@ -373,14 +409,15 @@ export async function blockRooms(adminId: string, wanted: NewBlock): Promise<({ 
         };
       }),
     );
+    await record(tx, rooms.map((room) => ({ action: "rooms.block", venueId: room.id, details: `${timeRange(startsAt, endsAt)} · ${wanted.reason}` })));
     return { ok: true, blocked: true, inTheWay: [] };
   });
 }
 
 export async function unblockRoom(id: string): Promise<boolean> {
-  const removed = await db
-    .delete(bookings)
-    .where(and(eq(bookings.id, id), eq(bookings.status, "blocked")))
-    .returning({ id: bookings.id });
-  return removed.length > 0;
+  return db.transaction(async (tx) => {
+    const [removed] = await tx.delete(bookings).where(and(eq(bookings.id, id), eq(bookings.status, "blocked"))).returning();
+    if (removed) await record(tx, { action: "rooms.unblock", venueId: removed.venueId, details: `${timeRange(removed.startsAt, removed.endsAt)} · ${removed.purpose}` });
+    return removed !== undefined;
+  });
 }

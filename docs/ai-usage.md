@@ -437,5 +437,12 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **Tested by the AI:** all tests, including one QR scanned five times at once; entry, exit and the CSV times in the browser on desktop, the pages at phone size. **Not tested:** a real camera.
 - **Developer review:** pending.
 
+### 2026-12-29: Activity log
+- **Prompts:** 295 to 297, after an audit of the whole app (prompt 294, no code changed). Logging every single action with extensive filters, like a Discord mod log, is the developer's idea.
+- **AI produced:** migration `0032`, the recording in every action, refused attempts, the Log page and its filters, filling the log from older data, and tests.
+- **AI choices to review:** only people who manage users see it; lines can never be deleted; refused attempts are kept but typing mistakes are not; the demo admin sees made-up people only.
+- **Tested by the AI:** all tests, including a line that is undone with its action and eight people at once; the page and filters in the browser on desktop and at phone size.
+- **Developer review:** pending.
+
 ## Chat links
 To be added by the developer.

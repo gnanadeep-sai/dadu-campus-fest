@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db, type Transaction } from "../../db";
 import { eventHelpers, passes, roles, users } from "../../db/schema";
 import { randomCode } from "../../random-code";
+import { record, thisIsAbout } from "../activity/record";
 import { isDemoAccount, isMadeUp } from "../auth/demo";
 import { type Outcome, refuse, type Refusal } from "../bookings/bookings";
 import { refundPasses } from "../wallet/wallet";
@@ -54,7 +55,9 @@ export function addPeople(club: CurrentUser, eventId: string, emails: string[]):
       const holders = await tx.select({ id: passes.userId }).from(passes).where(and(eq(passes.eventId, eventId), inArray(passes.userId, userIds)));
       const newIds = userIds.filter((userId) => !holders.some(({ id }) => id === userId));
       if (newIds.length === 0) return [];
-      return tx.insert(passes).values(newIds.map((userId) => ({ eventId, userId, people: open.event.peoplePerPass, code: randomCode() }))).returning({ id: passes.userId });
+      const given = await tx.insert(passes).values(newIds.map((userId) => ({ eventId, userId, people: open.event.peoplePerPass, code: randomCode() }))).returning({ id: passes.userId });
+      await record(tx, given.map(({ id }) => ({ action: "passes.give", personId: id, eventId })));
+      return given;
     });
     return { ok: true, results };
   });
@@ -68,9 +71,11 @@ export function removePerson(club: CurrentUser, eventId: string, passId: string)
     // Locked, so nobody can be let in with it until it is gone.
     const [pass] = await tx.select().from(passes).where(and(eq(passes.id, passId), eq(passes.eventId, eventId))).for("update");
     if (!pass) return refuse(404, "This pass no longer exists");
+    thisIsAbout({ personId: pass.userId });
     if (pass.checkedInAt) return refuse(409, "This pass was already used");
     if (pass.paymentId) await refundPasses(tx, eq(passes.id, passId));
     await tx.delete(passes).where(eq(passes.id, passId));
+    await record(tx, { action: "passes.remove", personId: pass.userId, eventId });
     return { ok: true, id: passId };
   });
 }
@@ -81,9 +86,11 @@ export function addHelpers(club: CurrentUser, eventId: string, emails: string[])
     const open = await lockOwn(tx, club.id, eventId);
     if (!open.ok) return open;
     const texts = { done: "Can scan passes now", already: "Can already scan passes", unknown: "Has no account, so they cannot sign in to scan" };
-    const results = await addByEmail(tx, club, emails, texts, (userIds) =>
-      tx.insert(eventHelpers).values(userIds.map((userId) => ({ eventId, userId }))).onConflictDoNothing().returning({ id: eventHelpers.userId }),
-    );
+    const results = await addByEmail(tx, club, emails, texts, async (userIds) => {
+      const added = await tx.insert(eventHelpers).values(userIds.map((userId) => ({ eventId, userId }))).onConflictDoNothing().returning({ id: eventHelpers.userId });
+      await record(tx, added.map(({ id }) => ({ action: "events.helper-add", personId: id, eventId })));
+      return added;
+    });
     return { ok: true, results };
   });
 }
@@ -92,7 +99,8 @@ export function removeHelper(club: CurrentUser, eventId: string, userId: string)
   return db.transaction(async (tx) => {
     const open = await lockOwn(tx, club.id, eventId);
     if (!open.ok) return open;
-    await tx.delete(eventHelpers).where(and(eq(eventHelpers.eventId, eventId), eq(eventHelpers.userId, userId)));
+    const removed = await tx.delete(eventHelpers).where(and(eq(eventHelpers.eventId, eventId), eq(eventHelpers.userId, userId))).returning();
+    if (removed.length > 0) await record(tx, { action: "events.helper-remove", personId: userId, eventId });
     return { ok: true, id: userId };
   });
 }

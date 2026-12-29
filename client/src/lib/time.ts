@@ -7,6 +7,7 @@ const DAY = 24 * HOUR;
 
 const isoDay = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
 const clock = new Intl.DateTimeFormat("en-IN", { timeZone, hour: "numeric", minute: "2-digit" });
+const exactClock = new Intl.DateTimeFormat("en-IN", { timeZone, hour: "numeric", minute: "2-digit", second: "2-digit" });
 const dayMonth = new Intl.DateTimeFormat("en-IN", { timeZone, day: "numeric", month: "short" });
 const weekday = new Intl.DateTimeFormat("en-IN", { timeZone, weekday: "short" });
 const formTime = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit" });
@@ -21,6 +22,8 @@ export const addDays = (day: string, days: number) => dayOf(new Date(istTime(day
 const nextFullHour = () => new Date((Math.ceil(Date.now() / HOUR - 0.5) + 0.5) * HOUR);
 
 export const formatTime = (iso: string) => clock.format(new Date(iso));
+// "6:30:05 pm", where the order of things matters
+export const formatExactTime = (iso: string) => exactClock.format(new Date(iso));
 // "26 Dec, Sat"
 export const formatDay = (iso: string) => `${dayMonth.format(new Date(iso))}, ${weekday.format(new Date(iso))}`;
 
