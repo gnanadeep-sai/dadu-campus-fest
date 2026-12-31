@@ -4,3 +4,4 @@ dist/
 *.log
 *.tsbuildinfo
 .claude/settings.local.json
+pitch/campus-fest-pitch.mp4

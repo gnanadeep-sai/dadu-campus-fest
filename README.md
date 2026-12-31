@@ -21,12 +21,15 @@ Open http://localhost:5173.
 
 Google login needs `GOOGLE_CLIENT_ID` in `.env`. Put your Google email in `ADMIN_EMAILS` to become an admin, restart, then sign in.
 
+To see a fest in full swing, run `npm run db:simulate` in place of the seed. **It empties the local database first**, then fills it with about 1,200 made-up people, a finished first day and a second day that is on now.
+
 To try every role without a Google account, set `DEMO_LOGIN=on` in `.env` and use the demo buttons on the login page.
 
 Run the tests with `npm test` (the database must be running).
 
 ## Documents
 
+- [Pitch video, five minutes](pitch/campus-fest-pitch-small.mp4)
 - [Architecture](docs/architecture.md)
 - [Security and failure note](docs/security.md)
 - [Putting it online](docs/deployment.md)

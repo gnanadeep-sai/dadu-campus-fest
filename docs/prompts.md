@@ -3123,6 +3123,106 @@ how many fucking times do i tell u not to give a fuck about the demo account
 give a log out elsewhere button inside the profile
 ```
 
+## Pitch video session, 2026-12-31
+
+A second session that ran beside the main one.
+
+**V1.** 22:03
+```text
+one of the deliverables is a 5min pitch right
+```
+
+**V2.** 22:04
+```text
+can u record the video for the pitch?
+```
+
+**V3.** 22:05
+```text
+yea i mean u can do an animation of the scan
+```
+
+**V4.** 22:08
+```text
+so before that, tell me the video plan. i want it to be edited and tell as if we did something insane yk basically selling our product. and i want you to remove the existing data from the database. populate with realistic data and basically simulate a fest which finished lets say one of the days. you can modify the fest dates if you want. also should show the security measures and load measures we took.
+```
+
+**V5.** 22:11
+```text
+Go ahead
+Commit, back up, clear, simulate the fest, load test, then make the video
+```
+
+**V6.** 22:11
+```text
+there is no need for a backup it is bullshit data anyways
+```
+
+**V7.** 22:12
+```text
+give me a detailed plan of what goes on in the video before making it
+```
+
+**V8.** 22:20
+```text
+6 is too less of substantial work for one 20% of the video
+```
+
+**V9.** 22:22
+```text
+maybe also include a bit of the security aspect. make it formal with bullets
+```
+
+**V10.** 22:25
+```text
+i prefer having actual screen recordings
+```
+
+**V11.** 22:27
+```text
+yea u can obv have overlays on the video and zooms and cuts
+```
+
+**V12.** 22:28
+```text
+emphasize on the control the admin has
+```
+
+**V13.** 22:37
+```text
+record on dark mode
+```
+
+**V14.** 22:38
+```text
+you can spawn multiple agents, no
+```
+
+**V15.** 22:39
+```text
+yea as images are captured u can start editing that part and each part can be captured by a different agent
+```
+
+**V16.** 23:12
+```text
+the music changes at the cuts. there are parts where it is zoomed in to not find where the cursor is. the dropdowns are controlled using keyboard which doesnt show what happens. clarity is missing at places
+```
+
+**V17.** 23:15
+```text
+also the qr is inverted
+```
+
+**V18.** 23:36
+```text
+forget fest pulse. upcoming features will be images in events and stalls. biometric for payments on mobile, using mail for important alerts, map of campus with venues.
+```
+
+**V19.** 23:39
+```text
+the sequence during block rooms has the menu cut off
+```
+
 ## Side chat, 2026-12-25
 
 A side chat split off from the main session.

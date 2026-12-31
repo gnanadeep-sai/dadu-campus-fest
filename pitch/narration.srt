@@ -1,0 +1,259 @@
+1
+00:00:01,000 --> 00:00:03,470
+Picture the week before the fest.
+
+2
+00:00:03,820 --> 00:00:05,937
+Room requests in one chat.
+
+3
+00:00:06,287 --> 00:00:07,698
+Payments in another.
+
+4
+00:00:08,048 --> 00:00:11,929
+The guest list in a spreadsheet. Three versions of it.
+
+5
+00:00:12,279 --> 00:00:14,749
+Two clubs want the same hall.
+
+6
+00:00:15,099 --> 00:00:18,627
+And nobody can say what is happening right now.
+
+7
+00:00:18,977 --> 00:00:21,800
+There has to be a better way.
+
+8
+00:00:26,000 --> 00:00:28,264
+This is Campus Fest.
+
+9
+00:00:28,614 --> 00:00:34,499
+One platform for everyone who attends, organises, sells, or runs the fest.
+
+10
+00:00:34,849 --> 00:00:40,281
+What you see here is a simulated fest, with made-up people.
+
+11
+00:00:40,631 --> 00:00:43,800
+The platform behind it is real.
+
+12
+00:00:45,600 --> 00:00:47,500
+Let's start with rooms.
+
+13
+00:00:47,700 --> 00:00:50,000
+Usually, clubs fight over slots.
+
+14
+00:00:50,200 --> 00:00:53,600
+Here, each club says what it can accept.
+
+15
+00:00:53,800 --> 00:00:57,800
+How long. How early. How late. Which rooms it prefers.
+
+16
+00:00:58,000 --> 00:01:00,200
+Then a coordinator takes over.
+
+17
+00:01:00,400 --> 00:01:01,900
+They set priorities.
+
+18
+00:01:03,000 --> 00:01:06,000
+They fix one booking by hand.
+
+19
+00:01:11,600 --> 00:01:14,000
+And they press: Find a plan.
+
+20
+00:01:14,300 --> 00:01:19,000
+The platform tries many plans, and keeps the best one it finds.
+
+21
+00:01:19,200 --> 00:01:24,300
+It moves clubs only to times and rooms they said they accept.
+
+22
+00:01:24,500 --> 00:01:27,000
+The timeline fills up. No clashes.
+
+23
+00:01:27,200 --> 00:01:29,400
+But nothing is booked yet.
+
+24
+00:01:29,600 --> 00:01:34,000
+A person checks the draft, and a person approves it.
+
+25
+00:01:36,000 --> 00:01:37,463
+Now, lunch.
+
+26
+00:01:37,813 --> 00:01:44,643
+A student scans the stall's code, types the price, and holds to pay.
+
+27
+00:01:44,993 --> 00:01:48,407
+The stall sees it within seconds.
+
+28
+00:01:48,757 --> 00:01:53,635
+No cash. No change. No screenshots to argue about.
+
+29
+00:01:53,985 --> 00:01:57,400
+The same wallet buys event passes.
+
+30
+00:01:57,750 --> 00:02:01,165
+Pick an event. Hold to pay.
+
+31
+00:02:01,515 --> 00:02:05,417
+And the tick turns into your ticket.
+
+32
+00:02:05,767 --> 00:02:10,645
+One pass, one QR, scanned once at the event.
+
+33
+00:02:10,995 --> 00:02:18,800
+And if a club cancels an event before it starts, everyone who paid is refunded.
+
+34
+00:02:21,000 --> 00:02:25,895
+Guests from outside need a yes from an admin.
+
+35
+00:02:26,245 --> 00:02:30,162
+Once approved, they get their own QR.
+
+36
+00:02:30,512 --> 00:02:34,428
+At the main gate, it is scanned.
+
+37
+00:02:34,778 --> 00:02:36,247
+Welcome in.
+
+38
+00:02:36,597 --> 00:02:40,023
+Someone tries the same code again?
+
+39
+00:02:40,373 --> 00:02:43,800
+Refused. And the gate sees why.
+
+40
+00:02:46,000 --> 00:02:51,108
+A fest is a crowd, so we tested one.
+
+41
+00:02:51,458 --> 00:02:57,076
+Five hundred simulated people. One hundred passes. The same moment.
+
+42
+00:02:57,426 --> 00:03:02,534
+Exactly one hundred were sold. Only those buyers paid.
+
+43
+00:03:02,884 --> 00:03:06,970
+Double bookings are refused by PostgreSQL itself.
+
+44
+00:03:07,320 --> 00:03:11,406
+A payment sent twice is charged once.
+
+45
+00:03:11,756 --> 00:03:14,820
+A guest's QR admits once.
+
+46
+00:03:15,170 --> 00:03:21,810
+And every refused attempt to change something is written to a log.
+
+47
+00:03:22,160 --> 00:03:28,800
+The key rules hold in the database, not just on the screen.
+
+48
+00:03:31,000 --> 00:03:34,435
+And above all of it: the admin.
+
+49
+00:03:34,700 --> 00:03:40,300
+One live dashboard. Sales, rooms in use, people let in, decisions waiting.
+
+50
+00:03:41,400 --> 00:03:46,200
+Change what a role may do, and it applies immediately.
+
+51
+00:03:47,900 --> 00:03:53,000
+Give someone a new role, and their access changes with it.
+
+52
+00:03:54,900 --> 00:03:59,400
+Block a room, with a reason everyone can see.
+
+53
+00:04:03,300 --> 00:04:07,000
+Stop new room requests with one switch.
+
+54
+00:04:08,700 --> 00:04:13,600
+Changed your mind about a guest? Revoke their QR before they arrive.
+
+55
+00:04:13,900 --> 00:04:16,600
+And trace it all. Who did what, and when.
+
+56
+00:04:16,800 --> 00:04:18,900
+A log nobody can edit in the app.
+
+57
+00:04:19,000 --> 00:04:20,000
+That is control.
+
+58
+00:04:21,000 --> 00:04:25,400
+The old way: chats, spreadsheets, and hope.
+
+59
+00:04:25,750 --> 00:04:30,700
+The new way: one place, where every booking, payment and entry has a record.
+
+60
+00:04:31,000 --> 00:04:34,300
+Next come photos for every event and stall.
+
+61
+00:04:34,500 --> 00:04:38,000
+Paying with your fingerprint or face. Important alerts by email.
+
+62
+00:04:38,200 --> 00:04:41,500
+And a campus map that shows every venue.
+
+63
+00:04:46,500 --> 00:04:48,000
+Campus Fest.
+
+64
+00:04:48,800 --> 00:04:50,500
+One platform.
+
+65
+00:04:51,000 --> 00:04:53,500
+The whole fest.

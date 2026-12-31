@@ -602,5 +602,15 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **Tested by the AI:** all tests, types and build; in the browser with two real sign-ins.
 - **Developer review:** pending.
 
+### 2026-12-31: Pitch video and a simulated fest
+- **Prompt:** make the five-minute pitch as an edited video of real screen recordings, in dark mode, with overlays and zooms; replace the local data with a fest whose first day is over; show security, load and the admin's control.
+- **AI produced:** `server/src/db/simulate-fest.ts` (`npm run db:simulate`), the recordings, the edit, the captions, the narration text and the music mix. Two helper agents made the editing tool and the narration.
+- **AI choices to review:** all wording in the video and narration. The waiting time in the load test is shown twice as fast, and the video says so. People and sales are simulated, and the video says so.
+- **Measured for the video, on the developer's laptop:** 500 people asked for the last 100 passes at once: 100 sold, 400 refused, no errors, Rs 10,000 taken, all answered in 7.4 s. Ten approvals for one room at once: 1 accepted. One payment sent five times: charged once.
+- **Second version, after the developer's feedback:** one music track throughout, the cursor always in frame, dropdowns opened with the mouse, a larger app window, and the camera picture no longer mirrored. The open dropdowns are drawn with recording-only styling, because a browser's own menus cannot be recorded.
+- **Fixed in the app because of the video:** the "More" menu on the room calendar was partly hidden behind the date header (`Popover.tsx`). Types and build checked, and tried in the browser.
+- **Not tried:** a real phone camera. The scans in the video use the app's real scanner with a prepared camera picture.
+- **Developer review:** pending.
+
 ## Chat links
 To be added by the developer.

@@ -19,7 +19,7 @@ Do not swap in Next.js, Prisma or MongoDB.
 
 ## Commands
 `npm run db:up`, `npm run dev`, `npm run typecheck`, `npm test`, `npm run build`
-After changing `server/src/db/schema.ts`: `npm run db:generate`, read the SQL, then `npm run db:migrate`. Seed: `npm run db:seed`.
+After changing `server/src/db/schema.ts`: `npm run db:generate`, read the SQL, then `npm run db:migrate`. Seed: `npm run db:seed`. `npm run db:simulate` empties the local database and fills it with a fest where yesterday was day 1.
 
 ## Tests
 `server/test/`, run with Vitest against separate databases, `fest_test` and one copy per worker (`fest_test_1` to `_4`), recreated on every run. Test files run at the same time, so they must not depend on each other. Needs `npm run db:up`. Add tests for every permission, money and booking rule.
@@ -97,13 +97,19 @@ Learning matters as much as shipping. Keep replies calm and short, with one main
 - [ ] The developer goes through `docs/checklist.md` by hand (written 2026-12-30). Ask how it went, and fix what they found
 - [ ] UI/UX polish, after the creative features: clear loading/error/empty messages, accessibility, first-time user walkthrough
 - [x] Load test, request limits, security headers and the one-page note (`docs/security.md`). Demo accounts will not exist in the final version, so do not mention them in the note or limit them further (their decision, 2026-12-31)
-- [ ] Pitch, five minutes
+- [ ] Pitch, five minutes: the video is made (2026-12-31, the 720p copy is in `pitch/`); the developer still records the narration
 - [ ] Deployment on Vercel + Render, at the very end (their decision, 2026-12-26). Settings are written and tested locally; steps in `docs/deployment.md`. Until then, test QR scanning with the laptop camera on localhost
 
 ## After the MVP (do not build earlier)
-1. **Fest Pulse** (main creative feature): live page of what's on now/next and how full each event is, from check-ins vs capacity, suggesting less crowded alternatives. Shows people admitted, not currently inside.
-2. **Decision timeline**: who approved or rejected a request, when and why.
-3. **Activity graph** (their idea, 2026-12-27): activity over about the last 6 hours, counting coupon redemptions and QR scans. Needs the wallet and check-in first; fits next to Fest Pulse.
+Upcoming features (their decision, 2026-12-31; Fest Pulse is dropped, and the pitch names these four):
+1. **Photos** for events and stalls.
+2. **Biometric payments** on phones: fingerprint or face.
+3. **Important alerts by email.**
+4. **Campus map** with the venues.
+
+Earlier ideas, not in the pitch:
+1. **Decision timeline**: who approved or rejected a request, when and why.
+2. **Activity graph** (their idea, 2026-12-27): activity over about the last 6 hours, counting coupon redemptions and QR scans.
 
 ## Known issues
 - With demo login on, the demo admin and coordinator can decide, move, delete and block real people's bookings, and the demo admin can change the booking hours and delete rooms. Decide before going online.
