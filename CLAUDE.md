@@ -96,7 +96,8 @@ Learning matters as much as shipping. Keep replies calm and short, with one main
 - [x] Layout review (their request, 2026-12-30): menu grouped by job, bottom bar on phones, schedule search and filters, new event page, two-step allotment, one Sales page. They declined only C1, a first question "I know the room and time / I'm flexible" in the room request
 - [ ] The developer goes through `docs/checklist.md` by hand (written 2026-12-30). Ask how it went, and fix what they found
 - [ ] UI/UX polish, after the creative features: clear loading/error/empty messages, accessibility, first-time user walkthrough
-- [ ] Security review, small load test, one-page security note, pitch
+- [x] Load test, request limits, security headers and the one-page note (`docs/security.md`). Demo accounts will not exist in the final version, so do not mention them in the note or limit them further (their decision, 2026-12-31)
+- [ ] Pitch, five minutes
 - [ ] Deployment on Vercel + Render, at the very end (their decision, 2026-12-26). Settings are written and tested locally; steps in `docs/deployment.md`. Until then, test QR scanning with the laptop camera on localhost
 
 ## After the MVP (do not build earlier)

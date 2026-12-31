@@ -4,6 +4,7 @@ import express from "express";
 import { db } from "./db";
 import { loadUser, requireLogin, requirePermission } from "./middleware/auth";
 import { errorHandler, notFound } from "./middleware/errors";
+import { limitDemoSignIns, limitEveryone } from "./middleware/request-limit";
 import { watch } from "./modules/activity/refusals";
 import { activityRouter } from "./modules/activity/routes";
 import { allotmentRouter } from "./modules/allotment/routes";
@@ -23,11 +24,15 @@ import { walletRouter } from "./modules/wallet/routes";
 
 export const app = express();
 app.disable("x-powered-by");
+// Vercel and Render pass requests on, so the visitor's own address is in a header. Someone who asks
+// Render directly can make one up; it is only used for limits on people who are not signed in.
+app.set("trust proxy", true);
 app.use(express.json({ limit: "300kb" })); // room for a CSV of 1000 people
 
-// Replies are about one person, so nothing between us and the browser may keep a copy.
+// Replies are about one person, so nothing between us and the browser may keep a copy. They are data,
+// so a browser must never show one as a page. The headers of the page itself are in vercel.json.
 app.use("/api", (_req, res, next) => {
-  res.set("Cache-Control", "no-store");
+  res.set({ "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'" });
   next();
 });
 
@@ -39,6 +44,8 @@ app.get("/api/health", async (_req, res) => {
 // From here on, req.user is the logged-in person, if there is one.
 app.use(cookieParser());
 app.use(loadUser);
+app.use(limitEveryone());
+app.post("/api/auth/demo", limitDemoSignIns());
 app.use(watch); // writes refused attempts in the activity log
 
 app.use("/api/auth", authRouter);

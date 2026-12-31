@@ -1,7 +1,8 @@
 import { formatRupees, type NewPasses, type Pass, passesText } from "@fest/shared";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { bookings, events, passes, users, venues, wallets, walletTransactions } from "../../db/schema";
+import { inTurn } from "../../in-turn";
 import { type Outcome, refuse } from "../../outcome";
 import { randomCode } from "../../random-code";
 import { record } from "../activity/record";
@@ -30,10 +31,31 @@ export async function listPasses(userId: string): Promise<Pass[]> {
   }));
 }
 
+const SOLD_OUT = "All passes for this event are gone. Nothing was paid";
+
+// A quick look without any locks, for the many who come too late for a popular event. A request that
+// already got its passes is not refused here, because it may just be repeated.
+async function isSoldOut({ eventId, requestKey }: NewPasses): Promise<boolean> {
+  const [event] = await db
+    .select({
+      taken: sql<number>`count(${passes.id})`.mapWith(Number),
+      limit: events.passLimit,
+      repeated: sql<boolean>`coalesce(bool_or(${passes.requestKey} = ${requestKey}), false)`,
+    })
+    .from(events)
+    .leftJoin(passes, eq(passes.eventId, events.id))
+    .where(and(eq(events.id, eventId), eq(events.visibility, "public"), eq(events.passesOpen, true), isNull(events.cancelledAt)))
+    .groupBy(events.id);
+  return !!event && event.limit !== null && event.taken >= event.limit && !event.repeated;
+}
+
+export const getPasses = (userId: string, wanted: NewPasses): Promise<Outcome> =>
+  inTurn(wanted.eventId, async () => ((await isSoldOut(wanted)) ? refuse(409, SOLD_OUT) : givePasses(userId, wanted)));
+
 // A pass is kept: only the club can take it away. The size of the room does not limit how many
 // passes are given out, only the club's own limits do. They are available before there is a room, too.
 // Either all the passes someone asks for are given out, or none.
-export function getPasses(userId: string, { eventId, count, pricePaise, people, requestKey }: NewPasses): Promise<Outcome> {
+function givePasses(userId: string, { eventId, count, pricePaise, people, requestKey }: NewPasses): Promise<Outcome> {
   return db.transaction(async (tx) => {
     // Keeps the club from changing the price or cancelling until this is done, and makes everyone
     // who wants a pass for this event wait in line. So the last one is never given out twice, and
@@ -65,7 +87,7 @@ export function getPasses(userId: string, { eventId, count, pricePaise, people, 
     }
     if (event.passLimit !== null) {
       const left = event.passLimit - (await tx.$count(passes, eq(passes.eventId, eventId)));
-      if (left <= 0) return refuse(409, "All passes for this event are gone. Nothing was paid");
+      if (left <= 0) return refuse(409, SOLD_OUT);
       if (count > left) return refuse(409, `Only ${passesText(left)} left for this event. Nothing was paid`);
     }
 

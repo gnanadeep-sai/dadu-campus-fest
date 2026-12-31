@@ -74,6 +74,12 @@ Admins may create more roles. PostgreSQL refuses the last two rows for every rol
 
 A function that can say no returns an `Outcome` (`server/src/outcome.ts`): either `ok`, or a status and a sentence for the person. Where something was already saved in the transaction, it throws `Refused` instead, because throwing is what makes PostgreSQL undo it. The routes send both the same way.
 
+## Limits on requests
+
+- `middleware/request-limit.ts` counts requests per minute in memory, and answers 429 above the limit: 1,000 for each sign-in (not each person, because demo accounts are shared), or for each address without one; 60 demo sign-ins for each address.
+- `in-turn.ts` lets requests for passes of one event wait in a line without holding a database connection. Before, a rush for one event used all 10 connections and everybody else waited too. The locks in PostgreSQL still protect the data.
+- The security headers of the page are in `vercel.json`, those of the API in `app.ts`. A new outside address (a script, picture or font) must be added to `Content-Security-Policy`, or the browser blocks it.
+
 ## Decisions
 
 | Decision | Reason |

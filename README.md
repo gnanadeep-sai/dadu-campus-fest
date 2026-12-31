@@ -28,6 +28,7 @@ Run the tests with `npm test` (the database must be running).
 ## Documents
 
 - [Architecture](docs/architecture.md)
+- [Security and failure note](docs/security.md)
 - [Putting it online](docs/deployment.md)
 - [AI usage disclosure](docs/ai-usage.md)
 

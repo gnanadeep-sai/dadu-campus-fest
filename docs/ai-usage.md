@@ -588,5 +588,12 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **Tested by the AI:** all tests, types and build; 238 kinds of buttons, links and rows pressed in a browser. Not tried on a real phone.
 - **Developer review:** pending.
 
+### 2026-12-31: Load test, limits and the security note
+- **Prompt:** "make a plan for the whole security", then "except 1 u can do the rest" (1 was limiting the demo accounts).
+- **AI produced:** a load test and an access check on a separate copy, request limits, a waiting line for passes, security headers, tests and `docs/security.md`.
+- **AI choices to review:** the limits of 1,000 and 60 a minute, and the list of allowed addresses in `vercel.json`.
+- **Tested by the AI:** all 442 tests, types and build; 1,000 people asking for 20 passes; the built page with the new headers, signing in as the demo student. Not tried: a real Google sign-in and the camera with the new headers.
+- **Developer review:** pending.
+
 ## Chat links
 To be added by the developer.

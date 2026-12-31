@@ -3058,6 +3058,46 @@ Two lists
 Top stalls and top clubs get separate lists, and club rows open the right log
 ```
 
+**402.** 14:42
+```text
+design ideas for the fest sign in page/home page
+```
+
+**403.** 22:08
+```text
+what measures did we take for the load
+```
+
+**404.** 22:09
+```text
+i mean u can assume that the system is powerful enuf in actual deployment
+```
+
+**405.** 22:10
+```text
+what is database connections
+```
+
+**406.** 22:10
+```text
+i mean 2000 queries a second is enuf right
+```
+
+**407.** 22:12
+```text
+i mean yea we shd start somewhere. make a plan for the whole security
+```
+
+**408.** 22:17
+```text
+brother this is all for a demo
+```
+
+**409.** 22:17
+```text
+except 1 u can do the rest
+```
+
 ## Side chat, 2026-12-25
 
 A side chat split off from the main session.
