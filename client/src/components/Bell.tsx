@@ -5,9 +5,10 @@ import { formatMoment } from "../lib/time";
 import { useMarkSeen, useUpdates } from "../lib/updates";
 import { BellIcon } from "./icons";
 import { Popover } from "./Popover";
+import { besideSidebar, sidebarRow } from "./styles";
 
 // What happened to this person while they were away. The number counts what they have not seen.
-export function Bell() {
+export function Bell({ inSidebar = false }: { inSidebar?: boolean }) {
   const { data, isError } = useUpdates();
   const fresh = data?.updates.filter(({ id }) => id > data.seen).length ?? 0;
   return (
@@ -16,19 +17,23 @@ export function Bell() {
       trigger={
         <>
           <BellIcon />
+          {inSidebar && "Updates"}
           {fresh > 0 && (
-            <span aria-hidden="true" className="absolute top-0.5 right-0 min-w-4.5 rounded-full bg-brand px-1 text-center text-xs leading-4.5 font-semibold text-white">
+            <span
+              aria-hidden="true"
+              className={`min-w-4.5 rounded-full bg-brand px-1 text-center text-xs leading-4.5 font-semibold text-white ${inSidebar ? "ml-auto max-xl:absolute max-xl:top-0.5 max-xl:right-2" : "absolute top-0.5 right-0"}`}
+            >
               {fresh > 9 ? "9+" : fresh}
             </span>
           )}
         </>
       }
-      triggerClass="relative flex size-10 items-center justify-center rounded-full text-ink-soft hover:bg-subtle hover:text-ink"
-      // "fixed" for the same reason as the account menu. On a phone it takes the whole width.
-      wrapperClass="flex flex-col items-end"
+      triggerClass={`relative text-ink-soft hover:bg-subtle hover:text-ink ${inSidebar ? `${sidebarRow} [&>svg]:size-4.5` : "flex size-10 items-center justify-center rounded-full"}`}
+      // On a phone it takes the whole width.
+      wrapperClass={inSidebar ? "" : "flex flex-col items-end"}
       width="md:w-88"
-      position="fixed mt-12"
-      panelClass="max-md:inset-x-4"
+      position={inSidebar ? besideSidebar : "fixed mt-12"}
+      panelClass={inSidebar ? "" : "max-md:inset-x-4"}
     >
       {(close) => (
         <>

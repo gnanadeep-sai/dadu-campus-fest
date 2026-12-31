@@ -1,11 +1,10 @@
 import { LIMITS, type NewVenue, type Venue } from "@fest/shared";
 import { type FormEvent, useState } from "react";
-import { useConfirm } from "../../components/ConfirmDialog";
 import { Dialog } from "../../components/Dialog";
 import { field, mainButton, plainButton } from "../../components/styles";
 import { TextBox } from "../../components/TextBox";
-import { useAddVenue, useChangeVenue, useDeleteVenue } from "../../lib/venues";
-import { CancelStep } from "./CancelStep";
+import { useAddVenue, useChangeVenue } from "../../lib/venues";
+import { DeleteStep } from "./DeleteStep";
 
 export function AddVenueDialog({ onClose, onUpload }: { onClose: () => void; onUpload: () => void }) {
   const add = useAddVenue();
@@ -41,32 +40,14 @@ export function AddVenueDialog({ onClose, onUpload }: { onClose: () => void; onU
 
 export function EditVenueDialog({ venue, onClose }: { venue: Venue; onClose: () => void }) {
   const change = useChangeVenue(venue.id);
-  const remove = useDeleteVenue(venue.id);
-  const confirm = useConfirm();
+  const [isDeleting, setIsDeleting] = useState(false);
   const tooLarge = change.data?.bookingsTooLarge ?? 0;
-  const inTheWay = remove.data?.deleted === false ? remove.data.inTheWay : [];
-  const isDeleting = inTheWay.length > 0;
-
-  function send(cancelIds: string[], close: () => void) {
-    remove.mutate(cancelIds, { onSuccess: ({ deleted }) => deleted && close() });
-  }
-
-  async function askToDelete(close: () => void) {
-    if (await confirm({ title: `Delete ${venue.name}?`, action: "Delete", danger: true })) send([], close);
-  }
 
   return (
-    <Dialog title={`${isDeleting ? "Delete" : "Edit"} ${venue.name}`} nothingToLose={tooLarge > 0 || isDeleting} onClose={onClose}>
+    <Dialog title={isDeleting ? `Delete ${venue.name}?` : `Edit ${venue.name}`} nothingToLose={tooLarge > 0 || isDeleting} onClose={onClose}>
       {(close, cancel) =>
         isDeleting ? (
-          <CancelStep
-            inTheWay={inTheWay}
-            action="delete the room"
-            reason="The room was deleted"
-            isPending={remove.isPending}
-            onBack={remove.reset}
-            onAgree={() => send(inTheWay.map(({ id }) => id), close)}
-          />
+          <DeleteStep venueId={venue.id} onBack={() => setIsDeleting(false)} onDeleted={close} />
         ) : tooLarge > 0 ? (
           <div className="mt-3 text-sm">
             <p role="status">
@@ -83,9 +64,9 @@ export function EditVenueDialog({ venue, onClose }: { venue: Venue; onClose: () 
           <VenueForm
             venue={venue}
             action="Save"
-            isPending={change.isPending || remove.isPending}
-            error={change.error?.message ?? remove.error?.message}
-            onDelete={() => askToDelete(close)}
+            isPending={change.isPending}
+            error={change.error?.message}
+            onDelete={() => setIsDeleting(true)}
             onSubmit={(wanted) => change.mutate(wanted, { onSuccess: ({ bookingsTooLarge }) => bookingsTooLarge === 0 && close() })}
             cancel={cancel}
           />

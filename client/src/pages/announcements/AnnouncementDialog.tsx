@@ -34,7 +34,7 @@ function AnnouncementForm({ event, close, cancel }: { event?: { id: string; name
         <TextBox value={title} limit={LIMITS.announcementTitle} onText={setTitle} required autoFocus />
       </label>
       <label className="block font-medium">
-        Message (optional)
+        Message <span className="font-normal text-ink-soft">(optional)</span>
         <TextBox value={text} limit={LIMITS.announcementText} onText={setText} lines={4} />
       </label>
       {event ? (

@@ -137,13 +137,13 @@ export function Timeline({ venues, bookings, times, scroller, onRequest, onUnblo
 function Header({ times, width, lines }: { times: BookingWindow; width: number; lines: number[] }) {
   return (
     <div aria-hidden="true" className="sticky top-0 z-20 flex border-b border-line-strong bg-surface text-xs">
-      <div className="sticky left-0 z-10 w-60 shrink-0 bg-surface max-md:hidden" />
+      <div className="sticky left-0 z-10 w-72 shrink-0 bg-surface max-md:hidden" />
       <div style={{ width }} className="shrink-0">
         <div className="flex">
           {festDays(times).map(({ day, start, end }) => (
             <div key={day} style={{ width: ((end - start) / HOUR) * HOUR_WIDTH }} className="shrink-0 border-l border-line-strong pt-1">
               {/* Stays in view until its day has scrolled past */}
-              <span className="sticky left-0 inline-block px-1.5 font-semibold md:left-60">{formatDay(istTime(day).toISOString())}</span>
+              <span className="sticky left-0 inline-block px-1.5 font-semibold md:left-72">{formatDay(istTime(day).toISOString())}</span>
             </div>
           ))}
         </div>
@@ -201,7 +201,7 @@ function VenueRow({ venue, bookings, times, width, firstLine, onRequest, onUnblo
   return (
     <li className="text-sm">
       <div className="flex flex-col items-start md:flex-row md:items-stretch">
-        <div className="sticky left-0 z-10 flex min-h-8 max-w-[80vw] items-center bg-surface px-3 py-0.5 md:w-60 md:shrink-0">
+        <div className="sticky left-0 z-10 flex min-h-8 max-w-[80vw] items-center bg-surface px-3 py-0.5 md:w-72 md:shrink-0">
           {free ? (
             <span className="pl-6">
               {name}
@@ -212,7 +212,7 @@ function VenueRow({ venue, bookings, times, width, firstLine, onRequest, onUnblo
               type="button"
               aria-expanded={open}
               onClick={() => setOpen(!open)}
-              className="flex items-center gap-2 rounded-md text-left hover:text-brand-ink"
+              className="flex min-h-7 items-center gap-2 rounded-md text-left hover:text-brand-ink"
             >
               <span className="shrink-0">
                 <ArrowIcon direction={open ? "down" : "right"} />
@@ -259,15 +259,13 @@ function VenueRow({ venue, bookings, times, width, firstLine, onRequest, onUnblo
                     else setOpen(!open);
                   }}
                   style={{ left, width: right - left }}
-                  className={`absolute inset-y-1 min-w-1 cursor-pointer truncate rounded-sm border-x border-surface px-1 text-[0.6875rem] leading-6 font-medium ${isOld ? "bg-track text-ink" : blockLook[booking.status]}`}
+                  className={`absolute inset-y-1 flex min-w-1 cursor-pointer items-center overflow-hidden rounded-sm border-x border-surface px-1 text-[0.6875rem] font-medium ${isOld ? "bg-track text-ink" : blockLook[booking.status]}`}
                 >
                   {booking.status === "blocked" ? (
                     // A plain background, so the stripes do not run through the words
-                    <span className="-ml-1 bg-surface px-1">{booking.purpose}</span>
-                  ) : booking.status === "pending" ? (
-                    "Requested"
+                    <span className="-ml-1 truncate bg-surface px-1">{booking.purpose}</span>
                   ) : (
-                    (booking.purpose ?? PRIVATE)
+                    <span className="truncate">{booking.status === "pending" ? "Requested" : (booking.purpose ?? PRIVATE)}</span>
                   )}
                 </span>
               );

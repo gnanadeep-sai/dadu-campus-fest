@@ -6,16 +6,15 @@ interface PagerProps {
   pages: number;
   total: number;
   perPage: number;
-  rangeClass?: string; // for hiding "1–50 of 312" where there is no room
   onPage: (page: number) => void;
 }
 
 // "1–50 of 312" and the two arrows, for every list that comes in pages.
-export function Pager({ page, pages, total, perPage, rangeClass = "", onPage }: PagerProps) {
+export function Pager({ page, pages, total, perPage, onPage }: PagerProps) {
   const first = (page - 1) * perPage + 1;
   return (
     <nav aria-label="Pages" className="flex items-center gap-1 whitespace-nowrap text-ink-soft">
-      <span className={`mr-1 tabular-nums ${rangeClass}`}>
+      <span className="mr-1 tabular-nums">
         {first.toLocaleString("en-IN")}–{Math.min(first + perPage - 1, total).toLocaleString("en-IN")} of {total.toLocaleString("en-IN")}
       </span>
       {pages > 1 && (

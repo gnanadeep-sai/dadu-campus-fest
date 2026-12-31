@@ -1,26 +1,24 @@
 import { GATE_QR_PREFIX } from "@fest/shared";
 import type { ReactNode } from "react";
 import { useLocation } from "react-router";
+import { Loading } from "../../components/Loading";
 import { PassCode } from "../../components/PassCode";
 import { Phones } from "../../components/Phones";
-import { plainButton } from "../../components/styles";
 import { Ticket } from "../../components/Ticket";
+import { isNotFound } from "../../lib/api";
 import { useGuestPass } from "../../lib/guests";
 
 // What a guest sees after opening the link from their email. They need no account.
 export function GuestPassPage() {
   const code = useLocation().hash.slice(1);
-  const { data: pass, isPending, error, refetch } = useGuestPass(code);
+  const { data: pass, isError, error, refetch } = useGuestPass(code);
 
-  if (isPending) return <p role="status">Loading…</p>;
   if (!pass) {
+    if (!isNotFound(error)) return <Loading what="your pass" failed={isError} onRetry={refetch} wholePage />;
     return (
       <div role="alert">
         <h1 className="text-xl font-bold">Pass not found</h1>
         <p className="mt-2 text-ink-soft">{error?.message}</p>
-        <button type="button" onClick={() => refetch()} className={`${plainButton} mt-4`}>
-          Try again
-        </button>
       </div>
     );
   }

@@ -16,7 +16,7 @@ export function StallList({ balancePaise }: { balancePaise: number }) {
   return (
     <>
       {stalls.length === 0 && <p className="p-4 text-ink-soft">There are no stalls yet.</p>}
-      <ul className="divide-y divide-line">
+      <ul className="md:grid md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {stalls.map((stall) => (
           <Row key={stall.code} stall={stall} onPay={() => setPaying(stall)} />
         ))}
@@ -28,7 +28,7 @@ export function StallList({ balancePaise }: { balancePaise: number }) {
 
 function Row({ stall: { name, open }, onPay }: { stall: OwnStall; onPay: () => void }) {
   return (
-    <li className={`relative flex min-h-13 items-center justify-between gap-4 px-4 py-3 text-sm ${open ? "hover:bg-subtle" : ""}`}>
+    <li className={`relative flex min-h-13 items-center justify-between gap-4 border-b border-line px-4 py-3 text-sm md:border-r ${open ? "hover:bg-subtle" : ""}`}>
       {open ? (
         <button type="button" aria-label={`Pay ${name}`} onClick={onPay} className={`${rowOpener} min-w-0 font-medium wrap-break-word`}>
           {name}

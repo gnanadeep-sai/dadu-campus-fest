@@ -1,10 +1,10 @@
-import { type DeleteVenueResult, MAX_VENUES, newVenueSchema, type NewVenue, TOO_MANY_VENUES, type VenueResult } from "@fest/shared";
-import { and, asc, eq, gt, inArray, isNull, max } from "drizzle-orm";
+import { type DeleteVenueResult, MAX_VENUES, newVenueSchema, type NewVenue, TOO_MANY_VENUES, type VenueResult, type VenueUses } from "@fest/shared";
+import { and, asc, eq, gt, inArray, isNull, max, or, sql } from "drizzle-orm";
 import { readCsv } from "../../csv";
-import { db } from "../../db";
+import { db, type Transaction } from "../../db";
 import { dbErrorCode, UNIQUE_VIOLATION } from "../../db/errors";
 import { personName } from "../../db/person-name";
-import { bookings, flexibleRequests, users, venues } from "../../db/schema";
+import { bookings, flexibleChoices, flexibleRequests, passes, users, venues } from "../../db/schema";
 import { type Outcome, type Refusal, refuse } from "../../outcome";
 import { timeRange } from "../../short-time";
 import { changesBetween, record } from "../activity/record";
@@ -50,34 +50,58 @@ export async function changeVenue(id: string, wanted: NewVenue): Promise<{ ok: t
 
 const DELETED = "The room was deleted";
 
+const ahead = (id: string) => and(eq(bookings.venueId, id), gt(bookings.endsAt, new Date()));
+
+// Bookings and requests that are not over.
+const takenAhead = (read: Transaction | typeof db, id: string) =>
+  read
+    .select({ booking: bookings, requestedBy: personName(), passes: sql<number>`(select count(*) from ${passes} where ${passes.eventId} = ${bookings.eventId})`.mapWith(Number) })
+    .from(bookings)
+    .innerJoin(users, eq(users.id, bookings.requestedBy))
+    .where(and(ahead(id), inArray(bookings.status, ["pending", "approved"])))
+    .orderBy(bookings.startsAt, bookings.id);
+
+// What deleting the room would take with it.
+export async function usesOf(id: string): Promise<Outcome<VenueUses>> {
+  const [room] = await db.select().from(venues).where(and(eq(venues.id, id), isNull(venues.deletedAt)));
+  if (!room) return refuse(404, "This room no longer exists");
+  const taken = await takenAhead(db, id);
+  const named = await db
+    .select({ request: flexibleRequests, rooms: sql<number>`count(distinct ${flexibleChoices.venueId})`.mapWith(Number) })
+    .from(flexibleRequests)
+    .leftJoin(flexibleChoices, eq(flexibleChoices.requestId, flexibleRequests.id))
+    .where(and(eq(flexibleRequests.status, "waiting"), gt(flexibleRequests.latestEnd, new Date())))
+    .groupBy(flexibleRequests.id)
+    .having(or(eq(flexibleRequests.fixedVenueId, id), sql`bool_or(${flexibleChoices.venueId} = ${id})`));
+  return {
+    ok: true,
+    inTheWay: taken.map(({ booking, requestedBy, passes }) => ({
+      id: booking.id,
+      venue: room.name,
+      purpose: booking.purpose,
+      requestedBy,
+      startsAt: booking.startsAt.toISOString(),
+      endsAt: booking.endsAt.toISOString(),
+      waiting: booking.status === "pending",
+      passes,
+    })),
+    blocks: await db.$count(bookings, and(ahead(id), eq(bookings.status, "blocked"))),
+    flexible: named.length,
+    onlyHere: named.filter(({ request, rooms }) => !request.anyRoom && rooms === 1).length,
+  };
+}
+
 // Bookings and requests that are not over are cancelled only if the admin has already seen and agreed
-// to each one; otherwise they are sent back and nothing changes. Past ones stay as they are.
+// to each one; otherwise nothing changes. Past ones stay as they are.
 export async function deleteVenue(id: string, adminId: string, cancelIds: string[]): Promise<Outcome<DeleteVenueResult>> {
   return db.transaction(async (tx) => {
     // Everything that books or gives out this room locks the row too, so nothing new can slip in.
     const [room] = await tx.select().from(venues).where(and(eq(venues.id, id), isNull(venues.deletedAt))).for("update");
     if (!room) return refuse(404, "This room no longer exists");
 
-    const ahead = and(eq(bookings.venueId, id), gt(bookings.endsAt, new Date()));
-    const taken = await tx
-      .select({ booking: bookings, requestedBy: personName() })
-      .from(bookings)
-      .innerJoin(users, eq(users.id, bookings.requestedBy))
-      .where(and(ahead, inArray(bookings.status, ["pending", "approved"])))
-      .orderBy(bookings.startsAt, bookings.id)
-      .for("update", { of: bookings }); // their clubs may be cancelling them right now
+    const taken = await takenAhead(tx, id).for("update", { of: bookings }); // their clubs may be cancelling them right now
     const agreed = new Set(cancelIds);
-    if (taken.some(({ booking }) => !agreed.has(booking.id))) {
-      const inTheWay = taken.map(({ booking, requestedBy }) => ({
-        id: booking.id,
-        venue: room.name,
-        purpose: booking.purpose,
-        requestedBy,
-        startsAt: booking.startsAt.toISOString(),
-        endsAt: booking.endsAt.toISOString(),
-      }));
-      return { ok: true, deleted: false, inTheWay };
-    }
+    if (taken.some(({ booking }) => !agreed.has(booking.id))) return { ok: true, deleted: false };
 
     // A waiting request is rejected, so that its club sees the reason. Nobody can reject their own.
     const isRejected = ({ status, requestedBy }: typeof bookings.$inferSelect) => status === "pending" && requestedBy !== adminId;
@@ -99,12 +123,12 @@ export async function deleteVenue(id: string, adminId: string, cancelIds: string
       })),
     );
 
-    await tx.delete(bookings).where(and(ahead, eq(bookings.status, "blocked")));
+    await tx.delete(bookings).where(and(ahead(id), eq(bookings.status, "blocked")));
     // Flexible requests stay. The allotment no longer offers this room to them.
     await tx.update(flexibleRequests).set({ fixedVenueId: null }).where(and(eq(flexibleRequests.fixedVenueId, id), eq(flexibleRequests.status, "waiting")));
     await tx.update(venues).set({ deletedAt: new Date() }).where(eq(venues.id, id));
     await record(tx, { action: "venues.delete", venueId: id, details: `${room.capacity} people` });
-    return { ok: true, deleted: true, inTheWay: [] };
+    return { ok: true, deleted: true };
   });
 }
 

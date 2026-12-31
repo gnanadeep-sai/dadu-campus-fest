@@ -22,7 +22,7 @@ export function GettingReady({ event, onRoom, onChange, onHelpers }: GettingRead
   return (
     <section className="mb-4 rounded-xl border border-brand-ink bg-surface p-4 text-sm">
       <h2 className="text-base font-semibold">Getting ready</h2>
-      <ul className="mt-2 grid gap-x-8 gap-y-1 sm:grid-cols-2">
+      <ul className="mt-2 grid gap-x-8 gap-y-1 sm:grid-cols-2 xl:grid-cols-4">
         {steps.map(({ label, done, note, action, onPress }) => (
           <li key={label} className="flex min-h-11 items-center gap-3">
             <span className={`flex size-6 shrink-0 items-center justify-center rounded-full border ${done ? "border-transparent bg-brand-tint text-brand-ink" : "border-line-strong"}`}>

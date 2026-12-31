@@ -3,6 +3,8 @@ import { z } from "zod";
 const count = z.number().int();
 const paise = z.number().int();
 
+const seller = z.object({ id: z.uuid(), name: z.string(), totalPaise: paise });
+
 // What an admin sees at a glance. "Today" is the day in India.
 export const dashboardSchema = z.object({
   at: z.string(), // when these numbers were read
@@ -20,7 +22,8 @@ export const dashboardSchema = z.object({
     todayPaise: paise,
     totalPaise: paise,
     couponsPaise: paise, // all coupons ever bought
-    topStalls: z.array(z.object({ id: z.uuid(), name: z.string(), totalPaise: paise })),
+    topStalls: z.array(seller), // paid with a stall's code
+    topClubs: z.array(seller), // from event passes
   }),
   guests: z.object({
     waiting: count, // for an admin to decide

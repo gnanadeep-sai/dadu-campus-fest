@@ -370,6 +370,18 @@ export const walletTransactions = pgTable(
   ],
 );
 
+// What a stall wrote about a payment, only for itself. Not in the passbook, where nothing can change.
+export const saleNotes = pgTable(
+  "sale_notes",
+  {
+    paymentId: uuid("payment_id")
+      .primaryKey()
+      .references(() => walletTransactions.id, { onDelete: "restrict" }),
+    note: text().notNull(),
+  },
+  (t) => [check("sale_notes_not_empty", sql`length(trim(${t.note})) > 0`)],
+);
+
 // The permanent code on a stall's counter, as a QR and as 4 digits. Made the first time someone who
 // may take payments opens the Sales page. It is no secret, so it is stored as it is.
 export const stalls = pgTable(

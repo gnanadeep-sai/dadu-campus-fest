@@ -22,7 +22,7 @@ export function FlexibleItem({ request, showRequester, children }: FlexibleItemP
   if (anyRoom) rooms.push(choices.length > 0 ? "Any other big enough room" : "Any big enough room");
   return (
     // On a computer the parts are columns, so many requests can be compared
-    <li className="gap-x-6 px-4 py-3 text-sm lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,5fr)_minmax(0,6fr)_auto]">
+    <li className="gap-x-6 px-4 py-3 text-sm lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,5fr)_minmax(0,5fr)_auto]">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-x-2">
           <h2 className="min-w-0 text-base font-semibold wrap-break-word">{purpose}</h2>
@@ -48,7 +48,7 @@ export function FlexibleItem({ request, showRequester, children }: FlexibleItemP
           </li>
         ))}
       </ol>
-      <div className="flex flex-wrap content-start items-start gap-2 empty:hidden max-lg:mt-3 lg:max-w-80 lg:justify-end">{children}</div>
+      <div className="flex flex-wrap content-start items-start gap-2 max-lg:mt-3 max-lg:empty:hidden lg:max-w-80 lg:min-w-37 lg:justify-end">{children}</div>
     </li>
   );
 }

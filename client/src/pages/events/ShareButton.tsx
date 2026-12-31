@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { MenuIcon } from "../../components/icons";
 import { plainButton } from "../../components/styles";
 
 // Gives out the address of the event's public page. A phone opens its own share menu, a computer
@@ -25,6 +26,7 @@ export function ShareButton({ event: { id, name }, className = plainButton }: { 
   if (state === "failed") return <p className="self-center text-sm wrap-anywhere select-all">{link}</p>;
   return (
     <button type="button" onClick={share} className={className}>
+      <MenuIcon name="share" />
       <span role="status">{state === "copied" ? "Link copied" : "Share"}</span>
     </button>
   );

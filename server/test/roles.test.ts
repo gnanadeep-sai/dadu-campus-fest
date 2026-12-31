@@ -51,6 +51,7 @@ describe("permissions", () => {
     ["attendee", "canManageEvents"],
     ["vendor", "canManageEvents"],
     ["club", "canManageUsers"],
+    ["club", "canRedeemCoupons"],
     ["coordinator", "canViewDashboard"],
   ])("never gives %s %s", async (name, permission) => {
     await change((await roleNamed(name)).id, permission, true).expect(403);

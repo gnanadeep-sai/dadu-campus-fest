@@ -1,4 +1,4 @@
-import { deleteVenueResultSchema, MAX_VENUES_CSV, type NewVenue, savedVenueSchema, TOO_MANY_VENUES, venueResultSchema, venueSchema } from "@fest/shared";
+import { deleteVenueResultSchema, MAX_VENUES_CSV, type NewVenue, savedVenueSchema, TOO_MANY_VENUES, venueResultSchema, venueSchema, venueUsesSchema } from "@fest/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { apiGet, apiPatch, apiPost } from "./api";
@@ -25,6 +25,11 @@ export function useChangeVenue(id: string) {
     mutationFn: (venue: NewVenue) => apiPatch(`/venues/${id}`, venue, savedVenueSchema),
     onSettled: useRefreshVenues(),
   });
+}
+
+// What deleting it would take with it. Always asked anew, because it can change at any moment.
+export function useVenueUses(id: string) {
+  return useQuery({ queryKey: ["venues", id, "uses"], queryFn: () => apiGet(`/venues/${id}/uses`, venueUsesSchema), gcTime: 0 });
 }
 
 export function useDeleteVenue(id: string) {

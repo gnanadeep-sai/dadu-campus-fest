@@ -4,15 +4,13 @@ import { formatRange } from "../../lib/time";
 
 interface CancelStepProps {
   inTheWay: InTheWay;
-  action: string; // what happens after cancelling, such as "block"
   reason: string; // what the people who booked will read
-  isPending?: boolean;
   onBack: () => void;
   onAgree: () => void;
 }
 
-// The second step of blocking or deleting a room, only when it is taken: exactly what will be cancelled.
-export function CancelStep({ inTheWay, action, reason, isPending, onBack, onAgree }: CancelStepProps) {
+// The second step of blocking rooms, only when they are taken: exactly what will be cancelled.
+export function CancelStep({ inTheWay, reason, onBack, onAgree }: CancelStepProps) {
   const isOne = inTheWay.length === 1;
   const total = isOne ? "1 booking" : `${inTheWay.length} bookings`;
   return (
@@ -37,8 +35,8 @@ export function CancelStep({ inTheWay, action, reason, isPending, onBack, onAgre
         <button type="button" autoFocus onClick={onBack} className={plainButton}>
           Go back
         </button>
-        <button type="button" disabled={isPending} onClick={onAgree} className="rounded-md bg-danger px-4 py-2 font-semibold text-white hover:bg-danger-hover disabled:opacity-50">
-          Cancel {total} and {action}
+        <button type="button" onClick={onAgree} className="rounded-md bg-danger px-4 py-2 font-semibold text-white hover:bg-danger-hover disabled:opacity-50">
+          Cancel {total} and block
         </button>
       </div>
     </div>

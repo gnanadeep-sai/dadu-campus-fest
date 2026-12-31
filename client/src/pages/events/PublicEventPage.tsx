@@ -1,12 +1,13 @@
 import type { CurrentUser, PublicEvent, ScheduleItem } from "@fest/shared";
 import { useState } from "react";
 import { Link, useLocation } from "react-router";
+import type { TickAt } from "../../components/FromTick";
 import { Loading } from "../../components/Loading";
 import { mainButton, plainButton } from "../../components/styles";
 import { isNotFound } from "../../lib/api";
 import { usePublicEvent, useSchedule } from "../../lib/events";
 import { Badge } from "../bookings/Badge";
-import { LoginPage } from "../LoginPage";
+import { SignIn } from "../LoginPage";
 import { NotFoundPage } from "../NotFoundPage";
 import { EventFacts } from "./EventFacts";
 import { GetPassesDialog, mostPasses } from "./GetPassesDialog";
@@ -37,7 +38,7 @@ export function PublicEventPage({ user }: { user: CurrentUser | null }) {
         )}
         <h1 className="text-2xl font-bold wrap-break-word">{event.name}</h1>
         <EventFacts event={event} passNote={isOn ? passNote(event) : null} />
-        <div className="mt-6 flex flex-wrap justify-end gap-2">
+        <div className="mt-6 flex flex-wrap justify-end gap-2 max-sm:flex-col">
           <ShareButton event={event} />
           {isOn && (user ? <MyButtons event={event} user={user} /> : !signingIn && !noPasses(event) && (
             <button type="button" onClick={() => setSigningIn(true)} className={mainButton}>
@@ -48,7 +49,7 @@ export function PublicEventPage({ user }: { user: CurrentUser | null }) {
       </article>
       {signingIn && !user && (
         <div className="mx-auto mt-8 max-w-xl">
-          <LoginPage short />
+          <SignIn />
         </div>
       )}
     </>
@@ -58,7 +59,7 @@ export function PublicEventPage({ user }: { user: CurrentUser | null }) {
 // What a signed-in person can do here. The schedule knows how many passes they have.
 function MyButtons({ event: { id }, user }: { event: PublicEvent; user: CurrentUser }) {
   const event = useSchedule().data?.find((one) => one.id === id);
-  const [open, setOpen] = useState<"get" | { first?: string } | null>(null);
+  const [open, setOpen] = useState<"get" | { first?: string; tickAt?: TickAt } | null>(null);
   if (!event) return null;
   if (event.isOwn) {
     return (
@@ -70,7 +71,7 @@ function MyButtons({ event: { id }, user }: { event: PublicEvent; user: CurrentU
   return (
     <>
       <PassButtons event={event} canGet={user.permissions.canGetPasses} onGet={() => setOpen("get")} onShow={() => setOpen({})} />
-      {open === "get" && <GetPassesDialog event={event} onDone={(first) => setOpen({ first })} onClose={() => setOpen((now) => (now === "get" ? null : now))} />}
+      {open === "get" && <GetPassesDialog event={event} onDone={(first, tickAt) => setOpen({ first, tickAt })} onClose={() => setOpen((now) => (now === "get" ? null : now))} />}
       {open !== null && open !== "get" && <PassDialog eventId={id} {...open} saysWhere onClose={() => setOpen(null)} />}
     </>
   );

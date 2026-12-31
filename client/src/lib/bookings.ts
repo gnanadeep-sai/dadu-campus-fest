@@ -96,7 +96,7 @@ export function useUnblockRoom() {
   });
 }
 
-type BookingAction = { id: string } & ({ type: "approve"; note?: string } | { type: "cancel" } | { type: "reject" | "delete"; reason: string });
+export type BookingAction = { id: string } & ({ type: "approve"; note?: string } | { type: "cancel" } | { type: "reject" | "delete"; reason: string });
 
 // Refreshes after a refusal too: it usually means that someone else was faster.
 export function useBookingAction() {

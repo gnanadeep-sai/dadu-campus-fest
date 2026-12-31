@@ -22,8 +22,8 @@ export function MainGatePage({ user }: { user: CurrentUser }) {
     <section data-own-scroll className={fittedPage}>
       <div className={pageTitle}>
         <h1 className="text-xl font-bold">Main gate</h1>
+        <SectionTabs user={user} of="main-gate" />
       </div>
-      <SectionTabs user={user} of="main-gate" />
       <div className="grid min-h-0 gap-4 md:flex-1 md:grid-cols-2">
         {(["in", "out"] as const).map((way) => (
           <Link key={way} to={`/main-gate/${way}`} className={`flex min-h-[34dvh] flex-col items-center justify-center gap-4 rounded-2xl text-5xl font-bold ${signs[way].look}`}>

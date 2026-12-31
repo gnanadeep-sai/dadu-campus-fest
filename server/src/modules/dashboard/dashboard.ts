@@ -1,5 +1,5 @@
 import type { Dashboard } from "@fest/shared";
-import { and, asc, count, countDistinct, desc, eq, gt, isNull, lte, type SQL, sql } from "drizzle-orm";
+import { and, asc, count, countDistinct, desc, eq, gt, isNotNull, isNull, lte, type SQL, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { personName } from "../../db/person-name";
 import { attendeePasses, bookings, events, flexibleRequests, guests, passes, users, venues, walletTransactions } from "../../db/schema";
@@ -63,14 +63,19 @@ export function getDashboard(): Promise<Dashboard> {
           couponsPaise: sql<number>`coalesce(sum(${amountPaise}) filter (where ${kind} = 'coupon'), 0)`.mapWith(Number),
         })
         .from(walletTransactions);
-      const topStalls = await tx
-        .select({ id: users.id, name: personName(), totalPaise: earned })
-        .from(walletTransactions)
-        .innerJoin(users, eq(users.id, sellerId))
-        .groupBy(users.id)
-        .having(gt(earned, 0))
-        .orderBy(desc(earned), users.id)
-        .limit(LIST_LENGTH);
+      // Told apart by what was sold and not by who sold it: only a pass belongs to an event.
+      const best = (what: SQL) =>
+        tx
+          .select({ id: users.id, name: personName(), totalPaise: earned })
+          .from(walletTransactions)
+          .innerJoin(users, eq(users.id, sellerId))
+          .where(what)
+          .groupBy(users.id)
+          .having(gt(earned, 0))
+          .orderBy(desc(earned), users.id)
+          .limit(LIST_LENGTH);
+      const topStalls = await best(isNull(walletTransactions.eventId));
+      const topClubs = await best(isNotNull(walletTransactions.eventId));
 
       const [people] = await tx
         .select({
@@ -108,7 +113,7 @@ export function getDashboard(): Promise<Dashboard> {
         at: at.toISOString(),
         approvals: { waiting, oldest },
         bookings: { approved, rooms, roomsInUse: inUse?.rooms ?? 0 },
-        sales: { todayPaise: money?.todayPaise ?? 0, totalPaise: money?.totalPaise ?? 0, couponsPaise: money?.couponsPaise ?? 0, topStalls },
+        sales: { todayPaise: money?.todayPaise ?? 0, totalPaise: money?.totalPaise ?? 0, couponsPaise: money?.couponsPaise ?? 0, topStalls, topClubs },
         guests: { waiting: guestList?.waiting ?? 0, approved: guestList?.approved ?? 0, arrived: guestList?.arrived ?? 0, attendeesInside: inside?.people ?? 0 },
         footfall: { today: people?.today ?? 0, total: people?.total ?? 0, events: nextEvents.map(withIsoTimes) },
       };

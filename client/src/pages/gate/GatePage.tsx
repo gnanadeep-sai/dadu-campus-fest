@@ -1,6 +1,6 @@
 import { Link, useLocation, useParams } from "react-router";
 import { ArrowIcon } from "../../components/icons";
-import { fittedPage, pageTitle, panel, panelScroll } from "../../components/styles";
+import { backLink, fittedPage, pageTitle, panel, panelScroll } from "../../components/styles";
 import { isNotFound } from "../../lib/api";
 import { useCheckIn, useGate } from "../../lib/passes";
 import { formatRange, formatTime } from "../../lib/time";
@@ -17,7 +17,7 @@ export function GatePage() {
   const fromEvent = (useLocation().state as { fromEvent?: boolean } | null)?.fromEvent === true;
 
   const back = (
-    <Link to={fromEvent ? `/event/${eventId}` : "/events/check-in"} className="mb-2 flex w-fit items-center gap-1 text-sm font-medium text-brand-ink hover:underline">
+    <Link to={fromEvent ? `/event/${eventId}` : "/events/check-in"} className={backLink}>
       <ArrowIcon direction="left" />
       {fromEvent ? "Back to the event" : "All events"}
     </Link>
@@ -36,10 +36,10 @@ export function GatePage() {
     <section data-own-scroll className={fittedPage}>
       {back}
       <div className={pageTitle}>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1 basis-40">
           <h1 className="text-xl font-bold wrap-break-word">{name}</h1>
           <p className="text-sm text-ink-soft">
-            {venue} ({capacity} pax) · {formatRange(startsAt, endsAt)}
+            {venue} ({capacity.toLocaleString("en-IN")} people) · {formatRange(startsAt, endsAt)}
           </p>
         </div>
         <p className="shrink-0 text-right text-sm text-ink-soft tabular-nums">

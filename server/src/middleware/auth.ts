@@ -39,11 +39,12 @@ export const requireLogin: RequestHandler = (req, res, next) => {
 };
 
 // Put this in front of routes that need a permission: requirePermission("canManageUsers").
+// With several, one of them is enough.
 export const requirePermission =
-  (permission: Permission): RequestHandler =>
+  (...anyOf: Permission[]): RequestHandler =>
   (req, res, next) => {
     if (refused(req, res)) return;
-    if (!req.user?.permissions[permission]) {
+    if (!anyOf.some((permission) => req.user?.permissions[permission])) {
       res.status(403).json({ error: "You do not have permission to do this" });
       return;
     }

@@ -20,7 +20,7 @@ let hallId: string;
 let roomId: string;
 
 async function empty() {
-  await db.execute(sql`truncate wallet_transactions, wallets, passes`);
+  await db.execute(sql`truncate wallet_transactions, wallets, passes, sale_notes`);
   await clearEvents();
 }
 
@@ -66,7 +66,7 @@ describe("the dashboard", () => {
     const page = await load();
     expect(page.approvals).toEqual({ waiting: 0, oldest: [] });
     expect(page.bookings).toEqual({ approved: 0, rooms: 2, roomsInUse: 0 });
-    expect(page.sales).toEqual({ todayPaise: 0, totalPaise: 0, couponsPaise: 0, topStalls: [] });
+    expect(page.sales).toEqual({ todayPaise: 0, totalPaise: 0, couponsPaise: 0, topStalls: [], topClubs: [] });
     expect(page.footfall).toEqual({ today: 0, total: 0, events: [] });
   });
 
@@ -111,6 +111,25 @@ describe("the dashboard", () => {
     const { sales } = await load();
     expect(sales).toMatchObject({ todayPaise: 3000, totalPaise: 11000, couponsPaise: 50000 });
     expect(sales.topStalls.map(({ id, totalPaise }) => [id, totalPaise])).toEqual([[dosa, 8000], [juice, 3000]]);
+    expect(sales.topClubs).toEqual([]);
+  });
+
+  it("lists stalls and clubs apart, by what was sold", async () => {
+    for (const [role, email] of [["vendor", "stall@example.com"], ["club", "music@example.com"]] as const) await loginAs(role, email);
+    const [stall, music] = [await idOf("stall@example.com"), await idOf("music@example.com")];
+    const [concert] = await db.insert(events).values({ organiserId: music, name: "Concert", visibility: "public", pricePaise: 5000 }).returning();
+    await db.insert(wallets).values({ userId: studentId, balancePaise: 0 });
+    const sold = (line: { sellerId: string; amountPaise: number; eventId?: string; kind?: "refund"; refundOf?: string }) =>
+      db.insert(walletTransactions).values({ userId: studentId, balanceAfterPaise: 0, kind: "payment", requestKey: line.kind ? undefined : crypto.randomUUID(), ...line }).returning();
+    await sold({ sellerId: stall, amountPaise: -2000 });
+    await sold({ sellerId: music, amountPaise: -5000, eventId: concert!.id });
+    const [back] = await sold({ sellerId: music, amountPaise: -5000, eventId: concert!.id });
+    await sold({ sellerId: music, amountPaise: 5000, eventId: concert!.id, kind: "refund", refundOf: back!.id });
+
+    const { sales } = await load();
+    expect(sales.topStalls).toMatchObject([{ id: stall, totalPaise: 2000 }]);
+    expect(sales.topClubs).toMatchObject([{ id: music, totalPaise: 5000 }]);
+    expect(sales.totalPaise).toBe(7000);
   });
 
   it("starts today at midnight in India", async () => {

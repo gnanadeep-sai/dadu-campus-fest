@@ -10,7 +10,7 @@ export function ImportButton() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={`${plainButton} text-sm`}>
+      <button type="button" onClick={() => setOpen(true)} className={plainButton}>
         Upload CSV
       </button>
       {open && <ImportDialog onClose={() => setOpen(false)} />}

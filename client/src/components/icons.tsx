@@ -1,5 +1,5 @@
-const iconClass = "size-4 fill-none stroke-current stroke-2";
-const largeIcon = "size-4.5 fill-none stroke-current stroke-2";
+const iconClass = "size-4 shrink-0 fill-none stroke-current stroke-2";
+const largeIcon = "size-4.5 shrink-0 fill-none stroke-current stroke-2";
 
 export function FilterIcon({ filled }: { filled: boolean }) {
   return (
@@ -98,6 +98,12 @@ export const menuIcons = {
   wallet: "M4 7h16v12H4V7Zm0 0 11-3v3m1 6h.01",
   sales: "M5 20V10m7 10V4m7 16v-7",
   list: "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01",
+  clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-14v5l3 2",
+  phone: "M6 4h3l2 5-2 1.5a11 11 0 0 0 4.5 4.5L15 13l5 2v3a2 2 0 0 1-2 2A14 14 0 0 1 4 6a2 2 0 0 1 2-2Z",
+  news: "M4 10v4h3l9 5V5L7 10H4Zm15-1v6",
+  plus: "M12 5v14M5 12h14",
+  scan: "M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4M4 12h16",
+  share: "M12 15V4M8 8l4-4 4 4M5 13v7h14v-7",
   more: "M5 12h.01M12 12h.01M19 12h.01",
 };
 

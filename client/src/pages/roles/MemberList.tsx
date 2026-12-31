@@ -8,7 +8,6 @@ import { panelScroll } from "../../components/styles";
 interface MemberListProps {
   list: UseQueryResult<MemberPage>;
   toolbar: ReactNode;
-  acting?: boolean; // the toolbar is showing actions for ticked people, which need more room
   emptyText: string;
   onPage: (page: number) => void;
   children: (member: Member) => ReactNode; // draws one row
@@ -17,18 +16,16 @@ interface MemberListProps {
 // A list of people: a toolbar, the rows and the page arrows. Goes inside a panel.
 // On a computer only the rows scroll, so the toolbar always stays in view.
 // Used by the Members page and the Roles page, so the two always look the same.
-export function MemberList({ list, toolbar, acting = false, emptyText, onPage, children }: MemberListProps) {
+export function MemberList({ list, toolbar, emptyText, onPage, children }: MemberListProps) {
   const top = useRef<HTMLDivElement>(null);
   const rows = useRef<HTMLDivElement>(null);
 
-  const pager = (place: "top" | "bottom") => list.data && list.data.total > 0 && (
+  const pager = list.data && list.data.total > 0 && (
     <Pager
       page={list.data.page}
       pages={list.data.pages}
       total={list.data.total}
       perPage={MEMBERS_PER_PAGE}
-      // No room for this in the toolbar on a phone; the arrows below the list still show it
-      rangeClass={place === "top" ? "hidden sm:inline" : ""}
       onPage={(page) => {
         onPage(page);
         // Read a new page from its first person. On a phone the whole page scrolls, not the rows.
@@ -43,7 +40,7 @@ export function MemberList({ list, toolbar, acting = false, emptyText, onPage, c
     <div ref={top} className="scroll-mt-32 md:flex md:min-h-72 md:flex-1 md:flex-col">
       <div className="sticky top-0 z-10 flex items-center gap-2 rounded-t-xl border-b border-line-strong bg-surface px-3 py-2.5 text-sm sm:gap-3 sm:px-4">
         {toolbar}
-        <div className={acting ? "hidden sm:block" : ""}>{pager("top")}</div>
+        <div className="hidden sm:block">{pager}</div>
       </div>
       <div ref={rows} className={panelScroll}>
         {!list.data ? (
@@ -57,7 +54,7 @@ export function MemberList({ list, toolbar, acting = false, emptyText, onPage, c
       {list.data && list.data.pages > 1 && (
         // On a computer the arrows in the toolbar never scroll away, so these are only for phones.
         <div className="flex justify-end border-t border-line-strong px-3 py-1.5 text-sm sm:px-4 md:hidden">
-          {pager("bottom")}
+          {pager}
         </div>
       )}
     </div>

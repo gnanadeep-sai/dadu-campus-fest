@@ -2,7 +2,7 @@ import { type CurrentUser, LINES_PER_PAGE } from "@fest/shared";
 import { Navigate, useParams } from "react-router";
 import { Loading } from "../../components/Loading";
 import { Pager } from "../../components/Pager";
-import { fittedPage, pageTitle, panel, panelScroll } from "../../components/styles";
+import { fittedPage, pageTitle, panel, panelScroll, rowTexts } from "../../components/styles";
 import { LinkTabs, SectionTabs } from "../../components/Tabs";
 import { usePages } from "../../components/usePages";
 import { useGateHistory } from "../../lib/main-gate";
@@ -24,9 +24,9 @@ export function GateHistoryPage({ user }: { user: CurrentUser }) {
     <section data-own-scroll className={fittedPage}>
       <div className={pageTitle}>
         <h1 className="text-xl font-bold">Main gate</h1>
+        <SectionTabs user={user} of="main-gate" />
       </div>
-      <SectionTabs user={user} of="main-gate" />
-      <div className={`${panel} md:flex md:flex-1`}>
+      <div className={`${panel} md:flex`}>
         <LinkTabs inPanel label="Who was scanned" tabs={[...lists]} />
         {/* The key starts each list on its first page */}
         <History key={open.list} {...open} />
@@ -48,17 +48,17 @@ function History({ list, empty }: (typeof lists)[number]) {
         {data.total === 0 && <p className="p-4 text-ink-soft">{empty}</p>}
         <ul className="divide-y divide-line">
           {data.lines.map(({ id, name, direction, at, guest, by }) => (
-            <li key={id} className="flex items-start justify-between gap-4 px-4 py-3 text-sm">
-              <div className="min-w-0">
+            <li key={id} className="flex items-start justify-between xl:items-center gap-4 px-4 py-3 text-sm">
+              <div className={`${rowTexts} ${list === "guests" ? "xl:grid-cols-3" : "xl:grid-cols-2"}`}>
                 <p className="text-base font-medium wrap-break-word">{name}</p>
                 {guest && <WhereTo guest={guest} />}
                 {by && <p className="text-xs text-ink-soft wrap-break-word">Scanned by {by}</p>}
               </div>
-              <div className="shrink-0 text-right text-ink-soft tabular-nums">
+              <div className="shrink-0 text-right text-ink-soft tabular-nums xl:flex xl:items-center">
                 {/* Guests are only ever scanned in */}
                 {list === "attendees" && <Badge look={direction === "in" ? "good" : "quiet"} label={direction === "in" ? "In" : "Out"} />}
-                <p className="mt-0.5">{formatTime(at)}</p>
-                <p className="text-xs">{formatDay(at)}</p>
+                <p className="mt-0.5 xl:mt-0 xl:w-20">{formatTime(at)}</p>
+                <p className="text-xs xl:w-24">{formatDay(at)}</p>
               </div>
             </li>
           ))}

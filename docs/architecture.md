@@ -101,15 +101,15 @@ pending ──approve──> approved ──cancel──> cancelled
 - Both settings are in the one row of `fest_settings`. Saving a request locks that row with `FOR SHARE` and changing a setting with `FOR UPDATE`, so a request can never slip in while an admin switches or stops.
 - A normal request is refused at once if the room is too small, or already booked or blocked. This only saves work; the rule that counts is still `bookings_no_overlap`.
 - **Rooms** are added and changed by admins, also from a CSV of `name,capacity`, where each line succeeds or fails on its own. Making a room smaller keeps its bookings and says how many no longer fit; a CSV refuses such a line instead.
-- **Deleting a room** (an admin, in the edit popup) sets `venues.deleted_at`, so past bookings keep pointing to it, and frees the name. If it still has bookings or waiting requests, the server lists them and changes nothing until the admin agrees: then bookings are cancelled, requests rejected, and their clubs are told. Everything that books a room locks its row, so no request can slip in meanwhile. Flexible requests that named the room stay, and show it as "(deleted)". Adding the name again makes a new room.
+- **Deleting a room** (an admin, in the edit popup) sets `venues.deleted_at`, so past bookings keep pointing to it, and frees the name. The question first shows what goes with it (`GET /api/venues/:id/uses`): bookings, passes for their events, waiting and flexible requests, and blocked times. The admin agrees to exactly the bookings and requests on that list; if there are others by then, nothing changes and the list is shown again. Then bookings are cancelled, requests rejected, and their clubs are told. Everything that books a room locks its row, so no request can slip in meanwhile. Flexible requests that named the room stay, and show it as "(deleted)". Adding the name again makes a new room.
 - Several people may request the same time; approving one marks the others as clashing.
 - Approving is one conditional update (still pending, not your own, not started), so each request is decided once. Decisions about the same room wait for each other, which avoids deadlocks.
 - **A note with an approval** is optional (`bookings.approval_note`): "Approve with note" for a normal request, or in the popup of a booking in the draft. The club reads it in the bell, in its requests and on its event page. People with a pass never get it.
 - The requester can cancel before the start. Cancelling frees the time.
 - **Changing an approved booking.** Anyone who approves bookings can move or delete one of somebody else, before it starts. A move has to fit what the club asked for (`fitsWishes`, the same check as in the allotment), so a normal booking, which asked for one exact room and time, can only be deleted. Moving locks both rooms, in the usual order. Deleting needs a reason and keeps the row as cancelled; the event stays and can ask for a room again. The club and everyone with a pass hear about both.
-- **Booking hours.** `fest_settings` has one row with the start and end of the fest. An admin changes them under "Booking settings" on the calendar (at most 14 days), and the server refuses requests outside them. Bookings that end up outside are kept, and the admin is told how many.
+- **Booking hours.** `fest_settings` has one row with the start and end of the fest. The sign-in page shows these dates and counts down to the start, so `GET /api/fest-dates` gives only them, without signing in. An admin changes them under "Booking settings" on the calendar (at most 14 days), and the server refuses requests outside them. Bookings that end up outside are kept, and the admin is told how many.
 - **Blocked rooms.** An admin can close one or more rooms for a time, with a reason everyone can see. A block is a row in `bookings` with the status `blocked`, so `bookings_no_overlap` also keeps blocked times and approved bookings apart. If approved bookings are in the way, the server lists them and changes nothing. The admin can then agree to cancel exactly those, and their requesters see the reason. If another booking was approved in the meantime, the admin is asked again. A new block that overlaps old ones in the same room is merged with them into one, keeping every reason. Unblocking deletes the row.
-- The calendar (`/venues`) is one timeline of the whole fest: rooms go down, time goes sideways, in Indian time. Clicking a free time opens the request form for it. Everyone sees approved bookings. People who can request or approve also see that a time has been requested, but not by whom or why.
+- The calendar (`/venues`) is one timeline of the whole fest: rooms go down, time goes sideways, in Indian time. Clicking a free time opens the request form for it. Only people who can request or approve rooms see it (their decision, 2026-12-30), and the server refuses the others. It also shows that a time has been requested, but not by whom or why. Everyone else reads the room of an event in the schedule.
 - It is built for about 50 rooms: one line each, with a search box. Pressing a room lists its bookings.
 - Lists show at most 200 bookings, and open pages refresh every 30 seconds.
 - **Flexible requests** (`flexible_requests`, `flexible_choices`) say what a club can accept instead of one exact slot. A coordinator allots rooms to all of them at once, see `flexible-booking.md`. A placed request becomes an approved row in `bookings`, so `bookings_no_overlap` still has the last word.
@@ -147,9 +147,15 @@ The money is pretend. A coupon is any amount from ₹1 to ₹5,000, and a wallet
 - The buyer types the price, so a wrong price is possible. The stall sees the amount before handing anything over, and can refund it.
 - The camera needs https or localhost. The code can also be typed.
 - People with a wallet or payments keep their row when they are removed, like people with bookings.
-- Clubs use the same Sales page at their events.
+- Clubs have no stall (their decision, 2026-12-30): they earn only from passes for their events, shown on each event's page. The permission is locked for the club role (`neverFor` in `shared/src/roles.ts`). What a club was paid before stays in the history and in the fest's sales, but can no longer be refunded in the app.
+- The totals on it are in a closed section (`Totals`) until someone opens it, because buyers can see that screen. This is only for display.
+- The list has every payment, 50 to a page. The search is done by the server over all pages: every word has to fit the buyer, a note, the number or the exact amount.
+- A stall can write its own note about a payment (their request, 2026-12-30). Only the stall sees it, after pressing "See note", because buyers can see the list. It is in its own table, `sale_notes`, because a trigger refuses any change in the passbook. The activity log says that a note was saved, not what it says.
 - Earnings are added up from the history: total, refunds and what is left, in rupees and in number of payments. Event passes are counted on each event's page instead.
+- The home page shows the last few lines of the history in the wallet box wherever they fit: beside the balance in a wide box, below it in a tall one. Only as many as fit are shown, so the box never grows because of them. "More" opens the whole history (`/wallet?tab=history`). In the history each line has its number, the same one the stall sees; a refund has the number of its payment (`lineNumber`).
 - Wallet history and stall payments come 50 on a page, and every line can be reached, so an old payment can still be refunded.
+- The pay popup looks like a payment app: the amount takes only digits and a point with two more, and phones show their number keypad. The tick flies out of the held button only after the server has saved the payment. After buying a pass, the tick and its popup grow into the ticket (`FromTick`). Every event pass shows what was paid for it, or "Free".
+- Before paying, a buyer sees what they last paid this stall or for this event, and how long ago (`lastPurchase`), so nobody pays twice without noticing. Refunded payments are left out, and passes bought together count as one purchase.
 - Someone who may only take payments sees just the Sales page (`isStallOnly` in `shared/src/auth.ts`). This is about a simple menu, not protection.
 
 ## Events and guests
@@ -215,10 +221,12 @@ club asks for a guest ──> admin approves ──> QR by email ──> scanned
 
 ## Menu and pages
 
-- **One list decides the menu.** `client/src/lib/sections.ts` groups pages by job (Events, Rooms, Gate, Money, People) and leaves out what a person may not use. The top bar, the bar at the bottom on phones and the tabs below a page title all read it, so they cannot disagree. It is only for display: the server refuses people.
+- **One list decides the menu.** `client/src/lib/sections.ts` groups pages by job (Events, Room booking, Gate, Money, People) and leaves out what a person may not use. The sidebar, the bar at the bottom on phones and the tabs below a page title all read it, so they cannot disagree. It is only for display: the server refuses people.
 - **Two kinds of tabs.** Tabs under the title are the pages of a section. Tabs inside a panel are lists in one box. Both use `components/Tabs.tsx`.
-- **Phones** have the menu at the bottom, with "More" when there are over five sections. It is hidden while scanning.
-- **Width.** A page marked `data-wide` (dashboard, rooms, log) gets more width, because it compares many things at once. Others stay narrow, which is easier to read.
+- **Computers** have the menu in a sidebar, because the lists need the height more than the width. Below 1280 px it is narrow, with the words below the icons.
+- **Phones and tablets** have the menu at the bottom, with "More" when there are over five sections. It is hidden while scanning.
+- **Title row.** On a computer the title, tabs and buttons of a page share one line (`pageTitle`), because lists scroll inside their box and need the height.
+- **Width.** Pages fill the space beside the sidebar. From 1280 px the texts of a list row become columns (`rowTexts`), so more rows fit; below that they are stacked. Only single cards (a pass, scanning, a shared event) and the pages before signing in stay narrow.
 - `/events?event=<id>` opens the details of an event, so an event opens the same way from every page.
 
 ## Home page
@@ -228,6 +236,7 @@ club asks for a guest ──> admin approves ──> QR by email ──> scanned
 
 ## Dashboard
 
+- Top stalls and top clubs are two lists (their decision, 2026-12-30), because passes bring in much more than stalls. They are told apart by the payment: only one for a pass has an event.
 - For people with "View dashboard", which only admins can have. One request, `GET /api/dashboard`, brings all numbers.
 - Nothing is stored for it: every number is counted from the real tables, so it cannot drift away from them.
 - All queries run in one read-only "repeatable read" transaction, so they see the same moment even while people pay and check in.

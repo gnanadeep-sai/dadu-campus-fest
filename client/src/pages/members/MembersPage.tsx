@@ -1,5 +1,6 @@
 import { type CurrentUser, LIMITS, MAX_PEOPLE, type Member, type Role } from "@fest/shared";
 import { useState } from "react";
+import { MenuIcon } from "../../components/icons";
 import { useConfirm } from "../../components/ConfirmDialog";
 import { fittedPage, mainButton, pageTitle, panel, toolbarButton, toolbarSearch } from "../../components/styles";
 import { SectionTabs } from "../../components/Tabs";
@@ -51,14 +52,15 @@ export function MembersPage({ user }: { user: CurrentUser }) {
     <section data-own-scroll className={fittedPage}>
       <div className={pageTitle}>
         <h1 className="text-xl font-bold">People</h1>
-        <div className="flex flex-wrap justify-end gap-2">
+        <SectionTabs user={user} of="members" />
+        <div className="flex flex-wrap gap-2">
           <ImportButton />
-          <button type="button" disabled={rolesToGive.length === 0} onClick={() => setAdding(true)} className={`${mainButton} text-sm`}>
+          <button type="button" disabled={rolesToGive.length === 0} onClick={() => setAdding(true)} className={mainButton}>
+            <MenuIcon name="plus" />
             Add people
           </button>
         </div>
       </div>
-      <SectionTabs user={user} of="members" />
       {action.isError && (
         <p role="alert" className="mb-3 text-sm text-danger-ink">
           {action.error.message}
@@ -69,7 +71,6 @@ export function MembersPage({ user }: { user: CurrentUser }) {
       <div className={`${panel} md:flex md:flex-1`}>
         <MemberList
           list={list}
-          acting={selected.length > 0}
           emptyText="Nobody matches."
           onPage={(page) => setFilter({ ...filter, page })}
           toolbar={

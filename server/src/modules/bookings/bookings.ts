@@ -1,4 +1,4 @@
-import type { BlockResult, Booking, BookingRules, BookingWindow, CalendarBooking, ChangeBookingSettings, CurrentUser, NewBlock, NewBooking } from "@fest/shared";
+import type { BlockResult, Booking, BookingRules, BookingWindow, CalendarBooking, ChangeBookingSettings, CurrentUser, FestDates, NewBlock, NewBooking } from "@fest/shared";
 import { and, asc, count, desc, eq, gt, inArray, isNull, lt, lte, ne, or, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db, type Transaction } from "../../db";
@@ -74,6 +74,12 @@ export async function festTimes() {
   const [settings] = await db.select().from(festSettings);
   if (!settings) throw new Error("fest_settings has no row. The migration adds it");
   return { opens: settings.bookingsOpenAt, closes: settings.bookingsCloseAt, flexible: settings.flexibleBookings, accepting: settings.acceptingRequests };
+}
+
+// Only the dates: this is what people see before signing in.
+export async function getFestDates(): Promise<FestDates> {
+  const { opensAt, closesAt } = await getRules();
+  return { opensAt, closesAt };
 }
 
 export async function getRules(): Promise<BookingRules> {
@@ -207,10 +213,6 @@ export async function saveWindow(wanted: BookingWindow): Promise<number> {
 // Everything booked or requested during the fest, for the timeline.
 export async function listCalendar(viewer: CurrentUser): Promise<CalendarBooking[]> {
   const { opens, closes } = await festTimes();
-  // Students need to know what is on, not what somebody has asked for.
-  const { canRequestRooms, canApproveBookings } = viewer.permissions;
-  const seesPending = canRequestRooms || canApproveBookings;
-
   const rows = await db
     .select({ booking: bookings, name: requester.displayName, visibility: events.visibility })
     .from(bookings)
@@ -218,7 +220,7 @@ export async function listCalendar(viewer: CurrentUser): Promise<CalendarBooking
     .leftJoin(events, eq(events.id, bookings.eventId))
     .where(
       and(
-        inArray(bookings.status, seesPending ? [...takesRoom, "pending"] : takesRoom),
+        inArray(bookings.status, [...takesRoom, "pending"]),
         lt(bookings.startsAt, closes),
         gt(bookings.endsAt, opens),
       ),
@@ -234,7 +236,7 @@ export async function listCalendar(viewer: CurrentUser): Promise<CalendarBooking
       endsAt: booking.endsAt.toISOString(),
       status,
       // What a private event is called is only for its club and the people who give out rooms.
-      purpose: status === "pending" || (visibility === "private" && !canApproveBookings && booking.requestedBy !== viewer.id) ? null : booking.purpose,
+      purpose: status === "pending" || (visibility === "private" && !viewer.permissions.canApproveBookings && booking.requestedBy !== viewer.id) ? null : booking.purpose,
       requestedBy: status === "approved" ? name : null,
     };
   });

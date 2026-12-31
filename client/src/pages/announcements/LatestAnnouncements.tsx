@@ -8,7 +8,7 @@ export function LatestAnnouncements({ shown = 2, className = "mb-4" }: { shown?:
   if (list.length === 0) return null;
   return (
     <div className={`min-w-0 shrink-0 ${className}`}>
-      <Box title="Announcements" empty={false} link={{ to: "/announcements", label: "All" }}>
+      <Box title="Announcements" icon="news" empty={false} link={{ to: "/announcements", label: "All" }}>
         {list.slice(0, shown).map(({ id, title, text, from, at }) => (
           <li key={id} className="py-1.5">
             <p className="font-medium wrap-break-word">{title}</p>

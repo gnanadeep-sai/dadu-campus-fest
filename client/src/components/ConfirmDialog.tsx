@@ -1,6 +1,6 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { HoldButton } from "./HoldButton";
-import { mainButton, plainButton } from "./styles";
+import { dangerButton, mainButton, plainButton } from "./styles";
 import { useOutsideClick } from "./useOutsideClick";
 
 export interface Question {
@@ -98,7 +98,7 @@ function ConfirmDialog({ question, onAnswer }: { question: Question; onAnswer: (
           <button
             type="button"
             onClick={() => answer(true)}
-            className={question.danger ? "shrink-0 rounded-md bg-danger px-4 py-2 font-semibold text-white hover:bg-danger-hover" : mainButton}
+            className={question.danger ? dangerButton : mainButton}
           >
             {question.action}
           </button>

@@ -28,7 +28,7 @@ export function PhoneFields({ label, hint, most, phones, onChange }: PhoneFields
           placeholder={i === 0 ? "+91 98765 43210" : "Another number"}
           value={phone}
           onChange={(event) => onChange(boxes.map((old, j) => (j === i ? event.target.value : old)))}
-          className={field}
+          className={i === 0 ? field : `${field} mt-2`}
         />
       ))}
     </fieldset>

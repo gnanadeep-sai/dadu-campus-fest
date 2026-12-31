@@ -28,7 +28,7 @@ export function StallCode() {
               {setOpen.error.message}
             </p>
           )}
-          <button type="button" onClick={() => window.print()} className={`${plainButton} mt-4 flex w-full items-center justify-center gap-2 text-sm`}>
+          <button type="button" onClick={() => window.print()} className={`${plainButton} mt-4 w-full text-sm`}>
             <PrintIcon />
             Print
           </button>
@@ -38,7 +38,7 @@ export function StallCode() {
             onClick={() => setOpen.mutate(!stall.open)}
             className={`${stall.open ? plainButton : mainButton} mt-2 w-full text-sm`}
           >
-            {stall.open ? "Stop payments" : "Start payments"}
+            {setOpen.isPending ? (stall.open ? "Stopping…" : "Starting…") : stall.open ? "Stop payments" : "Start payments"}
           </button>
         </>
       ) : (

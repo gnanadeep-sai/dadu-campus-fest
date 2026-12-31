@@ -5,12 +5,13 @@ import { MenuIcon } from "./icons";
 import { Popover } from "./Popover";
 
 const MOST = 5; // that fit beside each other. With more sections, the last place opens the others
-const look = (active: boolean) => `flex h-14 w-full flex-col items-center justify-center gap-0.5 text-xs font-medium ${active ? "text-brand-ink" : "text-ink-soft"}`;
+// The icons start at the same height, also when a name needs two lines.
+const look = (active: boolean) => `flex h-14 w-full flex-col items-center gap-0.5 pt-2 text-center text-xs leading-[1.1] font-medium max-[22rem]:text-[0.6875rem] ${active ? "text-brand-ink" : "text-ink-soft"}`;
 
 // Scanning needs the whole screen, and a wrong press there costs a queue its time.
 const isScanning = (pathname: string) => /^\/(main-gate\/(in|out)|check-in\/.+)$/.test(pathname);
 
-// The menu on a phone, where the thumb is. On a computer it is in the top bar.
+// The menu on a phone or tablet, where the thumb is. On a computer it is in the sidebar.
 export function BottomBar({ user }: { user: CurrentUser }) {
   const { pathname } = useLocation();
   const sections = sectionsFor(user);
@@ -18,7 +19,7 @@ export function BottomBar({ user }: { user: CurrentUser }) {
   const shown = sections.length > MOST ? sections.slice(0, MOST - 1) : sections;
   const others = sections.slice(shown.length);
   return (
-    <nav aria-label="Main" className="flex shrink-0 border-t border-line bg-surface md:hidden">
+    <nav aria-label="Main" className="flex shrink-0 border-t border-line bg-surface lg:hidden">
       {shown.map((section) => (
         <SectionLink key={section.label} section={section} active={isOpen(section, pathname)} className={look(isOpen(section, pathname))} />
       ))}

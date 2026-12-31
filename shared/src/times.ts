@@ -10,7 +10,8 @@ const weekday = new Intl.DateTimeFormat("en-IN", { timeZone, weekday: "short" })
 // The form date inputs use, such as 2026-12-27.
 export const dayOf = (moment: Date) => isoDay.format(moment);
 
-export const formatTime = (iso: string) => clock.format(new Date(iso));
+// The space before "pm" never breaks, so "pm" is not left alone on the next line.
+export const formatTime = (iso: string) => clock.format(new Date(iso)).replace(/\s/, "\u00a0");
 // "26 Dec, Sat"
 export const formatDay = (iso: string) => `${dayMonth.format(new Date(iso))}, ${weekday.format(new Date(iso))}`;
 // "26 Dec, Sat, 6:30 pm"

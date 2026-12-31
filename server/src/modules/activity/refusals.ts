@@ -20,6 +20,7 @@ const tried: Record<string, Action | null | ((req: Request) => Action)> = {
   "POST /api/wallet/pay": "wallet.pay",
   "POST /api/wallet/stall/open": "wallet.stall",
   "POST /api/wallet/sales/:id/refund": "wallet.refund",
+  "POST /api/wallet/sales/:id/note": "wallet.note",
   "POST /api/main-gate/": gateAction,
   "POST /api/events/": "events.add",
   "PATCH /api/events/:id": "events.change",

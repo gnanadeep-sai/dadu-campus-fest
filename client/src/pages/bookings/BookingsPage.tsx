@@ -7,7 +7,7 @@ import { Problem } from "../../components/Problem";
 import { fittedPage, mainButton, pageTitle, panel, panelScroll, toolbarButton } from "../../components/styles";
 import { SectionTabs } from "../../components/Tabs";
 import { useFlexibleAction, useMoveBooking, useOwnRequests } from "../../lib/allotment";
-import { type BookingList, useBookingAction, useBookings, useBookingWindow } from "../../lib/bookings";
+import { type BookingAction, type BookingList, useBookingAction, useBookings, useBookingWindow } from "../../lib/bookings";
 import { formatRange } from "../../lib/time";
 import { NoRoomList } from "./NoRoomList";
 import { AllotTab } from "./AllotTab";
@@ -35,12 +35,12 @@ export function BookingsPage({ user }: { user: CurrentUser }) {
   const list: BookingList = tab === "requests" ? "waiting" : tab === "decided" ? "decided" : "mine";
 
   return (
-    <section data-own-scroll data-wide className={fittedPage}>
+    <section data-own-scroll className={fittedPage}>
       <div className={pageTitle}>
-        <h1 className="text-xl font-bold">Rooms</h1>
+        <h1 className="text-xl font-bold">Room booking</h1>
+        <SectionTabs user={user} of="bookings" />
       </div>
-      <SectionTabs user={user} of="bookings" />
-      <div className={`${panel} md:flex md:flex-1`}>
+      <div className={`${panel} md:flex`}>
         {/* The key starts each list afresh, so a message from one does not stay on another */}
         {tab === "requests" && flexible ? <AllotTab userId={user.id} /> : tab === "no-room" ? <NoRoomList /> : <BookingItems key={list} list={list} userId={user.id} />}
       </div>
@@ -81,6 +81,7 @@ function BookingItems({ list, userId }: { list: BookingList; userId: string }) {
     if (await confirm(question)) flexibleAction.mutate({ id, type: "withdraw" });
   }
 
+  const isDoing = (type: BookingAction["type"], id: string) => action.isPending && action.variables.type === type && action.variables.id === id;
   const isPending = bookings.isPending || (list === "mine" && flexible.isPending);
   const isError = bookings.isError || flexible.isError;
   if (isPending || isError) {
@@ -106,7 +107,7 @@ function BookingItems({ list, userId }: { list: BookingList; userId: string }) {
                 onClick={() => withdraw(request.id, request.purpose)}
                 className={toolbarButton}
               >
-                Cancel request
+                {flexibleAction.isPending && flexibleAction.variables.id === request.id ? "Cancelling…" : "Cancel request"}
               </button>
             )}
           </FlexibleItem>
@@ -115,7 +116,7 @@ function BookingItems({ list, userId }: { list: BookingList; userId: string }) {
           <BookingItem key={booking.id} booking={booking} showRequester={list !== "mine"}>
             {list === "mine" && canCancel(booking) && (
               <button type="button" disabled={action.isPending} onClick={() => cancel(booking)} className={toolbarButton}>
-                Cancel booking
+                {isDoing("cancel", booking.id) ? "Cancelling…" : "Cancel booking"}
               </button>
             )}
             {list === "decided" && booking.status === "approved" && canCancel(booking) && booking.requestedBy.id !== userId && (
@@ -126,7 +127,7 @@ function BookingItems({ list, userId }: { list: BookingList; userId: string }) {
                   </button>
                 )}
                 <button type="button" disabled={action.isPending} onClick={() => setRejecting(booking)} className={toolbarButton}>
-                  Delete
+                  {isDoing("delete", booking.id) ? "Deleting…" : "Delete"}
                 </button>
               </>
             )}
@@ -141,13 +142,13 @@ function BookingItems({ list, userId }: { list: BookingList; userId: string }) {
                     onClick={() => action.mutate({ id: booking.id, type: "approve" })}
                     className={mainButton}
                   >
-                    Approve
+                    {isDoing("approve", booking.id) ? "Approving…" : "Approve"}
                   </button>
                   <button type="button" disabled={action.isPending || booking.clashes} onClick={() => setApproving(booking)} className={toolbarButton}>
                     Approve with note
                   </button>
                   <button type="button" disabled={action.isPending} onClick={() => setRejecting(booking)} className={toolbarButton}>
-                    Reject
+                    {isDoing("reject", booking.id) ? "Rejecting…" : "Reject"}
                   </button>
                 </>
               ))}
@@ -196,7 +197,7 @@ function BookingItem({ booking, showRequester, children }: BookingItemProps) {
   const { venue, requestedBy, purpose, headcount, requirements, startsAt, endsAt, status } = booking;
   return (
     // On a computer the parts are columns, so many requests can be compared
-    <li className="gap-x-6 px-4 py-3 text-sm lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,5fr)_minmax(0,4fr)_auto]">
+    <li className="gap-x-6 px-4 py-3 text-sm lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,5fr)_minmax(0,5fr)_auto]">
       <div className="min-w-0">
         <h2 className="text-base font-semibold wrap-break-word">{purpose}</h2>
         <p className="text-ink-soft wrap-break-word">
@@ -229,7 +230,8 @@ function BookingItem({ booking, showRequester, children }: BookingItemProps) {
           <p className="mt-1 text-danger-ink wrap-break-word">Reason: {booking.cancellationReason}</p>
         )}
       </div>
-      <div className="flex flex-wrap items-start gap-2 empty:hidden max-lg:mt-3">{children}</div>
+      {/* As wide with one button, two or none, so the columns line up from row to row */}
+      <div className="flex flex-wrap items-start gap-2 max-lg:mt-3 max-lg:empty:hidden lg:max-w-80 lg:min-w-37 lg:justify-end">{children}</div>
     </li>
   );
 }

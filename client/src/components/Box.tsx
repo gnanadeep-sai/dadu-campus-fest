@@ -1,18 +1,24 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { MenuIcon, type menuIcons } from "./icons";
 import { rowOpener } from "./styles";
 
-type BoxProps = { title: string; note?: string; link?: { to: string; label: string } | false; empty: ReactNode | false; children: ReactNode };
+type BoxProps = { title: string; icon: keyof typeof menuIcons; note?: string; link?: { to: string; label: string } | false; empty: ReactNode | false; className?: string; children: ReactNode };
 
 // A titled list, on the dashboard and on the home pages.
-export function Box({ title, note, link, empty, children }: BoxProps) {
+export function Box({ title, icon, note, link, empty, className = "", children }: BoxProps) {
   return (
-    <section className="min-w-0 rounded-xl border border-line-strong bg-surface p-4 text-sm">
-      <div className="mb-2 flex items-baseline justify-between gap-3">
-        <h2 className="text-base font-semibold">{title}</h2>
+    <section className={`min-w-0 rounded-xl border border-line-strong bg-surface p-4 text-sm ${className}`}>
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <h2 className="flex min-w-0 items-center gap-2 text-base font-semibold">
+          <span className="text-brand-ink">
+            <MenuIcon name={icon} />
+          </span>
+          {title}
+        </h2>
         {note && <span className="text-right text-xs text-ink-soft">{note}</span>}
         {link && (
-          <Link to={link.to} className="shrink-0 font-medium text-brand-ink hover:underline">
+          <Link to={link.to} className="-my-1.5 shrink-0 py-1.5 font-medium text-brand-ink hover:underline">
             {link.label}
           </Link>
         )}

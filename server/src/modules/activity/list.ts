@@ -2,13 +2,12 @@ import { type ActivityFilter, type ActivityLine, activityActions, activityLabels
 import { and, asc, desc, eq, gte, ilike, inArray, lt, lte, or, type SQL, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { personName } from "../../db/person-name";
+import { allWords, containing } from "../../db/search";
 import { venueName } from "../../db/venue-name";
 import { activity, bookings, events, users, venues } from "../../db/schema";
 import { shortTime } from "../../short-time";
 
 const MOST_FOUND = 8;
-const allWords = (text: string) => text.split(/\s+/).filter(Boolean);
-const containing = (word: string) => `%${word.replace(/[\\%_]/g, "\\$&")}%`;
 
 // Every word has to be somewhere in the line, so "drama refund" finds refunds of the Drama Club.
 function hasWords(search: string): SQL | undefined {

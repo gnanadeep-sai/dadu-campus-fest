@@ -18,7 +18,8 @@ export const LIMITS = {
   blockReason: 60,
   announcementTitle: 80,
   announcementText: 500,
-  paymentNote: 60,
+  paymentNote: 60, // what the buyer writes
+  saleNote: 120, // what the stall writes for itself
   phone: 20,
   email: 100,
   search: 100,

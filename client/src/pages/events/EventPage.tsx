@@ -3,12 +3,12 @@ import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { useConfirm } from "../../components/ConfirmDialog";
 import { Dialog } from "../../components/Dialog";
-import { ArrowIcon, DeleteIcon } from "../../components/icons";
+import { ArrowIcon, DeleteIcon, EditIcon, MenuIcon } from "../../components/icons";
 import { Loading } from "../../components/Loading";
 import { MoreMenu } from "../../components/MoreMenu";
 import { Phones } from "../../components/Phones";
 import { Problem } from "../../components/Problem";
-import { deleteButton, mainButton, pageTitle, panel, plainButton, toolbarButton } from "../../components/styles";
+import { backLink, deleteButton, mainButton, pageTitle, panel, plainButton, rowTexts, toolbarButton } from "../../components/styles";
 import { tabLook } from "../../components/Tabs";
 import { useBookingWindow, useCalendar } from "../../lib/bookings";
 import { useCancelEvent, useEvent, useRemoveFrom, useSetPassesOpen } from "../../lib/events";
@@ -110,17 +110,28 @@ export function EventPage({ user }: { user: CurrentUser }) {
 
   return (
     <section>
-      <Link to="/events/mine" className="mb-2 flex w-fit items-center gap-1 text-sm font-medium text-brand-ink hover:underline">
+      <Link to="/events/mine" className={backLink}>
         <ArrowIcon direction="left" />
         My events
       </Link>
-      <div className={`${pageTitle} flex-wrap items-start`}>
+      <div className={`${pageTitle} items-start`}>
         <div className="min-w-0 flex-1 basis-72 text-sm text-ink-soft">
           <div className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1">
             <h1 className="min-w-0 text-xl font-bold text-ink wrap-break-word">{event.name}</h1>
             <Status event={event} isOver={isOver} />
           </div>
-          <p>{formatPlace(event)}</p>
+          <div className="xl:flex xl:flex-wrap xl:gap-x-6">
+            <p>{formatPlace(event)}</p>
+            <p>
+              {event.visibility === "private" ? "Private" : `Public · ${event.pricePaise > 0 ? `${formatRupees(event.pricePaise)} per pass` : "Free"}`}
+              {event.peoplePerPass > 1 && ` · Up to ${event.peoplePerPass} people per pass`}
+            </p>
+            {event.phones.length > 0 && (
+              <p>
+                <Phones phones={event.phones} />
+              </p>
+            )}
+          </div>
           {event.room.reason && !event.cancelled && event.room.state !== "booked" && (
             <p className="text-danger-ink wrap-break-word">
               {roomTexts[event.room.state]}: {event.room.reason}
@@ -129,35 +140,28 @@ export function EventPage({ user }: { user: CurrentUser }) {
           {event.room.reason && !event.cancelled && event.room.state === "booked" && (
             <p className="whitespace-pre-line text-ink wrap-break-word">Note about the room: {event.room.reason}</p>
           )}
-          <p>
-            {event.visibility === "private" ? "Private" : `Public · ${event.pricePaise > 0 ? `${formatRupees(event.pricePaise)} per pass` : "Free"}`}
-            {event.peoplePerPass > 1 && ` · Up to ${event.peoplePerPass} people per pass`}
-            {event.phones.length > 0 && (
-              <>
-                {" · "}
-                <Phones phones={event.phones} />
-              </>
-            )}
-          </p>
           {canChange && event.visibility === "public" && !event.passesOpen && (
             <p className="font-medium text-danger-ink">Passes are stopped. Nobody can get a new one.</p>
           )}
           {event.description && <p className="mt-1 line-clamp-3 whitespace-pre-line text-ink wrap-break-word">{event.description}</p>}
         </div>
         {canChange && (
-          <div className="flex flex-wrap gap-2 text-sm max-sm:gap-1.5 max-sm:[&_a]:px-3 max-sm:[&_button]:px-3">
+          <div className="flex flex-wrap gap-2 text-sm max-sm:gap-1.5 max-sm:[&>*_svg]:hidden max-sm:[&_a]:px-3 max-sm:[&_button]:px-3">
             {askForRoom && (
               <button type="button" onClick={askForRoom} className={mainButton}>
+                <MenuIcon name="room" />
                 Request a room
               </button>
             )}
             {event.room.state === "booked" && (
               <Link to={`/check-in/${event.id}`} state={{ fromEvent: true }} className={mainButton}>
+                <MenuIcon name="scan" />
                 Scan passes
               </Link>
             )}
             {event.visibility === "public" && <ShareButton event={event} />}
             <button type="button" onClick={() => setOpen("event")} className={plainButton}>
+              <EditIcon />
               Edit
             </button>
             <MoreMenu
@@ -179,13 +183,16 @@ export function EventPage({ user }: { user: CurrentUser }) {
       </dl>
       <div className={panel}>
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-6 border-b border-line px-4 text-sm font-medium">
-          <div className="flex min-w-0 gap-6 overflow-x-auto whitespace-nowrap [scrollbar-width:none]">
+          <div className="flex min-w-0 gap-2 overflow-x-auto whitespace-nowrap [scrollbar-width:none] sm:gap-4">
             {tabs.map(({ id, label }) => (
               <button
                 key={id}
                 type="button"
                 aria-pressed={tab === id}
-                onClick={() => setTab(id)}
+                onClick={(press) => {
+                  setTab(id);
+                  press.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" }); // it may be partly cut on a phone
+                }}
                 className={tabLook(tab === id)}
               >
                 {label}
@@ -214,18 +221,15 @@ export function EventPage({ user }: { user: CurrentUser }) {
               <ul className="divide-y divide-line">
                 {event.guests.map((guest) => (
                   <li key={guest.id} className="gap-4 px-4 py-3 text-sm sm:flex sm:items-start sm:justify-between">
-                    <div className="min-w-0">
+                    <div className={`${rowTexts} xl:grid-cols-3 xl:items-start`}>
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="min-w-0 text-base font-semibold wrap-break-word">{guest.name}</h3>
                         {guest.arrivedAt ? <Badge look="good" label="Arrived" /> : <Badge {...badges[guest.status]} />}
                       </div>
-                      <GuestFacts guest={guest} />
-                      {guest.rejectionReason && <p className="mt-1 text-danger-ink wrap-break-word">{badges[guest.status].label}: {guest.rejectionReason}</p>}
-                      {guest.arrivedAt && (
-                        <p className="mt-1 text-ink-soft">
-                          At the main gate {formatMoment(guest.arrivedAt)}
-                        </p>
-                      )}
+                      <GuestFacts guest={guest}>
+                        {guest.rejectionReason && <p className="mt-1 text-danger-ink wrap-break-word">{badges[guest.status].label}: {guest.rejectionReason}</p>}
+                        {guest.arrivedAt && <p className="mt-1 text-ink-soft">At the main gate {formatMoment(guest.arrivedAt)}</p>}
+                      </GuestFacts>
                     </div>
                     {canChange && !guest.arrivedAt && (
                       <div className="flex shrink-0 items-center gap-2 max-sm:mt-3">
@@ -263,7 +267,7 @@ function Helpers({ helpers, onRemove, isBusy }: { helpers: EventHelper[]; onRemo
     <ul className="divide-y divide-line">
       {helpers.map((helper) => (
         <li key={helper.id} className="flex items-center justify-between gap-4 px-4 py-2 text-sm">
-          <div className="min-w-0">
+          <div className={`${rowTexts} xl:grid-cols-2`}>
             <p className="font-medium wrap-break-word">{helper.name}</p>
             {helper.name !== helper.email && <p className="text-ink-soft wrap-anywhere">{helper.email}</p>}
           </div>
@@ -286,8 +290,8 @@ function Status({ event: { cancelled, room }, isOver }: { event: Event; isOver: 
 
 function Sum({ label, value, note }: { label: string; value: string; note?: string | undefined }) {
   return (
-    <div className="rounded-xl border border-line-strong bg-surface px-4 py-3">
-      <dt className="text-sm text-ink-soft">{label}</dt>
+    <div className="rounded-xl border border-line-strong bg-surface px-4 py-3 max-sm:px-3 xl:flex xl:items-baseline xl:justify-between xl:gap-3">
+      <dt className="text-sm text-ink-soft max-sm:text-xs">{label}</dt>
       <dd className="text-xl font-bold tabular-nums">
         {value} {note && <span className="text-sm font-normal text-ink-soft">{note}</span>}
       </dd>

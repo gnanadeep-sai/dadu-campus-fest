@@ -36,7 +36,7 @@ describe("the first sign-in", () => {
     await request(app).patch("/api/auth/me").set("Cookie", cookie).send({ displayName: "Sneaky" }).expect(403);
 
     expect((await choose(cookie, "  Asha   Rao ").expect(200)).body).toMatchObject({ displayName: "Asha Rao", needsName: false });
-    await request(app).get("/api/venues").set("Cookie", cookie).expect(200);
+    await request(app).get("/api/events").set("Cookie", cookie).expect(200);
   });
 
   it("asks people an admin added too, and remembers the answer", async () => {

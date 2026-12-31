@@ -39,7 +39,7 @@ export function ActivityPage() {
   ];
 
   return (
-    <section data-own-scroll data-wide className={fittedPage}>
+    <section data-own-scroll className={fittedPage}>
       <div className={pageTitle}>
         <h1 className="text-xl font-bold">Activity log</h1>
       </div>

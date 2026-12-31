@@ -1,7 +1,7 @@
 import { LIMITS } from "@fest/shared";
 import { useState } from "react";
 import { Dialog } from "../../components/Dialog";
-import { plainButton } from "../../components/styles";
+import { dangerButton, plainButton } from "../../components/styles";
 import { TextBox } from "../../components/TextBox";
 
 interface ReasonDialogProps {
@@ -43,7 +43,7 @@ export function ReasonDialog({ action, purpose, requester, onClose, onAgree }: R
             <button
               type="submit"
               disabled={reason.trim().length < 3}
-              className="rounded-md bg-danger px-4 py-2 font-semibold text-white hover:bg-danger-hover disabled:opacity-50"
+              className={dangerButton}
             >
               {action}
             </button>

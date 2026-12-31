@@ -9,6 +9,7 @@ import { activityRouter } from "./modules/activity/routes";
 import { allotmentRouter } from "./modules/allotment/routes";
 import { announcementsRouter } from "./modules/announcements/routes";
 import { authRouter } from "./modules/auth/routes";
+import { getFestDates } from "./modules/bookings/bookings";
 import { bookingsRouter } from "./modules/bookings/routes";
 import { dashboardRouter } from "./modules/dashboard/routes";
 import { eventsRouter, publicEventRouter } from "./modules/events/routes";
@@ -55,6 +56,9 @@ app.use("/api/guests", requireLogin, guestsRouter);
 app.use("/api/main-gate", requireLogin, mainGateRouter);
 app.use("/api/announcements", requireLogin, announcementsRouter);
 app.use("/api/updates", requireLogin, updatesRouter);
+app.get("/api/fest-dates", async (_req, res) => {
+  res.json(await getFestDates()); // no login: for the sign-in page
+});
 app.use("/api/public-events", publicEventRouter); // no login: for shared links
 app.use("/api/guest-pass", guestPassRouter); // no login: guests have no account
 

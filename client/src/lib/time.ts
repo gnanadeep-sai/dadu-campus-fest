@@ -19,6 +19,17 @@ const nextFullHour = () => new Date((Math.ceil(Date.now() / HOUR - 0.5) + 0.5) *
 // "6:30:05 pm", where the order of things matters
 export const formatExactTime = (iso: string) => exactClock.format(new Date(iso));
 
+const day = new Intl.DateTimeFormat("en-IN", { timeZone, day: "numeric" });
+const month = new Intl.DateTimeFormat("en-IN", { timeZone, month: "short" });
+
+// "31 Dec – 4 Jan", "12 – 14 Mar" or "12 Mar"
+export function formatDates(from: string, to: string) {
+  const [first, last] = [new Date(from), new Date(to)];
+  const end = `${day.format(last)} ${month.format(last)}`;
+  if (dayOf(first) === dayOf(last)) return end;
+  return `${day.format(first)}${month.format(first) === month.format(last) ? "" : ` ${month.format(first)}`} – ${end}`;
+}
+
 // Where and when an event is. Both are empty until its room is confirmed.
 export const formatPlace = ({ venue, startsAt, endsAt }: { venue: string | null; startsAt: string | null; endsAt: string | null }) =>
   venue && startsAt && endsAt ? `${venue} · ${formatRange(startsAt, endsAt)}` : "Room and time to be announced";
@@ -38,6 +49,17 @@ export function startsBetween(from: string, to: string, minutes: number): string
 export function formatMinutes(minutes: number) {
   const hours = Math.floor(minutes / 60);
   return [hours > 0 && `${hours} h`, minutes % 60 > 0 && `${minutes % 60} min`].filter(Boolean).join(" ");
+}
+
+// "just now", "5 min ago", "1 hr ago", "3 hrs ago" or "2 days ago"
+export function formatAgo(iso: string) {
+  const minutes = Math.floor((Date.now() - Date.parse(iso)) / 60_000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return hours === 1 ? "1 hr ago" : `${hours} hrs ago`;
+  const days = Math.floor(hours / 24);
+  return days === 1 ? "1 day ago" : `${days} days ago`;
 }
 
 // When an attendee may enter by the main gate.

@@ -3,7 +3,7 @@ import { type Request, Router } from "express";
 import { z } from "zod";
 import { requirePermission, userOf } from "../../middleware/auth";
 import { badRequest, refused } from "../../outcome";
-import { addVenue, changeVenue, deleteVenue, importVenues, listVenues } from "./venues";
+import { addVenue, changeVenue, deleteVenue, importVenues, listVenues, usesOf } from "./venues";
 
 export const venuesRouter = Router();
 
@@ -15,7 +15,8 @@ venuesRouter.param("id", (_req, res, next, id) => {
   res.status(404).json({ error: "This room no longer exists" });
 });
 
-venuesRouter.get("/", async (_req, res) => {
+// For the calendar and for asking for a room. Everyone else sees the room of each event in the schedule.
+venuesRouter.get("/", requirePermission("canRequestRooms", "canApproveBookings"), async (_req, res) => {
   res.json(await listVenues());
 });
 
@@ -35,11 +36,18 @@ venuesRouter.patch("/:id", isAdmin, async (req: Request<{ id: string }>, res) =>
   else refused(res, outcome);
 });
 
+venuesRouter.get("/:id/uses", isAdmin, async (req: Request<{ id: string }>, res) => {
+  const outcome = await usesOf(req.params.id);
+  if (!outcome.ok) return refused(res, outcome);
+  const { ok: _ok, ...uses } = outcome;
+  res.json(uses);
+});
+
 venuesRouter.post("/:id/delete", isAdmin, async (req: Request<{ id: string }>, res) => {
   const body = deleteVenueSchema.safeParse(req.body);
   if (!body.success) return badRequest(res, body.error);
   const outcome = await deleteVenue(req.params.id, userOf(req as Request).id, body.data.cancelIds);
-  if (outcome.ok) res.json({ deleted: outcome.deleted, inTheWay: outcome.inTheWay });
+  if (outcome.ok) res.json({ deleted: outcome.deleted });
   else refused(res, outcome);
 });
 

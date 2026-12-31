@@ -1,9 +1,11 @@
 import {
   type BuyCoupon,
   earningsSchema,
+  lastPurchaseSchema,
   ownStallSchema,
   type PayStall,
   paymentSchema,
+  type SaleNote,
   salesSchema,
   stallSchema,
   stallsSchema,
@@ -40,6 +42,12 @@ export function useFindStall() {
   return useMutation({ mutationFn: (code: string) => apiGet(`/wallet/stalls/${code}`, stallSchema) });
 }
 
+// What this person paid last, to the stall with this code or for this event.
+export function useLastPurchase(from: { stall: string } | { event: string }) {
+  const path = "stall" in from ? `/wallet/stalls/${from.stall}/last` : `/wallet/events/${from.event}/last`;
+  return useQuery({ queryKey: [...WALLET, "last", path], queryFn: () => apiGet(path, lastPurchaseSchema) });
+}
+
 export function useOwnStall() {
   return useQuery({
     queryKey: [...WALLET, "stall"],
@@ -57,10 +65,10 @@ export function useSetStallOpen() {
 }
 
 // Often, because the stall waits for the payment to appear before handing over the food.
-export function useSales(page: number) {
+export function useSales(page: number, search: string) {
   return useQuery({
-    queryKey: [...WALLET, "sales", page],
-    queryFn: () => apiGet(`/wallet/sales?page=${page}`, salesSchema),
+    queryKey: [...WALLET, "sales", page, search],
+    queryFn: () => apiGet(`/wallet/sales?${new URLSearchParams({ page: String(page), search })}`, salesSchema),
     placeholderData: keepPreviousData,
     refetchInterval: TWO_SECONDS,
   });
@@ -89,6 +97,13 @@ export function useBuyCoupon() {
 export function usePayStall() {
   return useMutation({
     mutationFn: (payment: PayStall) => apiPost("/wallet/pay", payment, paymentSchema),
+    onSettled: useRefreshWallet(),
+  });
+}
+
+export function useSaleNote(id: string) {
+  return useMutation({
+    mutationFn: (note: SaleNote) => apiPost(`/wallet/sales/${id}/note`, note, z.null()),
     onSettled: useRefreshWallet(),
   });
 }

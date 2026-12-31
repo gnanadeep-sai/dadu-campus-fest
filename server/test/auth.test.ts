@@ -66,7 +66,7 @@ describe("sessions", () => {
   it("blocks venues without a login or with a made-up cookie", async () => {
     await request(app).get("/api/venues").expect(401);
     await request(app).get("/api/venues").set("Cookie", "session=abc").expect(401);
-    await request(app).get("/api/venues").set("Cookie", await loginAs("student")).expect(200);
+    await request(app).get("/api/venues").set("Cookie", await loginAs("club")).expect(200);
   });
 
   it("tells browsers and servers in between not to keep replies", async () => {

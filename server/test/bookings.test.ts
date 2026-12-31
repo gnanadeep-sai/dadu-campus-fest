@@ -195,20 +195,23 @@ describe("cancelling", () => {
 });
 
 describe("the timeline", () => {
-  it("shows students approved bookings only", async () => {
-    await post(coordinator, `/${await ask("10:00", "12:00")}/approve`).expect(200);
-    await ask("14:00", "15:00");
-    const student = await loginAs("student");
-    expect((await get(student, "/calendar").expect(200)).body).toMatchObject([
-      { status: "approved", purpose: "Dance practice" },
-    ]);
+  it("is only for people who can request or approve rooms", async () => {
+    for (const cookie of [club, coordinator]) {
+      await get(cookie, "/calendar").expect(200);
+      await request(app).get("/api/venues").set("Cookie", cookie).expect(200);
+    }
+    for (const role of ["student", "attendee", "vendor", "security"]) {
+      const cookie = await loginAs(role);
+      await get(cookie, "/calendar").expect(403);
+      await request(app).get("/api/venues").set("Cookie", cookie).expect(403);
+    }
   });
 
   it("does not say what a private event is, except to its club and the coordinators", async () => {
     const id = await ask("10:00", "12:00");
     await post(coordinator, `/${id}/approve`).expect(200);
     await db.update(events).set({ visibility: "private" });
-    for (const [cookie, purpose] of [[await loginAs("student"), null], [await loginAs("club"), null], [club, "Dance practice"], [coordinator, "Dance practice"]] as const) {
+    for (const [cookie, purpose] of [[await loginAs("club"), null], [club, "Dance practice"], [coordinator, "Dance practice"]] as const) {
       expect((await get(cookie, "/calendar")).body).toMatchObject([{ status: "approved", purpose }]);
     }
   });
@@ -272,9 +275,9 @@ describe("blocking rooms", () => {
     expect(await db.select().from(bookings)).toHaveLength(1);
   });
 
-  it("blocks several rooms at once, and shows everyone why", async () => {
+  it("blocks several rooms at once, and says why on the calendar", async () => {
     await block(admin, "10:00", "12:00", [hall, studio, hall]).expect(200);
-    const { body } = await get(await loginAs("student"), "/calendar");
+    const { body } = await get(club, "/calendar");
     expect(body).toMatchObject([
       { status: "blocked", purpose: "Maintenance", requestedBy: null },
       { status: "blocked", purpose: "Maintenance", requestedBy: null },

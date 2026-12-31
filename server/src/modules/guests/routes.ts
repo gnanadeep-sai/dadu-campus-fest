@@ -63,5 +63,5 @@ guestPassRouter.post("/open", async (req, res) => {
   const body = guestScanSchema.safeParse(req.body);
   const pass = body.success ? await readPass(body.data.code) : undefined;
   if (pass) res.json(pass);
-  else res.status(404).json({ error: "This link does not work. Ask the club that invited you" });
+  else res.status(404).json({ error: "This link does not work. Ask the club that invited you." });
 });

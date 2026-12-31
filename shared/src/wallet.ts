@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { stallCodeSchema } from "./codes";
-import { LIMITS, textUpTo } from "./limits";
+import { LIMITS, optionalText, textUpTo } from "./limits";
 import { pageOf } from "./pages";
 
 // All money is a whole number of paise: 100 paise = ₹1. The money is pretend.
@@ -52,6 +52,10 @@ export const paymentSchema = z.object({
 });
 export type Payment = z.infer<typeof paymentSchema>;
 
+// What someone paid last to one stall or for one event. Null if never, or if it was refunded.
+export const lastPurchaseSchema = z.object({ amountPaise: z.number().int(), createdAt: z.iso.datetime() }).nullable();
+export type LastPurchase = z.infer<typeof lastPurchaseSchema>;
+
 // Short enough to compare by eye. The buyer and the stall both see it, so the stall can tell a real
 // payment from an old screenshot.
 export const paymentNumber = (id: string) => `#${id.slice(0, 4).toUpperCase()}`;
@@ -63,6 +67,7 @@ const walletLineSchema = z.object({
   balanceAfterPaise: z.number().int(),
   seller: z.string().nullable(),
   note: z.string().nullable(),
+  refundOf: z.uuid().nullable(), // the payment that a refund gives back
   createdAt: z.iso.datetime(),
 });
 export type WalletLine = z.infer<typeof walletLineSchema>;
@@ -78,11 +83,16 @@ export const saleSchema = z.object({
   id: z.uuid(),
   buyer: z.string(),
   amountPaise: z.number().int(),
-  note: z.string().nullable(),
+  note: z.string().nullable(), // from the buyer
+  ownNote: z.string().nullable(), // from the stall, which is the only one to see it
   refunded: z.boolean(),
   createdAt: z.iso.datetime(),
 });
 export type Sale = z.infer<typeof saleSchema>;
+
+// An empty note takes the old one away.
+export const saleNoteSchema = z.object({ note: optionalText(LIMITS.saleNote, "The note") });
+export type SaleNote = z.input<typeof saleNoteSchema>;
 
 export const salesSchema = z.object({
   sales: z.array(saleSchema), // one page, the newest first

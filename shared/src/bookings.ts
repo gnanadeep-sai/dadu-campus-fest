@@ -72,23 +72,31 @@ export const newBlockSchema = z
 export type NewBlock = z.infer<typeof newBlockSchema>;
 
 // Not blocked means that approved bookings are in the way, and the admin has to agree first.
-const inTheWay = z.array(
-  z.object({
-    id: z.uuid(),
-    venue: z.string(),
-    purpose: z.string(),
-    requestedBy: z.string(),
-    startsAt: z.string(),
-    endsAt: z.string(),
-  }),
-);
+const oneInTheWay = z.object({
+  id: z.uuid(),
+  venue: z.string(),
+  purpose: z.string(),
+  requestedBy: z.string(),
+  startsAt: z.string(),
+  endsAt: z.string(),
+});
+const inTheWay = z.array(oneInTheWay);
 export type InTheWay = z.infer<typeof inTheWay>;
 export const blockResultSchema = z.object({ blocked: z.boolean(), inTheWay });
 export type BlockResult = z.infer<typeof blockResultSchema>;
 
-// Deleting a room works the same way, also for requests that are still waiting.
+// What is lost when a room is deleted, for the admin to see first.
+export const venueUsesSchema = z.object({
+  inTheWay: z.array(oneInTheWay.extend({ waiting: z.boolean(), passes: z.number() })), // passes for its event
+  blocks: z.number(),
+  flexible: z.number(), // waiting requests that named this room
+  onlyHere: z.number(), // those of them that accept no other room
+});
+export type VenueUses = z.infer<typeof venueUsesSchema>;
+
+// The bookings and requests the admin saw and agreed to lose.
 export const deleteVenueSchema = z.object({ cancelIds: z.array(z.uuid()).max(2000) });
-export const deleteVenueResultSchema = z.object({ deleted: z.boolean(), inTheWay });
+export const deleteVenueResultSchema = z.object({ deleted: z.boolean() }); // false when there are others by now
 export type DeleteVenueResult = z.infer<typeof deleteVenueResultSchema>;
 
 const MAX_FEST_DAYS = 14;
@@ -102,6 +110,10 @@ export const bookingWindowSchema = z
     `The fest can last at most ${MAX_FEST_DAYS} days`,
   );
 export type BookingWindow = z.infer<typeof bookingWindowSchema>;
+
+// The same two moments, for people who are not signed in.
+export const festDatesSchema = z.object({ opensAt: z.string(), closesAt: z.string() });
+export type FestDates = z.infer<typeof festDatesSchema>;
 
 // What everyone needs to know before asking for a room.
 export const bookingRulesSchema = z.object({ opensAt: z.string(), closesAt: z.string(), flexible: z.boolean(), accepting: z.boolean() });

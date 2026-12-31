@@ -61,6 +61,11 @@ describe("booking settings", () => {
     await change({ flexible: "yes" }).expect(400);
   });
 
+  it("show only the dates before signing in", async () => {
+    const dates = await request(app).get("/api/fest-dates").expect(200);
+    expect(dates.body).toEqual({ opensAt: reset.bookingsOpenAt.toISOString(), closesAt: reset.bookingsCloseAt.toISOString() });
+  });
+
   it("take one kind of request at a time", async () => {
     check(await normal(), 409);
     await change({ flexible: false }).expect(200);

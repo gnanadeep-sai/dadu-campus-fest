@@ -1,6 +1,7 @@
 import { type CalendarBooking, type CurrentUser, LIMITS, type Venue } from "@fest/shared";
 import { useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import { MenuIcon } from "../../components/icons";
 import { useConfirm } from "../../components/ConfirmDialog";
 import { Loading } from "../../components/Loading";
 import { MoreMenu } from "../../components/MoreMenu";
@@ -70,24 +71,29 @@ export function VenuesPage({ user }: { user: CurrentUser }) {
     : [];
 
   return (
-    <section data-own-scroll data-wide className={fittedPage}>
-      <div className={`${pageTitle} max-sm:flex-wrap`}>
+    <section data-own-scroll className={fittedPage}>
+      <div className={pageTitle}>
         <div className="min-w-0">
-          <h1 className="text-xl font-bold">Rooms</h1>
+          <h1 className="text-xl font-bold">Room booking</h1>
           {times && (
-            <p className="text-sm text-ink-soft">
-              {formatRange(times.opensAt, times.closesAt)}
-              {!times.accepting && " · Room requests are stopped right now"}
+            <p className="text-xs text-ink-soft">
+              {/* On a computer the calendar below shows these hours, and the line is needed for the buttons */}
+              <span className="lg:hidden">
+                {formatRange(times.opensAt, times.closesAt)}
+                {!times.accepting && " · "}
+              </span>
+              {!times.accepting && "Room requests are stopped"}
             </p>
           )}
         </div>
+        <SectionTabs user={user} of="venues" />
         <div className="flex shrink-0 gap-2">
           {others.map(({ label, onPress, disabled }) => (
-            <button key={label} type="button" disabled={disabled} onClick={onPress} className={`${plainButton} max-lg:hidden`}>
+            <button key={label} type="button" disabled={disabled} onClick={onPress} className={`${plainButton} max-2xl:hidden`}>
               {label}
             </button>
           ))}
-          <MoreMenu items={others} className="lg:hidden" />
+          <MoreMenu items={others} className="2xl:hidden" />
           {canRequestRooms && firstVenue && times && (
             <button
               type="button"
@@ -96,12 +102,12 @@ export function VenuesPage({ user }: { user: CurrentUser }) {
               onClick={() => openRequest(null, new Date(times.opensAt))}
               className={mainButton}
             >
+              <MenuIcon name="plus" />
               Request a room
             </button>
           )}
         </div>
       </div>
-      <SectionTabs user={user} of="venues" />
       {sent && (
         <p role="status" className="mb-3 text-sm">
           Request sent. Follow it in{" "}

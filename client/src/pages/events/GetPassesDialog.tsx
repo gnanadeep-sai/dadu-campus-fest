@@ -1,11 +1,15 @@
 import { formatRupees, MAX_PASSES_AT_ONCE, type ScheduleItem } from "@fest/shared";
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { Dialog } from "../../components/Dialog";
-import { HoldButton } from "../../components/HoldButton";
+import type { TickAt } from "../../components/FromTick";
+import { type HeldAt, HoldButton } from "../../components/HoldButton";
+import { PaidMessage } from "../../components/PaidMessage";
 import { mainButton, plainButton } from "../../components/styles";
-import { useGetPasses } from "../../lib/passes";
+import { useGetPasses, usePasses } from "../../lib/passes";
 import { useWallet } from "../../lib/wallet";
 import { BuyCouponDialog } from "../wallet/BuyCouponDialog";
+import { LastPurchase } from "../wallet/LastPurchase";
 import { TooLittle } from "../wallet/TooLittle";
 
 // How many passes someone can still get for an event: the least that any of the limits allows.
@@ -16,7 +20,7 @@ export const mostPasses = ({ passesOpen, passesLeft, passesPerPerson, myPasses, 
 
 interface GetPassesDialogProps {
   event: ScheduleItem;
-  onDone: (firstPassId: string) => void;
+  onDone: (firstPassId: string, tickAt?: TickAt) => void; // tickAt: after paying, for the pass to open out of the tick
   onClose: () => void;
 }
 
@@ -27,7 +31,10 @@ export function GetPassesDialog({ event, onDone, onClose }: GetPassesDialogProps
   // A repeated request keeps its key, so a lost connection never makes anyone pay twice.
   const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
   const [buying, setBuying] = useState(false);
+  const [heldAt, setHeldAt] = useState<HeldAt | null>(null);
+  const [bought, setBought] = useState<{ first: string; count: number; paise: number } | null>(null);
   const getPasses = useGetPasses();
+  usePasses(); // so that the new pass is there when the tick turns into it
   const balancePaise = useWallet(1, pricePaise > 0).data?.balancePaise;
   const most = mostPasses(event);
   const count = Number(typed);
@@ -44,18 +51,34 @@ export function GetPassesDialog({ event, onDone, onClose }: GetPassesDialogProps
 
   return (
     <>
-      <Dialog title={`${pricePaise > 0 ? "Buy" : "Get"} passes for ${name}`} nothingToLose onClose={onClose}>
+      <Dialog title={bought ? "Paid" : `${pricePaise > 0 ? "Buy" : "Get"} passes for ${name}`} nothingToLose onClose={onClose}>
         {(close) => {
+          // In one step, so that the browser never draws a moment without any popup.
+          const showPass = (first: string, tickAt?: TickAt) =>
+            flushSync(() => {
+              close();
+              onDone(first, tickAt);
+            });
           function get() {
             if (!valid || getPasses.isPending) return;
             getPasses.mutate(
               { eventId: id, count, pricePaise, people: peoplePerPass, requestKey },
               {
                 onSuccess: ({ id: first }) => {
-                  close();
-                  onDone(first);
+                  if (pricePaise > 0) return setBought({ first, count, paise: count * pricePaise });
+                  showPass(first);
                 },
               },
+            );
+          }
+          if (bought) {
+            return (
+              <PaidMessage
+                amount={formatRupees(bought.paise)}
+                details={`for ${bought.count === 1 ? "a pass" : `${bought.count} passes`} to ${name}`}
+                from={heldAt}
+                onShown={(at) => showPass(bought.first, at)}
+              />
             );
           }
           return (
@@ -87,9 +110,10 @@ export function GetPassesDialog({ event, onDone, onClose }: GetPassesDialogProps
                 {valid && pricePaise > 0 && (
                   <p>
                     {count > 1 && `${count} × ${formatRupees(pricePaise)}. `}
-                    {formatRupees(count * pricePaise)} is taken from your wallet{balancePaise !== undefined && enough && `, which has ${formatRupees(balancePaise)}`}.
+                    {formatRupees(count * pricePaise)} will be taken from your wallet.{balancePaise !== undefined && enough && ` Current Balance: ${formatRupees(balancePaise)}`}
                   </p>
                 )}
+                {pricePaise > 0 && <LastPurchase from={{ event: id }} />}
                 {!startsAt && <p>The room and time are not decided yet.{pricePaise > 0 && " If the event is cancelled, you get your money back."}</p>}
               </div>
               {!enough && balancePaise !== undefined && <TooLittle balancePaise={balancePaise} onBuy={() => setBuying(true)} />}
@@ -103,7 +127,14 @@ export function GetPassesDialog({ event, onDone, onClose }: GetPassesDialogProps
                   Cancel
                 </button>
                 {pricePaise > 0 ? (
-                  <HoldButton label={getPasses.isPending ? "Paying…" : valid ? `Hold to pay ${formatRupees(count * pricePaise)}` : "Hold to pay"} disabled={!valid || !enough || getPasses.isPending} onHeld={get} />
+                  <HoldButton
+                    label={getPasses.isPending ? "Paying…" : valid ? `Hold to pay ${formatRupees(count * pricePaise)}` : "Hold to pay"}
+                    disabled={!valid || !enough || getPasses.isPending}
+                    onHeld={(at) => {
+                      setHeldAt(at);
+                      get();
+                    }}
+                  />
                 ) : (
                   <button type="button" disabled={!valid || getPasses.isPending} onClick={get} className={mainButton}>
                     {valid ? `Get ${passes}` : "Get passes"}

@@ -234,7 +234,7 @@ describe("paid passes", () => {
     await remove(student, `/events/${paid}/people/${id}`).expect(403);
     await remove(otherClub, `/events/${paid}/people/${id}`).expect(404);
     const line = (await get(student, "/wallet")).body.lines[0].id;
-    await post(club, `/wallet/sales/${line}/refund`).expect(404); // that would leave them with the pass
+    await post(club, `/wallet/sales/${line}/refund`).expect(403); // only stalls refund there, and it would leave them with the pass
     const replies = await Promise.all([1, 2, 3].map(() => remove(club, `/events/${paid}/people/${id}`)));
     expect(replies.map(({ status }) => status).sort()).toEqual([200, 404, 404]);
     expect(await balance(student)).toBe(500_00);
@@ -274,12 +274,24 @@ describe("paid passes", () => {
     expect((await get(coordinator, "/events/without-room")).body).toMatchObject([{ name: "Concert", takenPaise: PRICE }]);
   });
 
-  it("do not mix with the sales at a stall, and cannot be bought from yourself", async () => {
+  it("cannot be bought from yourself", async () => {
     await take(student, paid, PRICE).expect(200);
-    expect((await get(club, "/wallet/sales").expect(200)).body).toEqual({ sales: [], page: 1, pages: 1, total: 0 });
-    expect((await get(club, "/wallet/earnings").expect(200)).body).toEqual({ totalPaise: 0, refundedPaise: 0, payments: 0, refunds: 0 });
     await fill(club, 500_00);
     await take(club, paid, PRICE).expect(409);
+  });
+});
+
+describe("the last purchase for an event", () => {
+  it("adds up passes bought together, and leaves out refunded ones", async () => {
+    const paid = await makeEvent("Concert", 9, { pricePaise: 50_00 });
+    const last = async () => (await get(student, `/wallet/events/${paid}/last`).expect(200)).body;
+    await post(student, "/wallet/coupons", { amountPaise: 1000_00, requestKey: crypto.randomUUID() }).expect(200);
+    expect(await last()).toBeNull();
+    await take(student, paid, 50_00).expect(200);
+    const { id } = (await take(student, paid, 50_00, 1, 3).expect(200)).body;
+    expect(await last()).toEqual({ amountPaise: 150_00, createdAt: expect.any(String) });
+    await remove(club, `/events/${paid}/people/${id}`).expect(200);
+    expect(await last()).toMatchObject({ amountPaise: 100_00 });
   });
 });
 

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Avatar } from "../../components/Avatar";
 import { useConfirm } from "../../components/ConfirmDialog";
 import { ArrowIcon, DeleteIcon, EditIcon, LockIcon } from "../../components/icons";
-import { deleteButton } from "../../components/styles";
+import { deleteButton, rowTexts } from "../../components/styles";
 import { formatEntryTimes } from "../../lib/time";
 import { EntryTimesDialog } from "./EntryTimesDialog";
 import { RenameDialog } from "./RenameDialog";
@@ -23,7 +23,7 @@ interface MemberRowProps {
 // Also for several people at once, on the Members page.
 export const REMOVAL_EFFECT = ["They are signed out and can no longer sign in."];
 
-const roleBox = "flex h-9 w-32 items-center gap-1.5 rounded-md px-2 text-sm sm:w-40 sm:gap-2 sm:px-3";
+const roleBox = "flex h-9 w-36 items-center gap-1.5 rounded-md px-2 text-sm sm:w-40 sm:gap-2 sm:px-3";
 
 export function MemberRow({ member, busy, otherRoles, onChangeRole, onRemove, selection }: MemberRowProps) {
   const confirm = useConfirm();
@@ -59,7 +59,7 @@ export function MemberRow({ member, busy, otherRoles, onChangeRole, onRemove, se
       <Avatar displayName={name} pictureUrl={member.pictureUrl} />
       {/* On a phone the role is below the name, so that neither is cut short */}
       <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
-        <div className="min-w-0 flex-1 leading-snug">
+        <div className={`min-w-0 flex-1 leading-snug ${selection ? `${rowTexts} xl:grid-cols-3` : ""}`}>
           {/* Admins change their own name. Pressing anyone else's corrects it */}
           {member.displayName && member.role.name !== "admin" ? (
             <button
@@ -79,7 +79,7 @@ export function MemberRow({ member, busy, otherRoles, onChangeRole, onRemove, se
           ) : (
             <p className="truncate font-medium">{name}</p>
           )}
-          <p className="truncate text-sm text-ink-soft">
+          <p title={member.displayName ? member.email : undefined} className="truncate text-sm text-ink-soft">
             {member.displayName ? member.email : "No display name yet"}
           </p>
           {member.entryTimes && (
@@ -102,7 +102,7 @@ export function MemberRow({ member, busy, otherRoles, onChangeRole, onRemove, se
               trigger={
                 <>
                   {role}
-                  <span className="ml-auto hidden text-ink-faint sm:block">
+                  <span className="ml-auto text-ink-faint">
                     <ArrowIcon direction="down" />
                   </span>
                 </>
@@ -116,7 +116,7 @@ export function MemberRow({ member, busy, otherRoles, onChangeRole, onRemove, se
           ) : (
             <span className={roleBox}>
               {role}
-              <span className="ml-auto hidden sm:block">
+              <span className="ml-auto">
                 <LockIcon />
               </span>
             </span>

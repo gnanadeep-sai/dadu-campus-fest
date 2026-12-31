@@ -27,9 +27,12 @@ After changing `server/src/db/schema.ts`: `npm run db:generate`, read the SQL, t
 ## Conventions
 - No `any`; prefer inferred types. Validate all input with Zod on the server.
 - Authorization is enforced on the server; frontend checks are only for display.
-- Colours: use the names in `client/src/index.css` (`bg-surface`, `text-ink`, ...), never fixed ones such as `bg-white`, so dark mode keeps working. Indigo (`brand`) is the only accent: no second colour (coral and amber were tried) and no colours per club (their decision, 2026-12-30). Every pass is shown in a `components/Ticket.tsx`.
+- Colours: use the names in `client/src/index.css` (`bg-surface`, `text-ink`, ...), never fixed ones such as `bg-white`, so dark mode keeps working. Indigo (`brand`) is the only accent: no second colour (coral and amber were tried) and no colours per club (their decision, 2026-12-30). Every pass is shown in a `components/Ticket.tsx`, and the sign-in page is one large ticket.
+- Pages for visitors look like a gig poster (a trial since 2026-12-30): large names, days and times from `components/Poster.tsx`, one coloured block per page. Tools for work (forms, tables, admin, gate) stay plain.
+- Icons come from `components/icons.tsx` and stand next to a word: menu, box titles, event details and buttons that start something. Not on Cancel or Close, and not in list rows.
+- Every button and row gets slightly darker while pressed, never lighter, and a text link fainter (one rule in `index.css`, and `rowOpener` for rows). Subtle and without a fade (their request, 2026-12-30). A button that waits for the server says so: "Saving…".
 - Font: Plus Jakarta Sans, stored in the project. Each weight has one job, listed in `client/src/index.css`.
-- Pages with lists use `fittedPage`, `pageTitle`, `panel` and `panelScroll` from `client/src/components/styles.ts`, so they share one layout. Tabs use `components/Tabs.tsx`; data that is not there yet uses `components/Loading.tsx`; pages that compare many things get `data-wide`.
+- Pages with lists use `fittedPage`, `pageTitle`, `panel` and `panelScroll` from `client/src/components/styles.ts`, so they share one layout. `pageTitle` sets the height and the size of the buttons beside the title; red buttons use `dangerButton`. The menu is a sidebar from 1024 px (their request, 2026-12-30; narrow until 1280 px), and the bottom bar for less. Tabs use `components/Tabs.tsx`; data that is not there yet uses `components/Loading.tsx`. Pages are as wide as the window, so on a computer the texts of a list row stand beside each other with `rowTexts` (their requests, 2026-12-30).
 - Text fields use `TextBox` with a limit from `LIMITS` (`shared/src/limits.ts`), and the same limit in the Zod schema.
 - Say "room" in everything people read; the code and table say `venue`. "Entry times", "Sign in", "Take payments" likewise have one name each.
 - A function that can refuse returns an `Outcome` from `server/src/outcome.ts`; routes send it with `refused` and `badRequest`.
@@ -68,7 +71,7 @@ Learning matters as much as shipping. Keep replies calm and short, with one main
 - [x] Demo login: one shared made-up account per role, switched on by `DEMO_LOGIN=on`
 - [x] Booking: request, approve or reject with a reason, cancel, no-overlap rule in PostgreSQL, one scrollable timeline of all venues, booking hours set by an admin (`fest_settings`), rooms blocked by an admin (status `blocked`)
 - [x] Flexible booking: clubs give durations, cutoffs and preferences, and a coordinator reviews, sets things by hand, orders priorities and allots everyone together (`docs/flexible-booking.md`). Built before the wallet at the developer's request
-- [x] Wallet: buy coupons of any amount into one balance (their decision, 2026-12-27), pay a stall by scanning its permanent QR or typing its 4-digit code (their decision, 2026-12-29), stalls see payments live and refund them. Rules in `docs/architecture.md`. Still to try with a real camera
+- [x] Wallet: buy coupons of any amount into one balance (their decision, 2026-12-27), pay a stall by scanning its permanent QR or typing its 4-digit code (their decision, 2026-12-29), stalls see payments live and refund them. Clubs cannot sell: they earn only from event passes (their decision, 2026-12-30). Rules in `docs/architecture.md`. Still to try with a real camera
 - [x] Changing approved bookings (their request, 2026-12-30): coordinators and admins move one within what the club asked for, or delete it with a reason. The club and people with a pass are told
 - [x] Approve a room request with an optional note for the club (their request, 2026-12-30)
 - [x] Revoke the QR of an approved guest (their request, 2026-12-30), until they arrive, with a reason for the club
@@ -91,6 +94,7 @@ Learning matters as much as shipping. Keep replies calm and short, with one main
 - [x] Public page for each public event at `/e/<id>`, with a Share button. Opens without signing in; phone numbers only after signing in
 - [ ] Remind them (asked 2026-12-29): go back and check the permissions of every role once
 - [x] Layout review (their request, 2026-12-30): menu grouped by job, bottom bar on phones, schedule search and filters, new event page, two-step allotment, one Sales page. They declined only C1, a first question "I know the room and time / I'm flexible" in the room request
+- [ ] The developer goes through `docs/checklist.md` by hand (written 2026-12-30). Ask how it went, and fix what they found
 - [ ] UI/UX polish, after the creative features: clear loading/error/empty messages, accessibility, first-time user walkthrough
 - [ ] Security review, small load test, one-page security note, pitch
 - [ ] Deployment on Vercel + Render, at the very end (their decision, 2026-12-26). Settings are written and tested locally; steps in `docs/deployment.md`. Until then, test QR scanning with the laptop camera on localhost

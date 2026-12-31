@@ -1,7 +1,7 @@
 import { type EventPage as Event, formatRupees, LIMITS, type PassHolder } from "@fest/shared";
 import { useState } from "react";
 import { ArrowIcon, DeleteIcon } from "../../components/icons";
-import { deleteButton, toolbarButton, toolbarSearch } from "../../components/styles";
+import { deleteButton, rowTexts, toolbarButton, toolbarSearch } from "../../components/styles";
 import { Badge } from "../bookings/Badge";
 
 const SEARCH_FROM = 6; // people. Fewer are found faster by looking
@@ -52,7 +52,7 @@ function Person({ passes, cancelled, onRemove, isBusy }: { passes: PassHolder[];
   const [first] = passes;
   if (!first) return null;
   const who = (
-    <div className="min-w-0">
+    <div className={`${rowTexts} xl:grid-cols-2`}>
       <p className="font-medium wrap-break-word">{first.name}</p>
       {first.name !== first.email && <p className="text-ink-soft wrap-anywhere">{first.email}</p>}
     </div>

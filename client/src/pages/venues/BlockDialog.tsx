@@ -49,7 +49,6 @@ export function BlockDialog({ venues, startsAt, times, onClose }: BlockDialogPro
       {(close, cancel) => inTheWay.length > 0 ? (
         <CancelStep
           inTheWay={inTheWay}
-          action="block"
           reason={reason.trim()}
           onBack={block.reset}
           onAgree={() => send(inTheWay.map(({ id }) => id), close)}

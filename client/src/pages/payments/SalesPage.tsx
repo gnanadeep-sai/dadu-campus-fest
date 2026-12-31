@@ -1,5 +1,7 @@
 import { type CurrentUser, formatRupees, type Sale } from "@fest/shared";
+import { useState } from "react";
 import { useConfirm } from "../../components/ConfirmDialog";
+import { ArrowIcon } from "../../components/icons";
 import { Loading } from "../../components/Loading";
 import { fittedPage, pageTitle, panel, toolbarButton } from "../../components/styles";
 import { SectionTabs } from "../../components/Tabs";
@@ -7,7 +9,7 @@ import { useEarnings, useRefund } from "../../lib/wallet";
 import { SalesList } from "./SalesList";
 import { StallCode } from "./StallCode";
 
-// For stalls and clubs: the code that buyers scan, what they earned, and what came in.
+// For stalls: the code that buyers scan, what they earned, and what came in.
 export function SalesPage({ user }: { user: CurrentUser }) {
   const refund = useRefund();
   const confirm = useConfirm();
@@ -26,9 +28,9 @@ export function SalesPage({ user }: { user: CurrentUser }) {
   return (
     <section data-own-scroll className={fittedPage}>
       <div className={pageTitle}>
-        <h1 className="text-xl font-bold">Sales</h1>
+        <h1 className="text-xl font-bold">{user.permissions.canManageUsers ? "Money" : "Sales"}</h1>
+        <SectionTabs user={user} of="payments" />
       </div>
-      <SectionTabs user={user} of="payments" />
       <div className="flex min-h-0 flex-1 flex-col gap-4 md:flex-row">
         <StallCode />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
@@ -39,7 +41,7 @@ export function SalesPage({ user }: { user: CurrentUser }) {
             problem={refund.error}
             action={(sale) => (
               <button type="button" disabled={refund.isPending} onClick={() => askRefund(sale)} className={toolbarButton}>
-                Refund
+                {refund.isPending && refund.variables === sale.id ? "Refunding…" : "Refund"}
               </button>
             )}
           />
@@ -49,28 +51,39 @@ export function SalesPage({ user }: { user: CurrentUser }) {
   );
 }
 
+// Closed until someone opens it, because buyers stand in front of this screen.
 // Refunds are taken off the first two.
 function Totals() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={`${panel} shrink-0`}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`flex w-full items-center justify-between gap-4 px-4 py-3 text-left font-semibold hover:bg-subtle ${open ? "rounded-t-xl" : "rounded-xl"}`}>
+        Total sales
+        <span className={`text-ink-soft motion-safe:transition-transform ${open ? "rotate-180" : ""}`}>
+          <ArrowIcon direction="down" />
+        </span>
+      </button>
+      {open && <Sums />}
+    </div>
+  );
+}
+
+function Sums() {
   const { data, isError, refetch } = useEarnings();
-  const sums = data && [
+  if (!data) return <Loading what="your earnings" failed={isError} onRetry={refetch} inPanel />;
+  const sums = [
     { label: "Earned", value: formatRupees(data.totalPaise - data.refundedPaise) },
     { label: "Payments", value: (data.payments - data.refunds).toLocaleString("en-IN") },
     { label: "Refunded", value: formatRupees(data.refundedPaise) },
   ];
   return (
-    <div className={`${panel} shrink-0 px-4 py-3`}>
-      {sums ? (
-        <dl className="flex flex-wrap gap-x-8 gap-y-2">
-          {sums.map(({ label, value }) => (
-            <div key={label}>
-              <dt className="text-sm text-ink-soft">{label}</dt>
-              <dd className="text-xl font-bold tabular-nums">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      ) : (
-        <Loading what="your earnings" failed={isError} onRetry={refetch} />
-      )}
-    </div>
+    <dl className="flex flex-wrap gap-x-8 gap-y-2 border-t border-line px-4 py-3">
+      {sums.map(({ label, value }) => (
+        <div key={label}>
+          <dt className="text-sm text-ink-soft">{label}</dt>
+          <dd className="text-xl font-bold tabular-nums">{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

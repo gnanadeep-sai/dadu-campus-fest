@@ -1,10 +1,10 @@
-import { MAX_BALANCE_PAISE, type Sales, LINES_PER_PAGE, type Wallet } from "@fest/shared";
+import { LIMITS, MAX_BALANCE_PAISE, type Sales, LINES_PER_PAGE, type Wallet } from "@fest/shared";
 import { inArray, eq, sql } from "drizzle-orm";
 import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { app } from "../src/app";
 import { db, pool } from "../src/db";
-import { users, wallets, walletTransactions } from "../src/db/schema";
+import { stalls, users, wallets, walletTransactions } from "../src/db/schema";
 import { removePeople } from "../src/modules/roles/members";
 import { idOf, loginAs, roleNamed } from "./helpers";
 
@@ -18,7 +18,7 @@ const pay = (cookie: string, code: string, amountPaise: number, requestKey = key
   post(cookie, "/pay", { code, amountPaise, note: "Dosa", requestKey });
 const balance = async (cookie: string): Promise<number> => (await get(cookie).expect(200)).body.balancePaise;
 // Only TRUNCATE can empty the history: the trigger refuses DELETE.
-const empty = () => db.execute(sql`truncate wallet_transactions, wallets, passes`);
+const empty = () => db.execute(sql`truncate wallet_transactions, wallets, passes, sale_notes`);
 
 let student: string;
 let vendor: string;
@@ -246,10 +246,23 @@ describe("paying a stall", () => {
   });
 
   it("does not let anyone pay themselves", async () => {
-    const club = await loginAs("club"); // may both pay and sell
-    await buy(club, 5000).expect(200);
-    await pay(club, await codeOf(club), 1000).expect(409);
-    expect(await balance(club)).toBe(5000);
+    const admin = await loginAs("admin", "admin@example.com"); // may both pay and sell
+    await buy(admin, 5000).expect(200);
+    await pay(admin, await codeOf(admin), 1000).expect(409);
+    expect(await balance(admin)).toBe(5000);
+  });
+
+  it("does not let clubs sell, not even with a code from before", async () => {
+    const id = crypto.randomUUID();
+    const club = await loginAs("club", `${id}@example.com`);
+    const [user] = await db.select().from(users).where(eq(users.email, `${id}@example.com`));
+    await db.insert(stalls).values({ userId: user!.id, code: "7007" });
+    await request(app).get("/api/wallet/stall").set("Cookie", club).expect(403);
+    await request(app).get("/api/wallet/sales").set("Cookie", club).expect(403);
+    await pay(student, "7007", 1000).expect(404);
+    expect(await balance(student)).toBe(20000);
+    const listed = await request(app).get("/api/wallet/stalls").set("Cookie", student).expect(200);
+    expect(JSON.stringify(listed.body)).not.toContain("7007");
   });
 
   it("refuses impossible prices", async () => {
@@ -270,6 +283,8 @@ describe("refunds", () => {
     expect(replies.map(({ status }) => status).sort()).toEqual([200, ...Array(5).fill(409)]);
     expect(await balance(student)).toBe(20000);
     expect((await get(vendor, "/sales")).body.sales).toMatchObject([{ refunded: true }]);
+    // The buyer's history names the payment that was given back
+    expect((await get(student, "")).body.lines[0]).toMatchObject({ kind: "refund", refundOf: saleId });
     expect((await get(vendor, "/earnings")).body).toEqual({ totalPaise: 8000, refundedPaise: 8000, payments: 1, refunds: 1 });
     await expectHistoryToAddUp();
   });
@@ -319,6 +334,76 @@ describe("rules inside PostgreSQL", () => {
   });
 });
 
+describe("the last purchase at a stall", () => {
+  const last = async (cookie: string, code: string) => (await get(cookie, `/stalls/${code}/last`).expect(200)).body;
+
+  it("is the newest one of this person at this stall, and not a refunded one", async () => {
+    await buy(student, 20000).expect(200);
+    const code = await codeOf(vendor);
+    expect(await last(student, code)).toBeNull();
+    await pay(student, code, 1000).expect(200);
+    const { id } = (await pay(student, code, 2500).expect(200)).body;
+    await pay(student, await codeOf(await loginAs("vendor")), 700).expect(200);
+    expect(await last(student, code)).toEqual({ amountPaise: 2500, createdAt: expect.any(String) });
+    expect(await last(await loginAs("student"), code)).toBeNull();
+    await post(vendor, `/sales/${id}/refund`).expect(200);
+    expect(await last(student, code)).toMatchObject({ amountPaise: 1000 });
+  });
+
+  it("is only for people with a wallet", async () => {
+    await get(vendor, "/stalls/1234/last").expect(403);
+    expect(await last(student, "abc")).toBeNull();
+  });
+});
+
+describe("the stall's own list", () => {
+  const list = async (search = "", cookie = vendor): Promise<Sales> => (await get(cookie, `/sales?search=${encodeURIComponent(search)}`).expect(200)).body;
+  const note = (id: string, text: unknown, cookie = vendor) => post(cookie, `/sales/${id}/note`, { note: text });
+  let id: string;
+  beforeEach(async () => {
+    await buy(student, 200000).expect(200);
+    const code = await codeOf(vendor);
+    id = (await pay(student, code, 8000).expect(200)).body.id;
+    await post(student, "/pay", { code, amountPaise: 120000, note: "100% juice", requestKey: key() }).expect(200);
+  });
+
+  it("finds a payment by buyer, description, number or amount", async () => {
+    expect((await list()).total).toBe(2);
+    expect((await list("STUDENT@")).total).toBe(2);
+    for (const search of ["dosa", "student dosa", "₹80", "80.00", `#${id.slice(0, 4)}`, `#${id.slice(0, 4).toUpperCase()}`]) {
+      expect((await list(search)).sales.map((sale) => sale.id), search).toContain(id);
+    }
+    expect(await list("₹1,200")).toMatchObject({ total: 1, sales: [{ note: "100% juice" }] });
+    expect((await list("0%")).total).toBe(1); // a sign, not "anything"
+    expect(await list("dosa juice")).toMatchObject({ total: 0, sales: [], page: 1, pages: 1 });
+    expect((await list("dosa", await loginAs("vendor"))).total).toBe(0);
+  });
+
+  it("keeps a note that only the stall sees, and finds it", async () => {
+    await note(id, "  Table 4 ").expect(200);
+    expect((await list("table")).sales).toMatchObject([{ id, note: "Dosa", ownNote: "Table 4" }]);
+    expect(JSON.stringify((await get(student)).body)).not.toContain("Table 4");
+    await note(id, "Table 5").expect(200);
+    expect((await list("table 5")).sales).toMatchObject([{ ownNote: "Table 5" }]);
+    await post(vendor, `/sales/${id}/refund`).expect(200);
+    await note(id, " ").expect(200); // also after a refund
+    expect((await list("dosa")).sales).toMatchObject([{ ownNote: null, refunded: true }]);
+    await expectHistoryToAddUp();
+  });
+
+  it("refuses notes on payments of others, and too long ones", async () => {
+    await note(id, "Mine", await loginAs("vendor")).expect(404);
+    await note(id, "Mine", student).expect(403);
+    await note(key(), "Mine").expect(404);
+    await note("abc", "Mine").expect(404);
+    const [coupon] = await db.select().from(walletTransactions).where(eq(walletTransactions.kind, "coupon"));
+    await note(coupon?.id ?? "", "Mine").expect(404);
+    await note(id, "x".repeat(LIMITS.saleNote + 1)).expect(400);
+    await note(id, 5).expect(400);
+    expect((await list("dosa")).sales).toMatchObject([{ ownNote: null }]);
+  });
+});
+
 describe("stopping payments", () => {
   const setOpen = (cookie: string, open: unknown) => post(cookie, "/stall/open", { open });
 
@@ -341,9 +426,9 @@ describe("stopping payments", () => {
 
   it("stops only this stall, and only its owner can do it", async () => {
     await buy(student, 20000).expect(200);
-    const club = await loginAs("club");
-    await setOpen(club, false).expect(200);
-    await pay(student, await codeOf(club), 1000).expect(409);
+    const other = await loginAs("vendor");
+    await setOpen(other, false).expect(200);
+    await pay(student, await codeOf(other), 1000).expect(409);
     await pay(student, await codeOf(vendor), 1000).expect(200);
     await setOpen(student, false).expect(403);
     await setOpen(vendor, 1).expect(400);

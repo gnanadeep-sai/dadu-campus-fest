@@ -12,8 +12,8 @@ export function ActivityLineItem({ line, onFilter }: { line: ActivityLine; onFil
     ...(venue ? [{ label: "Room", one: venue, filter: { venue: venue.id } }] : []),
   ];
   return (
-    <li className="flex items-start justify-between gap-4 px-4 py-3 text-sm">
-      <div className="min-w-0">
+    <li className="flex items-start justify-between gap-4 px-4 py-3 text-sm xl:items-baseline">
+      <div className="min-w-0 xl:flex xl:flex-wrap xl:items-baseline xl:gap-x-5">
         <p className="wrap-break-word text-ink-soft">
           <span className="mr-2 text-base font-medium text-ink">{activityLabels[action]}</span>
           {outcome === "refused" && <Badge look="bad" label="Refused" />} by{" "}
@@ -35,7 +35,7 @@ export function ActivityLineItem({ line, onFilter }: { line: ActivityLine; onFil
           ))}
         </div>
       </div>
-      <div className="shrink-0 text-right text-ink-soft tabular-nums">
+      <div className="shrink-0 text-right text-ink-soft tabular-nums xl:flex xl:items-baseline xl:gap-3">
         <p>{formatExactTime(at)}</p>
         <p className="text-xs">{formatDay(at)}</p>
       </div>

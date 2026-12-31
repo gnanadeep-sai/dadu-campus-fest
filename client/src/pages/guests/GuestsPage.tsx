@@ -5,7 +5,7 @@ import { useConfirm } from "../../components/ConfirmDialog";
 import { Loading } from "../../components/Loading";
 import { Pager } from "../../components/Pager";
 import { Phones } from "../../components/Phones";
-import { fittedPage, mainButton, pageTitle, panel, panelScroll, toolbarButton } from "../../components/styles";
+import { fittedPage, mainButton, pageTitle, panel, panelScroll, rowTexts, toolbarButton } from "../../components/styles";
 import { LinkTabs, SectionTabs } from "../../components/Tabs";
 import { usePages } from "../../components/usePages";
 import { guestLink, useApproveGuest, useGuests, useRejectGuest, useRevokeGuest, useSendPass } from "../../lib/guests";
@@ -28,9 +28,9 @@ export function GuestsPage({ user }: { user: CurrentUser }) {
     <section data-own-scroll className={fittedPage}>
       <div className={pageTitle}>
         <h1 className="text-xl font-bold">Main gate</h1>
+        <SectionTabs user={user} of="guests" />
       </div>
-      <SectionTabs user={user} of="guests" />
-      <div className={`${panel} md:flex md:flex-1`}>
+      <div className={`${panel} md:flex`}>
         <LinkTabs inPanel label="Guest lists" tabs={lists.map(({ list, label }) => ({ to: list === "waiting" ? "/guests" : `/guests/${list}`, label, end: true }))} />
         {/* The key starts each list afresh, on its first page and without a message from the other */}
         <GuestRequests key={open.list} {...open} />
@@ -96,10 +96,10 @@ function GuestRequests({ list, empty }: (typeof lists)[number]) {
               {guest.status === "waiting" ? (
                 <>
                   <button type="button" disabled={busy} onClick={() => setRejecting(guest)} className={toolbarButton}>
-                    Reject
+                    {reject.isPending && reject.variables.guest.id === guest.id ? "Rejecting…" : "Reject"}
                   </button>
                   <button type="button" disabled={busy} onClick={() => askApprove(guest)} className={`${mainButton} h-10 py-0`}>
-                    Approve
+                    {approve.isPending && approve.variables.id === guest.id ? "Approving…" : "Approve"}
                   </button>
                 </>
               ) : (
@@ -113,7 +113,7 @@ function GuestRequests({ list, empty }: (typeof lists)[number]) {
                       {send.isPending && send.variables.id === guest.id ? "Sending…" : guest.emailed ? "Email again" : "Email QR"}
                     </button>
                     <button type="button" disabled={busy} onClick={() => setRejecting(guest)} className={toolbarButton}>
-                      Revoke
+                      {revoke.isPending && revoke.variables.id === guest.id ? "Revoking…" : "Revoke"}
                     </button>
                   </>
                 )
@@ -147,33 +147,36 @@ function GuestRequests({ list, empty }: (typeof lists)[number]) {
 function GuestItem({ guest, children }: { guest: GuestRequest; children: ReactNode }) {
   return (
     <li className="gap-6 px-4 py-3 text-sm sm:flex sm:items-start sm:justify-between">
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="min-w-0 text-base font-semibold wrap-break-word">{guest.name}</h2>
-          {guest.arrivedAt ? (
-            <Badge look="good" label="Arrived" />
-          ) : guest.status === "approved" ? (
-            <Badge look="good" label={guest.emailed ? "Approved, emailed" : "Approved, not emailed"} />
-          ) : (
-            guest.status !== "waiting" && <Badge look="bad" label={guest.status === "revoked" ? "QR revoked" : "Rejected"} />
+      <div className={`${rowTexts} xl:grid-cols-3 xl:items-start`}>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="min-w-0 text-base font-semibold wrap-break-word">{guest.name}</h2>
+            {guest.arrivedAt ? (
+              <Badge look="good" label="Arrived" />
+            ) : guest.status === "approved" ? (
+              <Badge look="good" label={guest.emailed ? "Approved, emailed" : "Approved, not emailed"} />
+            ) : (
+              guest.status !== "waiting" && <Badge look="bad" label={guest.status === "revoked" ? "QR revoked" : "Rejected"} />
+            )}
+          </div>
+          <p className="text-ink-soft wrap-break-word">
+            {guest.event} · {guest.club}
+          </p>
+          {guest.phones.length > 0 && (
+            <p>
+              <Phones phones={guest.phones} />
+            </p>
           )}
         </div>
-        <p className="text-ink-soft wrap-break-word">
-          {guest.event} · {guest.club}
-          {guest.phones.length > 0 && (
-            <>
-              {" · "}
-              <Phones phones={guest.phones} />
-            </>
-          )}
-        </p>
-        <GuestFacts guest={guest} />
-        {guest.rejectionReason && <p className="mt-1 text-danger-ink wrap-break-word">{guest.status === "revoked" ? "QR revoked" : "Rejected"}: {guest.rejectionReason}</p>}
-        <p className="mt-1 text-xs text-ink-soft">
-          {guest.arrivedAt ? `Arrived ${formatMoment(guest.arrivedAt)}` : `Asked ${formatMoment(guest.askedAt)}`}
-        </p>
+        <GuestFacts guest={guest}>
+          {guest.rejectionReason && <p className="mt-1 text-danger-ink wrap-break-word">{guest.status === "revoked" ? "QR revoked" : "Rejected"}: {guest.rejectionReason}</p>}
+          <p className="mt-1 text-xs text-ink-soft">
+            {guest.arrivedAt ? `Arrived ${formatMoment(guest.arrivedAt)}` : `Asked ${formatMoment(guest.askedAt)}`}
+          </p>
+        </GuestFacts>
       </div>
-      <div className="flex shrink-0 flex-wrap gap-2 max-sm:mt-3">{children}</div>
+      {/* As wide as its most buttons, so the columns line up from row to row */}
+      <div className={`flex shrink-0 flex-wrap gap-2 max-sm:mt-3 xl:justify-end ${guest.status === "waiting" ? "xl:w-44" : "xl:w-72"}`}>{children}</div>
     </li>
   );
 }

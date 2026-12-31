@@ -30,7 +30,7 @@ export function RequestDialog({ user, event, onClose, onSent, bookings, ...form 
   // A room is always for an event. After adding one, the request goes on where it was.
   if (adding) return <EventDialog user={user} onAdded={setAdded} onClose={() => setAdding(false)} />;
   return (
-    <Dialog title={chosen ? `Request a room for ${chosen.name}` : "Request a room"} wide onClose={onClose}>
+    <Dialog title={chosen ? `Request a room for ${chosen.name}` : "Request a room"} wide={!!events?.length} onClose={onClose}>
       {(close, cancel) => {
         const actions = {
           cancel,

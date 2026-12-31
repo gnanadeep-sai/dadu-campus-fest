@@ -1,6 +1,8 @@
+import { formatRupees } from "@fest/shared";
 import { useState } from "react";
 import { Link } from "react-router";
 import { Dialog } from "../../components/Dialog";
+import { FromTick, type TickAt } from "../../components/FromTick";
 import { PassCode } from "../../components/PassCode";
 import { Phones } from "../../components/Phones";
 import { SideArrows } from "../../components/SideArrows";
@@ -11,7 +13,7 @@ import { formatPlace } from "../../lib/time";
 
 // All passes someone has for an event, one at a time, starting with "first" or else with one that was
 // not used yet. "saysWhere" is for opening it outside "My passes", where people would not know how to find it again.
-export function PassDialog({ eventId, first, saysWhere, onClose }: { eventId: string; first?: string; saysWhere?: boolean; onClose: () => void }) {
+export function PassDialog({ eventId, first, tickAt, saysWhere, onClose }: { eventId: string; first?: string; tickAt?: TickAt; saysWhere?: boolean; onClose: () => void }) {
   const { data, isError } = usePasses(true);
   const [open, setOpen] = useState(first);
   const passes = data?.filter(({ event }) => event.id === eventId) ?? [];
@@ -25,25 +27,28 @@ export function PassDialog({ eventId, first, saysWhere, onClose }: { eventId: st
   return (
     <Dialog
       title={passes.length > 1 ? `Pass ${place + 1} of ${passes.length}` : "Your pass"}
-      around={<SideArrows onPrevious={previous ? () => setOpen(previous) : undefined} onNext={next ? () => setOpen(next) : undefined} />}
+      around={passes.length > 1 && <SideArrows onPrevious={previous ? () => setOpen(previous) : undefined} onNext={next ? () => setOpen(next) : undefined} />}
       onClose={onClose}
     >
       {(close) => (
         <>
           {pass ? (
             <>
-              <div className="mt-3">
+              <FromTick from={tickAt}>
                 <Ticket
                   top={
-                    <>
-                      <p className="text-lg font-semibold wrap-break-word">{pass.event.name}</p>
-                      <p className="mt-0.5 text-sm text-white/85">{formatPlace(pass.event)}</p>
-                    </>
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="min-w-0">
+                        <p className="text-lg font-semibold wrap-break-word">{pass.event.name}</p>
+                        <p className="mt-0.5 text-sm text-white/85">{formatPlace(pass.event)}</p>
+                      </div>
+                      <p className="shrink-0 text-2xl leading-7 font-bold tabular-nums">{pass.paidPaise > 0 ? formatRupees(pass.paidPaise) : "Free"}</p>
+                    </div>
                   }
                 >
                   {pass.cancelled ? <p className="text-center font-medium text-danger-ink">This event was cancelled.</p> : <PassCode {...pass} />}
                 </Ticket>
-              </div>
+              </FromTick>
               {pass.event.phones.length > 0 && (
                 <p className="mt-4 text-center text-sm text-ink-soft">
                   Contact: <Phones phones={pass.event.phones} />

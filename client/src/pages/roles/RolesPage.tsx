@@ -4,8 +4,8 @@ import { Link, useNavigate, useParams } from "react-router";
 import { useConfirm } from "../../components/ConfirmDialog";
 import { Loading } from "../../components/Loading";
 import { NotFoundPage } from "../NotFoundPage";
-import { ArrowIcon, DeleteIcon, LockIcon } from "../../components/icons";
-import { deleteButton, fittedPage, mainButton, pageTitle, panel, panelScroll } from "../../components/styles";
+import { ArrowIcon, DeleteIcon, LockIcon, MenuIcon } from "../../components/icons";
+import { backLink, deleteButton, fittedPage, mainButton, pageTitle, panel, panelScroll } from "../../components/styles";
 import { LinkTabs, SectionTabs } from "../../components/Tabs";
 import { TextBox } from "../../components/TextBox";
 import { useCreateRole, useDeleteRole, useRoles } from "../../lib/roles";
@@ -34,8 +34,6 @@ export function RolesPage({ user }: { user: CurrentUser }) {
     <div ref={page} data-own-scroll className={fittedPage}>
       <div className={`${pageTitle} ${roleId ? "max-md:hidden" : ""}`}>
         <h1 className="text-xl font-bold">People</h1>
-      </div>
-      <div className={`shrink-0 ${roleId ? "max-md:hidden" : ""}`}>
         <SectionTabs user={user} of="roles" />
       </div>
       <div className="gap-4 md:flex md:min-h-0 md:flex-1">
@@ -43,7 +41,7 @@ export function RolesPage({ user }: { user: CurrentUser }) {
           <RoleList roles={roles.data} selectedId={selected.id} />
         </aside>
         {roleId && (
-          <Link to="/roles" className="mb-2 flex w-fit items-center gap-1 text-sm font-medium text-brand-ink hover:underline md:hidden">
+          <Link to="/roles" className={`${backLink} md:hidden`}>
             <ArrowIcon direction="left" />
             All roles
           </Link>
@@ -68,9 +66,11 @@ function RoleList({ roles, selectedId }: { roles: Role[]; selectedId: string | u
           aria-label="Add a role"
           aria-expanded={adding}
           onClick={() => setAdding(!adding)}
-          className="flex size-9 items-center justify-center rounded-full text-2xl leading-none text-ink-soft hover:bg-chosen hover:text-ink"
+          className="flex size-9 items-center justify-center rounded-full text-ink-soft hover:bg-chosen hover:text-ink"
         >
-          {adding ? "×" : "+"}
+          <span className={adding ? "rotate-45" : ""}>
+            <MenuIcon name="plus" />
+          </span>
         </button>
       </div>
       {adding && <NewRoleForm onDone={() => setAdding(false)} />}
@@ -87,7 +87,7 @@ function RoleList({ roles, selectedId }: { roles: Role[]; selectedId: string | u
               <RoleDot roleId={role.id} />
               <span className="truncate">{role.name}</span>
               {role.name === "admin" && <LockIcon />}
-              <span className="ml-auto text-sm text-ink-faint">{role.memberCount}</span>
+              <span className="ml-auto text-sm text-ink-soft">{role.memberCount}</span>
             </Link>
           </li>
         ))}
@@ -131,7 +131,7 @@ function NewRoleForm({ onDone }: { onDone: () => void }) {
           disabled={createRole.isPending}
           className={`${mainButton} self-start`}
         >
-          Add
+          {createRole.isPending ? "Adding…" : "Add"}
         </button>
       </div>
       {createRole.isError && (

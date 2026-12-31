@@ -1,11 +1,12 @@
-import { type BuyCoupon, type Earnings, formatRupees, MAX_BALANCE_PAISE, type Payment, paymentNumber, type payStallSchema, type Sales, LINES_PER_PAGE, pagesFor, type Wallet } from "@fest/shared";
-import { and, asc, count, desc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
+import { type BuyCoupon, type Earnings, formatRupees, type LastPurchase, MAX_BALANCE_PAISE, type Payment, paymentNumber, type payStallSchema, type Sales, LINES_PER_PAGE, pagesFor, type Wallet } from "@fest/shared";
+import { and, asc, count, desc, eq, ilike, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { z } from "zod";
 import { db, type Transaction } from "../../db";
 import { dbErrorCode, UNIQUE_VIOLATION } from "../../db/errors";
 import { personName } from "../../db/person-name";
-import { type events, passes, users, wallets, walletTransactions } from "../../db/schema";
+import { allWords, containing } from "../../db/search";
+import { type events, passes, saleNotes, users, wallets, walletTransactions } from "../../db/schema";
 import { type Outcome, refuse, Refused } from "../../outcome";
 import { record, thisIsAbout } from "../activity/record";
 import { findStall, stallClosed } from "./stalls";
@@ -45,6 +46,7 @@ export async function getWallet(userId: string, askedPage: number): Promise<Wall
           balanceAfterPaise: line.balanceAfterPaise,
           seller,
           note: line.note,
+          refundOf: line.refundOf,
           createdAt: line.createdAt.toISOString(),
         })),
         ...place,
@@ -129,6 +131,28 @@ export function payStall(userId: string, { code, amountPaise, note, requestKey }
   });
 }
 
+// The newest payment of this person that was not refunded. Passes bought together are separate lines
+// saved in the same moment, so they are added up.
+async function lastPurchase(userId: string, which: SQL | undefined): Promise<LastPurchase> {
+  const [last] = await db
+    .select({ createdAt: walletTransactions.createdAt, amountPaise: sql<number>`-sum(${walletTransactions.amountPaise})`.mapWith(Number) })
+    .from(walletTransactions)
+    .leftJoin(refundLine, eq(refundLine.refundOf, walletTransactions.id))
+    .where(and(eq(walletTransactions.userId, userId), eq(walletTransactions.kind, "payment"), isNull(refundLine.id), which))
+    .groupBy(walletTransactions.createdAt)
+    .orderBy(desc(walletTransactions.createdAt))
+    .limit(1);
+  return last ? { amountPaise: last.amountPaise, createdAt: last.createdAt.toISOString() } : null;
+}
+
+export const lastForEvent = (userId: string, eventId: string) => lastPurchase(userId, eq(walletTransactions.eventId, eventId));
+
+// An admin can have both a stall and events. Passes for the events do not count here.
+export async function lastAtStall(userId: string, code: string): Promise<LastPurchase> {
+  const stall = await findStall(code);
+  return stall ? lastPurchase(userId, and(eq(walletTransactions.sellerId, stall.userId), isNull(walletTransactions.eventId))) : null;
+}
+
 // Buys an event pass from the balance. The caller has locked the wallet and seen that there is
 // enough, and saves the pass in the same transaction. Returns the id of the payment.
 export async function payForPasses(tx: Transaction, { userId, event, count }: { userId: string; event: typeof events.$inferSelect; count: number }): Promise<string[]> {
@@ -183,18 +207,7 @@ export async function refundPasses(tx: Transaction, which: SQL | undefined): Pro
 export async function refund(sellerId: string, paymentId: string): Promise<Outcome<{ value: null }>> {
   try {
     return await attempt(async (tx) => {
-      const [payment] = await tx
-        .select()
-        .from(walletTransactions)
-        .where(
-          and(
-            eq(walletTransactions.id, paymentId),
-            eq(walletTransactions.sellerId, sellerId),
-            eq(walletTransactions.kind, "payment"),
-            isNull(walletTransactions.eventId),
-          ),
-        );
-      if (!payment) throw new Refused(404, "This payment does not exist");
+      const payment = await ownSale(tx, sellerId, paymentId);
       thisIsAbout({ personId: payment.userId, amountPaise: -payment.amountPaise });
 
       const amountPaise = -payment.amountPaise;
@@ -228,27 +241,73 @@ const refundLine = alias(walletTransactions, "refund_line");
 // Passes are listed with their event instead.
 const atStall = (sellerId: string) => and(eq(walletTransactions.sellerId, sellerId), isNull(walletTransactions.eventId));
 
-export async function listSales(sellerId: string, askedPage: number): Promise<Sales> {
-  const theirs = and(atStall(sellerId), eq(walletTransactions.kind, "payment"));
-  const place = pagesFor(await db.$count(walletTransactions, theirs), askedPage);
-  const rows = await db
-    .select({ line: walletTransactions, buyer: personName(), refundId: refundLine.id })
+const allSales = (sellerId: string) => and(atStall(sellerId), eq(walletTransactions.kind, "payment"));
+
+async function ownSale(tx: Transaction, sellerId: string, paymentId: string) {
+  const [payment] = await tx.select().from(walletTransactions).where(and(allSales(sellerId), eq(walletTransactions.id, paymentId)));
+  if (!payment) throw new Refused(404, "This payment does not exist");
+  return payment;
+}
+
+// Every word has to fit the payment somewhere: the buyer, one of the two notes, the number (#8FA6)
+// or the exact amount (80, ₹1,200).
+function hasWords(search: string): SQL | undefined {
+  const texts = sql`concat_ws(' ', ${personName()}, ${walletTransactions.note}, ${saleNotes.note})`;
+  return and(
+    ...allWords(search).map((word) => {
+      const number = /^#?([0-9a-f]{4})$/i.exec(word)?.[1];
+      const amount = /^₹?(\d[\d,]*(?:\.\d{1,2})?)$/.exec(word)?.[1]?.replaceAll(",", "");
+      return or(
+        ilike(texts, containing(word)),
+        number ? sql`left(${walletTransactions.id}::text, 4) = ${number.toLowerCase()}` : undefined,
+        amount ? sql`${walletTransactions.amountPaise} = -(${amount}::numeric * 100)` : undefined,
+      );
+    }),
+  );
+}
+
+export async function listSales(sellerId: string, askedPage: number, search = ""): Promise<Sales> {
+  const theirs = and(allSales(sellerId), hasWords(search));
+  const [all] = await db
+    .select({ total: count() })
     .from(walletTransactions)
     .innerJoin(users, eq(users.id, walletTransactions.userId))
+    .leftJoin(saleNotes, eq(saleNotes.paymentId, walletTransactions.id))
+    .where(theirs);
+  const place = pagesFor(all?.total ?? 0, askedPage);
+  const rows = await db
+    .select({ line: walletTransactions, buyer: personName(), ownNote: saleNotes.note, refundId: refundLine.id })
+    .from(walletTransactions)
+    .innerJoin(users, eq(users.id, walletTransactions.userId))
+    .leftJoin(saleNotes, eq(saleNotes.paymentId, walletTransactions.id))
     .leftJoin(refundLine, eq(refundLine.refundOf, walletTransactions.id))
     .where(theirs)
     .orderBy(desc(walletTransactions.line))
     .limit(LINES_PER_PAGE)
     .offset((place.page - 1) * LINES_PER_PAGE);
-  const sales = rows.map(({ line, buyer, refundId }) => ({
+  const sales = rows.map(({ line, buyer, ownNote, refundId }) => ({
     id: line.id,
     buyer,
     amountPaise: -line.amountPaise,
     note: line.note,
+    ownNote,
     refunded: refundId !== null,
     createdAt: line.createdAt.toISOString(),
   }));
   return { sales, ...place };
+}
+
+// Writes, changes or (with null) takes away the stall's own note about one of its payments.
+export function setSaleNote(sellerId: string, paymentId: string, note: string | null): Promise<Outcome<{ value: null }>> {
+  return attempt(async (tx) => {
+    const payment = await ownSale(tx, sellerId, paymentId);
+    thisIsAbout({ personId: payment.userId });
+    if (note) await tx.insert(saleNotes).values({ paymentId, note }).onConflictDoUpdate({ target: saleNotes.paymentId, set: { note } });
+    else await tx.delete(saleNotes).where(eq(saleNotes.paymentId, paymentId));
+    // Not what it says, because only the stall sees that.
+    await record(tx, { action: "wallet.note", personId: payment.userId, details: `${paymentNumber(paymentId)} · ${note ? "Saved" : "Removed"}` });
+    return null;
+  });
 }
 
 export async function getEarnings(sellerId: string): Promise<Earnings> {

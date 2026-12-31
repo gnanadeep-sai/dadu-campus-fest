@@ -21,6 +21,7 @@ export const activityGroups = {
     "wallet.pay": "Pay a stall",
     "wallet.refund": "Refund",
     "wallet.stall": "Stop or start payments",
+    "wallet.note": "Edit a payment's note",
   },
   "Main gate": {
     "gate.in": "Scan in",

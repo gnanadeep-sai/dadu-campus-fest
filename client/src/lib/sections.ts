@@ -41,10 +41,10 @@ export function sectionsFor(user: CurrentUser): Section[] {
     { label: permissions.canViewDashboard ? "Dashboard" : "Home", icon: "home", tabs: only([{ to: "/", label: "Home", end: true, show: seesFest }]), covers: [] },
     { label: "Events", icon: "calendar", tabs: only([{ to: "/events", label: "Events", show: seesFest }]), covers: ["events", "event", "check-in"] },
     {
-      label: "Rooms",
+      label: "Room booking",
       icon: "room",
       tabs: only([
-        { to: "/venues", label: "Calendar", show: seesFest },
+        { to: "/venues", label: "Calendar", show: canRequestRooms || canApproveBookings },
         { to: "/bookings/requests", label: "Requests", show: canApproveBookings },
         { to: "/bookings/mine", label: "My requests", show: canRequestRooms },
         { to: "/bookings/decided", label: "Decided", show: canApproveBookings },

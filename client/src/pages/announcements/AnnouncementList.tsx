@@ -3,7 +3,7 @@ import { useConfirm } from "../../components/ConfirmDialog";
 import { DeleteIcon } from "../../components/icons";
 import { Loading } from "../../components/Loading";
 import { Problem } from "../../components/Problem";
-import { deleteButton } from "../../components/styles";
+import { deleteButton, rowTexts } from "../../components/styles";
 import { useAnnouncements, useRemoveAnnouncement } from "../../lib/announcements";
 import { formatMoment } from "../../lib/time";
 
@@ -28,14 +28,14 @@ export function AnnouncementList({ eventId, empty }: { eventId?: string; empty: 
       <ul className="divide-y divide-line">
         {data.map((one) => (
           <li key={one.id} className="flex items-start justify-between gap-4 px-4 py-3 text-sm">
-            <div className="min-w-0">
-              <h2 className="text-base font-semibold wrap-break-word">{one.title}</h2>
-              {one.text && <p className="whitespace-pre-line wrap-break-word">{one.text}</p>}
-              <p className="mt-1 text-xs text-ink-soft wrap-break-word">
+            <div className={`${rowTexts} xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] xl:grid-rows-[auto_auto_1fr] xl:items-start`}>
+              <h2 className="text-base font-semibold wrap-break-word xl:col-start-1">{one.title}</h2>
+              {one.text && <p className="whitespace-pre-line wrap-break-word xl:col-start-2 xl:row-span-3 xl:row-start-1">{one.text}</p>}
+              <p className="mt-1 text-xs text-ink-soft wrap-break-word xl:col-start-1">
                 {one.from} · {formatMoment(one.at)}
               </p>
               {one.audience && (
-                <p className="text-xs text-ink-soft wrap-break-word">To: {one.audience}</p>
+                <p className="text-xs text-ink-soft wrap-break-word xl:col-start-1">To: {one.audience}</p>
               )}
             </div>
             {one.audience && (

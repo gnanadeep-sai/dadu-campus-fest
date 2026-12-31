@@ -14,8 +14,16 @@ interface PopoverProps {
   children: (close: () => void) => ReactNode;
 }
 
-// If the panel opens partly out of view, scroll just enough to show all of it.
-const showFully = (panel: HTMLDivElement | null) => panel?.scrollIntoView({ block: "nearest" });
+// If the panel opens partly out of view, scroll just enough to show all of it. A page does not scroll
+// sideways, so there the panel itself moves.
+function showFully(panel: HTMLDivElement | null) {
+  if (!panel) return;
+  const EDGE = 8;
+  const { left, right } = panel.getBoundingClientRect();
+  if (left < EDGE) panel.style.marginRight = `${left - EDGE}px`;
+  else if (right > window.innerWidth - EDGE) panel.style.marginLeft = `${window.innerWidth - EDGE - right}px`;
+  panel.scrollIntoView({ block: "nearest" });
+}
 
 // A button that opens a small panel. Escape or a click outside closes it.
 export function Popover({
@@ -38,7 +46,13 @@ export function Popover({
   }
 
   return (
-    <div className={wrapperClass}>
+    <div
+      className={wrapperClass}
+      // Here and not on the panel, because after a click the keyboard is still at the button
+      onKeyDown={(event) => {
+        if (open && event.key === "Escape") close();
+      }}
+    >
       <button
         ref={button}
         type="button"
@@ -59,9 +73,6 @@ export function Popover({
             ref={showFully}
             role="dialog"
             aria-label={label}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") close();
-            }}
             className={`${popup} ${position} z-20 ${width} p-3 font-normal ${panelClass}`}
           >
             {children(close)}

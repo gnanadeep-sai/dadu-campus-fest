@@ -29,9 +29,9 @@ export function PermissionsTab({ role }: { role: Role }) {
           {change.error.message}
         </p>
       )}
-      <ul className="divide-y divide-line">
+      <ul className="xl:grid xl:grid-cols-2 xl:gap-x-12">
         {permissionSchema.options.map((permission) => (
-          <li key={permission}>
+          <li key={permission} className="border-b border-line last:border-0 xl:nth-last-2:border-0">
             <PermissionSwitch
               label={permissionLabels[permission]}
               description={descriptions[permission]}

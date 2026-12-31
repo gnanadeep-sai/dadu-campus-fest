@@ -1,13 +1,14 @@
 import { type CurrentUser, formatRupees, LINES_PER_PAGE, type WalletLine } from "@fest/shared";
-import { useState } from "react";
+import { useSearchParams } from "react-router";
 import { Loading } from "../../components/Loading";
 import { Pager } from "../../components/Pager";
-import { fittedPage, pageTitle, panel, panelScroll } from "../../components/styles";
+import { fittedPage, pageTitle, panel, panelScroll, rowTexts } from "../../components/styles";
 import { SectionTabs, tabLook, tabRow } from "../../components/Tabs";
 import { usePages } from "../../components/usePages";
 import { formatMoment } from "../../lib/time";
 import { useWallet } from "../../lib/wallet";
 import { Balance } from "./Balance";
+import { lineNumber, lineTitle, signedAmount } from "./lineTexts";
 import { StallList } from "./StallList";
 
 const tabs = [
@@ -18,25 +19,39 @@ const tabs = [
 export function WalletPage({ user }: { user: CurrentUser }) {
   const { page, openPage, top, rows } = usePages();
   const wallet = useWallet(page);
-  const [tab, setTab] = useState<(typeof tabs)[number]["id"]>("stalls");
+  // The tab is in the address (/wallet?tab=history), so the home page can link to the history.
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("tab") === "history" ? "history" : "stalls";
 
-  if (!wallet.data) return <Loading what="your wallet" failed={wallet.isError} onRetry={wallet.refetch} />;
+  const title = (
+    <>
+      <div className={pageTitle}>
+        <h1 className="text-xl font-bold">{user.permissions.canManageUsers ? "Money" : "Wallet"}</h1>
+        <SectionTabs user={user} of="wallet" />
+      </div>
+    </>
+  );
+  if (!wallet.data) {
+    return (
+      <section>
+        {title}
+        <Loading what="your wallet" failed={wallet.isError} onRetry={wallet.refetch} />
+      </section>
+    );
+  }
   const { balancePaise, lines, pages, total } = wallet.data;
   return (
     <section data-own-scroll className={fittedPage}>
-      <div className={pageTitle}>
-        <h1 className="text-xl font-bold">Wallet</h1>
-      </div>
-      <SectionTabs user={user} of="wallet" />
+      {title}
       <Balance balancePaise={balancePaise} />
-      <div ref={top} className={`${panel} scroll-mt-4 md:flex md:flex-1`}>
+      <div ref={top} className={`${panel} scroll-mt-4 md:flex`}>
         <div className={`${tabRow} border-line px-4`}>
           {tabs.map(({ id, label }) => (
             <button
               key={id}
               type="button"
               aria-pressed={tab === id}
-              onClick={() => setTab(id)}
+              onClick={() => setParams(id === "history" ? { tab: id } : {}, { replace: true })}
               className={tabLook(tab === id)}
             >
               {label}
@@ -69,20 +84,19 @@ export function WalletPage({ user }: { user: CurrentUser }) {
 }
 
 function Line({ line }: { line: WalletLine }) {
-  const title = { coupon: "Coupon", payment: line.seller, refund: `Refund from ${line.seller}` }[line.kind];
   return (
-    <li className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
-      <div className="min-w-0">
-        <p className="font-medium wrap-break-word">{title}</p>
+    <li className="flex items-center gap-4 px-4 py-3 text-sm">
+      <p className="w-13 shrink-0 text-ink-soft tabular-nums">{lineNumber(line)}</p>
+      <div className={`${rowTexts} flex-1 xl:grid-cols-2`}>
+        <p className="font-medium wrap-break-word">{lineTitle(line)}</p>
         <p className="text-ink-soft wrap-break-word">
           {line.note && `${line.note} · `}
           {formatMoment(line.createdAt)}
         </p>
       </div>
-      <div className="shrink-0 text-right tabular-nums">
+      <div className="shrink-0 text-right tabular-nums xl:flex xl:*:w-28">
         <p className={`font-medium ${line.amountPaise > 0 ? "text-brand-ink" : ""}`}>
-          {line.amountPaise > 0 ? "+" : "−"}
-          {formatRupees(Math.abs(line.amountPaise))}
+          {signedAmount(line)}
         </p>
         <p className="text-ink-soft">{formatRupees(line.balanceAfterPaise)}</p>
       </div>

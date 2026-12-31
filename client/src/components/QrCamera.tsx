@@ -51,6 +51,6 @@ export function QrCamera({ onRead }: { onRead: (text: string) => void }) {
       The camera could not be opened. Allow it in the browser, or type the code below.
     </p>
   ) : (
-    <video ref={video} muted playsInline aria-label="Camera" className="aspect-square max-h-[45dvh] w-full rounded-lg bg-black object-cover" />
+    <video ref={video} muted playsInline aria-label="Camera" className="aspect-square max-h-[40dvh] w-full rounded-lg bg-black object-cover" />
   );
 }

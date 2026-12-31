@@ -531,5 +531,62 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **Tested by the AI:** all tests; the button and the guest's page in the browser with made-up replies.
 - **Developer review:** pending.
 
+### 2026-12-30: What deleting a room costs
+- **Prompt:** "show the consequences of deleting a room as in how many bookings will get lost and shi".
+- **AI produced:** one question that counts the bookings, passes, requests and blocked times that are affected and lists the bookings, and tests.
+- **AI choices to review:** the wording, and that passes stay valid without a room.
+- **Tested by the AI:** all tests; in the browser at both sizes, deleting one empty temporary room.
+- **Developer review:** pending.
+
+### 2026-12-30: Poster look on home and events
+- **Prompt:** "so is there no way to make the ui a lil bit more interesting and non generic", then "i am leaning towards A" after seeing three drawn looks.
+- **AI produced:** drawings of a poster, a timetable and a ticket look; then the poster look on the home page of visitors, the schedule and the popup of an event.
+- **AI choices to review:** the home page first had one event in huge letters, which the developer had removed ("the big poster shd go"); clubs and coordinators keep their boxes at home; long names get smaller letters.
+- **Tested by the AI:** types and build; in the browser as student, attendee and club, light on a computer and dark at phone size, with a name of 59 letters. The coordinator's home page and an event that is on now were not looked at. No server code changed, so the tests were not run again.
+- **Developer review:** pending, a trial to judge on the real site.
+
+### 2026-12-30: Icons
+- **Prompt:** "add some icons across the site".
+- **AI produced:** icons in the computer's menu, box titles, dashboard numbers, event details, search fields and the buttons that start something. They are drawn in the project, with no new package.
+- **AI choices to review:** always next to a word, never alone; none on Cancel, Close, Approve and Reject, or in long lists.
+- **Tested by the AI:** types and build; in the browser as student, admin and club, light on a computer and dark at phone size. The tests were not run again, as no server code changed.
+- **Developer review:** pending.
+
+### 2026-12-30: Visual audit
+- **Prompt:** a pasted brief for an exhaustive visual audit: find and fix spacing, overflow, size and consistency problems on every page, without a new design.
+- **AI produced:** the corrections and the report `docs/ui-audit.md`. The worst: menus off the screen on phones, menu links lost on tablets, and an invisible keyboard ring in dark mode.
+- **AI choices to review:** tablets now have the bottom bar; boxes with few lines are no longer as tall as the page; new colours for role dots.
+- **Tested by the AI:** all 427 tests, types and build; every page as every role at five sizes on a separate copy with made-up data. What was not looked at is listed in the report.
+- **Developer review:** pending.
+
+### 2026-12-30: Sidebar and more height for lists
+- **Prompt:** the title took too much space above lists that scroll inside themselves; then, move the top bar to a sidebar on the left. Later: pages as wide as the window, a balance as tall as the box beside it, and hover feedback on the account button. The totals on the Sales page hide after 5 seconds. List rows became columns on computers, to use the width, and the wallet box on the home page shows the last transactions. The sign-in page became one large ticket (their request: "make the sign in page better"), with the fest's dates, a countdown and the BITS Pilani emblem (an image the developer supplied).
+- **AI produced:** title, tabs and buttons on one line on computers, and `Sidebar.tsx`, which replaces the top bar there. Phones and tablets keep the bar at the bottom.
+- **AI choices to review:** the sidebar is narrow below 1280 px; the bell and the account are at its bottom; on Rooms the smaller admin buttons are under "More" below 1536 px.
+- **Tested by the AI:** the main pages of every role at laptop sizes in a browser, its menus in light and dark, then all tests, types and build.
+- **Developer review:** pending.
+
+### 2026-12-30: Payment screen, and the tick that becomes a ticket
+- **Prompt:** a payment popup like a UPI app, with the number keypad on phones; the last purchase at that stall or event; a tick that grows out of the hold button and, for passes, turns into the ticket with its QR; the price on the pass. Also: Room booking only for people who can request or approve rooms.
+- **AI produced:** the new amount screen, `LastPurchase.tsx` with two server routes, `FromTick.tsx`, and the room permission check on the server.
+- **AI choices to review:** refunded payments do not count as the last purchase; passes bought together count as one; people who ask their device for less movement see no animation.
+- **Corrected after the developer's feedback:** the underline, the Done button that took attention from the tick, the box that jumped, and a moment without any box when buying from an event's popup.
+- **Tested by the AI:** all 431 tests, types and build; laptop and phone sizes in a browser, with payments faked in the page. Not tried on a real phone.
+- **Developer review:** they tried the animation themself and said it works. The rest is pending.
+
+### 2026-12-30: Sales page: search, notes and closed totals
+- **Prompt:** make the totals a section that opens on a click, add a search bar, check that all transactions can be reached, and let stalls add a note to one. On the same evening: the wallet box on the home page for all sizes, and feedback on "Try again".
+- **AI produced:** the search on the server, the table `sale_notes` with its migration, `NoteDialog.tsx`, and tests for all of it.
+- **AI choices to review:** only the stall sees its notes; the totals no longer hide by themselves after 5 seconds, because they start closed.
+- **Tested by the AI:** all tests, types and build; the page at five sizes with 120 made-up payments that existed only in the test browser.
+- **Developer review:** pending.
+
+### 2026-12-30: Pressed buttons, and clubs no longer sell
+- **Prompt:** give every button feedback on a click, then calmer: darker and back to normal. Clubs should earn only from event passes.
+- **AI produced:** one rule for pressed buttons in `index.css`, working texts such as "Approving…", and migration `0041` that takes the stall away from the club role.
+- **AI choices to review:** the permission is locked for clubs, so an admin cannot switch it on again; an old payment to a club can no longer be refunded in the app.
+- **Tested by the AI:** all tests, types and build; 238 kinds of buttons, links and rows pressed in a browser. Not tried on a real phone.
+- **Developer review:** pending.
+
 ## Chat links
 To be added by the developer.

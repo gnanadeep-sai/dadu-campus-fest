@@ -33,7 +33,7 @@ bookingsRouter.param("id", (_req, res, next, id) => {
   res.status(404).json({ error: "This booking no longer exists" });
 });
 
-bookingsRouter.get("/calendar", async (req, res) => {
+bookingsRouter.get("/calendar", requirePermission("canRequestRooms", "canApproveBookings"), async (req, res) => {
   res.json(await listCalendar(userOf(req)));
 });
 

@@ -1,5 +1,6 @@
 import type { CurrentUser } from "@fest/shared";
 import { useState } from "react";
+import { MenuIcon } from "../../components/icons";
 import { fittedPage, mainButton, pageTitle, panel, panelScroll } from "../../components/styles";
 import { AnnouncementDialog } from "./AnnouncementDialog";
 import { AnnouncementList } from "./AnnouncementList";
@@ -14,11 +15,12 @@ export function AnnouncementsPage({ user }: { user: CurrentUser }) {
         <h1 className="text-xl font-bold">Announcements</h1>
         {user.permissions.canManageUsers && (
           <button type="button" onClick={() => setAdding(true)} className={mainButton}>
+            <MenuIcon name="news" />
             New announcement
           </button>
         )}
       </div>
-      <div className={`${panel} md:flex md:flex-1`}>
+      <div className={`${panel} md:flex`}>
         <div className={panelScroll}>
           <AnnouncementList empty="Nothing has been announced yet." />
         </div>

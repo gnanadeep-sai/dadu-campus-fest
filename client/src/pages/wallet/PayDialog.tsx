@@ -1,14 +1,15 @@
 import { formatRupees, LIMITS, MAX_BALANCE_PAISE, paymentNumber, type Stall, stallCodeSchema } from "@fest/shared";
 import { useRef, useState } from "react";
 import { Dialog } from "../../components/Dialog";
-import { HoldButton } from "../../components/HoldButton";
+import { type HeldAt, HoldButton } from "../../components/HoldButton";
 import { PaidMessage } from "../../components/PaidMessage";
 import { QrCamera } from "../../components/QrCamera";
 import { field, mainButton, plainButton } from "../../components/styles";
 import { TextBox } from "../../components/TextBox";
-import { readRupees } from "../../lib/money";
+import { onlyAmount, readRupees } from "../../lib/money";
 import { useFindStall, usePayStall } from "../../lib/wallet";
 import { BuyCouponDialog } from "./BuyCouponDialog";
+import { LastPurchase } from "./LastPurchase";
 import { TooLittle } from "./TooLittle";
 
 // Three steps in one popup: whose stall, how much, paid. The first is skipped when the stall was
@@ -16,11 +17,23 @@ import { TooLittle } from "./TooLittle";
 export function PayDialog({ stall: chosen, balancePaise, onClose }: { stall?: Stall; balancePaise: number; onClose: () => void }) {
   const [stall, setStall] = useState<Stall | null>(chosen ?? null);
   const [buying, setBuying] = useState(false);
+  const [heldAt, setHeldAt] = useState<HeldAt | null>(null);
   const pay = usePayStall();
   const paid = pay.data;
   return (
     <>
-      <Dialog title={paid ? "Paid" : stall ? `Pay ${stall.name}` : "Pay a stall"} nothingToLose onClose={onClose}>
+      <Dialog
+        title={paid ? "Paid" : stall ? `Paying ${stall.name}` : "Pay a stall"}
+        above={
+          stall && !paid && (
+            <span aria-hidden="true" className="mx-auto flex size-14 items-center justify-center rounded-full bg-brand text-2xl font-semibold text-white">
+              {stall.name.charAt(0).toUpperCase()}
+            </span>
+          )
+        }
+        nothingToLose
+        onClose={onClose}
+      >
         {(close) =>
           !paid && balancePaise === 0 ? (
             <>
@@ -32,20 +45,20 @@ export function PayDialog({ stall: chosen, balancePaise, onClose }: { stall?: St
               </div>
             </>
           ) : paid ? (
-            <>
-              <PaidMessage
-                amount={formatRupees(paid.amountPaise)}
-                details={`to ${paid.stall}${paid.note ? ` for ${paid.note}` : ""}`}
-                after={`Payment ${paymentNumber(paid.id)} · ${formatRupees(paid.balanceAfterPaise)} left`}
-              />
+            <PaidMessage
+              amount={formatRupees(paid.amountPaise)}
+              details={`to ${paid.stall}${paid.note ? ` for ${paid.note}` : ""}`}
+              after={`Payment ${paymentNumber(paid.id)} · ${formatRupees(paid.balanceAfterPaise)} left`}
+              from={heldAt}
+            >
               <div className="flex justify-end">
                 <button type="button" onClick={close} className={mainButton}>
                   Done
                 </button>
               </div>
-            </>
+            </PaidMessage>
           ) : stall ? (
-            <AmountStep stall={stall} balancePaise={balancePaise} pay={pay} onBuy={() => setBuying(true)} onCancel={close} />
+            <AmountStep stall={stall} balancePaise={balancePaise} pay={pay} onHeld={setHeldAt} onBuy={() => setBuying(true)} onCancel={close} />
           ) : (
             <StallStep onFound={setStall} onCancel={close} />
           )
@@ -116,11 +129,12 @@ interface AmountStepProps {
   stall: Stall;
   balancePaise: number;
   pay: ReturnType<typeof usePayStall>;
+  onHeld: (at: HeldAt) => void;
   onBuy: () => void;
   onCancel: () => void;
 }
 
-function AmountStep({ stall, balancePaise, pay, onBuy, onCancel }: AmountStepProps) {
+function AmountStep({ stall, balancePaise, pay, onHeld, onBuy, onCancel }: AmountStepProps) {
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   // One key per payment: holding the button again after an error can never pay twice.
@@ -136,50 +150,73 @@ function AmountStep({ stall, balancePaise, pay, onBuy, onCancel }: AmountStepPro
   }
 
   return (
-    <form onSubmit={(event) => event.preventDefault()} className="mt-4">
-      <label className="block text-sm font-medium">
-        Price in rupees
-        <input
-          autoFocus
-          inputMode="decimal"
-          autoComplete="off"
-          value={amount}
-          maxLength={9}
-          disabled={pay.isPending}
-          onChange={(event) => change(setAmount, event.target.value)}
-          className={`${field} text-2xl font-bold tabular-nums`}
-        />
+    <form onSubmit={(event) => event.preventDefault()}>
+      <div className="text-center text-sm text-ink-soft">
+        <p className="tabular-nums">Stall code {stall.code}</p>
+        <LastPurchase from={{ stall: stall.code }} />
+      </div>
+      <label className="mx-auto mt-5 flex w-fit cursor-text items-center border-b-2 border-transparent px-1 text-5xl font-bold focus-within:border-brand">
+        <span aria-hidden="true" className="mr-1 text-4xl">
+          ₹
+        </span>
+        {/* The hidden copy of the number makes the box as wide as what is typed, so it stays centred. */}
+        <span className="grid tabular-nums *:col-start-1 *:row-start-1">
+          <span aria-hidden="true" className="invisible pr-0.5">
+            {amount || "0"}
+          </span>
+          <input
+            autoFocus
+            size={1}
+            aria-label="Price in rupees"
+            inputMode="decimal" // phones open their number keypad
+            autoComplete="off"
+            placeholder="0"
+            value={amount}
+            disabled={pay.isPending}
+            onChange={(event) => {
+              const typed = onlyAmount(event.target.value);
+              if (typed !== undefined) change(setAmount, typed);
+            }}
+            className="w-0 min-w-full bg-transparent caret-brand outline-none placeholder:text-ink-faint/50"
+          />
+        </span>
       </label>
+      <div className="mx-auto mt-4 max-w-72">
+        <TextBox
+          aria-label="Description"
+          value={note}
+          limit={LIMITS.paymentNote}
+          placeholder="Add a description"
+          autoComplete="off"
+          disabled={pay.isPending}
+          onText={(text) => change(setNote, text)}
+          look="w-full rounded-lg bg-subtle px-3 py-2 text-center placeholder:text-ink-soft"
+        />
+      </div>
       {enough ? (
-        <p className={`mt-2 text-sm ${possible || amount === "" ? "text-ink-soft" : "text-danger-ink"}`}>
-          {possible || amount === "" ? `You have ${formatRupees(balancePaise)}.` : "Enter a price from ₹1."}
+        <p className={`mt-4 text-center text-sm tabular-nums ${possible || amount === "" ? "text-ink-soft" : "text-danger-ink"}`}>
+          {possible || amount === "" ? `Current Balance: ${formatRupees(balancePaise)}` : "Enter a price from ₹1."}
         </p>
       ) : (
         <TooLittle balancePaise={balancePaise} onBuy={onBuy} />
       )}
-      <label className="mt-4 block text-sm font-medium">
-        What for (optional)
-        <TextBox
-          value={note}
-          limit={LIMITS.paymentNote}
-          autoComplete="off"
-          disabled={pay.isPending}
-          onText={(text) => change(setNote, text)}
-        />
-      </label>
       {pay.isError && (
         <p role="alert" className="mt-3 text-sm text-danger-ink">
           {pay.error.message}
         </p>
       )}
-      <div className="mt-5 flex justify-end gap-2">
+      <div className="mt-5 flex gap-2 *:grow *:px-3">
         <button type="button" disabled={pay.isPending} onClick={onCancel} className={plainButton}>
           Cancel
         </button>
         <HoldButton
           label={pay.isPending ? "Paying…" : possible && enough ? `Hold to pay ${formatRupees(paise)}` : "Hold to pay"}
           disabled={!possible || !enough || pay.isPending}
-          onHeld={() => possible && pay.mutate({ code: stall.code, amountPaise: paise, note, requestKey })}
+          onHeld={(at) => {
+            if (!possible) return;
+            onHeld(at);
+            pay.mutate({ code: stall.code, amountPaise: paise, note, requestKey });
+          }}
         />
       </div>
     </form>

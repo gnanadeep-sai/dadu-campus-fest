@@ -1,8 +1,9 @@
 import { type CurrentUser, formatRupees, type OwnEvent } from "@fest/shared";
 import { useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
+import { MenuIcon } from "../../components/icons";
 import { Loading } from "../../components/Loading";
-import { fittedPage, mainButton, pageTitle, panel, panelScroll } from "../../components/styles";
+import { fittedPage, mainButton, pageTitle, panel, panelScroll, rowTexts } from "../../components/styles";
 import { LinkTabs } from "../../components/Tabs";
 import { useOwnEvents } from "../../lib/events";
 import { useGates } from "../../lib/passes";
@@ -34,14 +35,15 @@ export function EventsPage({ user }: { user: CurrentUser }) {
     <section data-own-scroll className={fittedPage}>
       <div className={pageTitle}>
         <h1 className="text-xl font-bold">Events</h1>
+        <LinkTabs label="Pages of Events" tabs={tabs} />
         {canManage && (
           <button type="button" onClick={() => setAdding(true)} className={mainButton}>
+            <MenuIcon name="plus" />
             Add an event
           </button>
         )}
       </div>
-      <LinkTabs label="Pages of Events" tabs={tabs} />
-      <div className={`${panel} md:flex md:flex-1`}>
+      <div className={`${panel} md:flex`}>
         {!tab ? (
           <Schedule canGetPasses={user.permissions.canGetPasses} />
         ) : (
@@ -69,13 +71,13 @@ function OwnEvents() {
     <ul className="divide-y divide-line">
       {data.map((event) => (
         <li key={event.id}>
-          <Link to={`/event/${event.id}`} className="flex items-center justify-between gap-4 px-4 py-3 text-sm -outline-offset-2 hover:bg-subtle">
-            <div className="min-w-0">
+          <Link to={`/event/${event.id}`} className="flex justify-between gap-x-4 gap-y-1.5 px-4 py-3 text-sm -outline-offset-2 max-sm:flex-col max-sm:items-start sm:items-center hover:bg-subtle">
+            <div className={`${rowTexts} max-w-full xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_minmax(0,2fr)]`}>
               <h2 className="text-base font-semibold wrap-break-word">{event.name}</h2>
-              <p className="text-ink-soft">{event.room.state === "booked" ? formatPlace(event) : event.cancelled ? "" : roomTexts[event.room.state]}</p>
+              <p className="text-ink-soft">{event.room.state === "booked" && formatPlace(event)}</p>
               <p className="text-ink-soft">{describe(event)}</p>
             </div>
-            {event.cancelled ? <Badge look="bad" label="Cancelled" /> : <RoomBadge event={event} />}
+            <div className="shrink-0 xl:w-36 xl:text-right">{event.cancelled ? <Badge look="bad" label="Cancelled" /> : <RoomBadge event={event} />}</div>
           </Link>
         </li>
       ))}
@@ -96,6 +98,5 @@ const describe = ({ visibility, pricePaise, peoplePerPass, passes, passLimit, pa
 
 function RoomBadge({ event: { room, endsAt } }: { event: OwnEvent }) {
   if (endsAt && Date.parse(endsAt) <= Date.now()) return <Badge look="quiet" label="Over" />;
-  if (room.state === "booked") return <Badge look="good" label="Room confirmed" />;
-  return room.state === "waiting" ? <Badge look="quiet" label="Waiting" /> : <Badge look="bad" label="Needs a room" />;
+  return <Badge look={room.state === "booked" ? "good" : room.state === "waiting" ? "quiet" : "bad"} label={roomTexts[room.state]} />;
 }

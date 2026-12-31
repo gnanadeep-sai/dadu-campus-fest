@@ -98,6 +98,7 @@ const adminOnly: Permission[] = ["canViewDashboard", "canManageUsers"];
 const neverFor: Record<string, Permission[]> = {
   student: ["canManageEvents", "canRedeemCoupons"],
   attendee: ["canRequestRooms", "canManageEvents", "canRedeemCoupons"],
+  club: ["canRedeemCoupons"], // clubs earn only from passes for their events
   vendor: ["canRequestRooms", "canManageEvents"],
 };
 
