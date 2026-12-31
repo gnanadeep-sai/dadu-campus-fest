@@ -68,12 +68,13 @@ export function Popover({
       </button>
       {open && (
         <>
-          <div aria-hidden="true" onClick={close} className="fixed inset-0 z-20" />
+          {/* z-30: above the sticky date header of the calendar, which is z-20 */}
+          <div aria-hidden="true" onClick={close} className="fixed inset-0 z-30" />
           <div
             ref={showFully}
             role="dialog"
             aria-label={label}
-            className={`${popup} ${position} z-20 ${width} p-3 font-normal ${panelClass}`}
+            className={`${popup} ${position} z-30 ${width} p-3 font-normal ${panelClass}`}
           >
             {children(close)}
           </div>
