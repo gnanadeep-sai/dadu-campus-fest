@@ -613,4 +613,6 @@ Full prompts, word for word: [prompts.md](prompts.md).
 - **Developer review:** pending.
 
 ## Chat links
-To be added by the developer.
+- [Claude Code session 1](https://claude.ai/code/cshk_01VFtPgGEJZxtuL8ip6mEtJy5uga2WvZN6qNRkLgwyzhx9)
+- [Claude Code session 2](https://claude.ai/code/cshk_01VFtPgG9tQoPHhjA82s5jds6RZtLqQ9uVuYWcZ467qpsa)
+- [Claude Code session 3](https://claude.ai/code/cshk_01VFtPgEjQV2qUqCujwWv7mTA32eWij1auvzezQbovApyf)

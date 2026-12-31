@@ -38,4 +38,9 @@ Run the tests with `npm test` (the database must be running).
 ## AI disclosure
 
 This project is built with Claude Code. The workflow and review steps are in [docs/ai-usage.md](docs/ai-usage.md), and every prompt is in [docs/prompts.md](docs/prompts.md).
-Chat links: to be added.
+
+Chat links:
+
+- [Claude Code session 1](https://claude.ai/code/cshk_01VFtPgGEJZxtuL8ip6mEtJy5uga2WvZN6qNRkLgwyzhx9)
+- [Claude Code session 2](https://claude.ai/code/cshk_01VFtPgG9tQoPHhjA82s5jds6RZtLqQ9uVuYWcZ467qpsa)
+- [Claude Code session 3](https://claude.ai/code/cshk_01VFtPgEjQV2qUqCujwWv7mTA32eWij1auvzezQbovApyf)
