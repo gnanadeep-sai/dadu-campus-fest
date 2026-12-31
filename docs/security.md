@@ -35,7 +35,7 @@ Measured on 31 December 2026 on one computer, with a separate database of about 
 
 An open home page sends about 18 requests a minute, so 600 a second is roughly 2,000 people looking at it at once. Hidden tabs stop asking.
 
-A flood is refused above 1,000 requests a minute for each sign-in, or for each address of people who are not signed in.
+A flood is refused above 300 requests a minute for each person, or 1,000 for each address of people who are not signed in.
 
 ## Lost connections
 

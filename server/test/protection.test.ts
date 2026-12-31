@@ -6,6 +6,7 @@ import { db, pool } from "../src/db";
 import { passes } from "../src/db/schema";
 import { inTurn } from "../src/in-turn";
 import { limitRequests } from "../src/middleware/request-limit";
+import { createSession } from "../src/modules/auth/sessions";
 import { addEventFor, clearEvents, idOf, loginAs } from "./helpers";
 
 afterAll(async () => {
@@ -15,7 +16,7 @@ afterAll(async () => {
 
 describe("request limits", () => {
   const small = express();
-  small.use(limitRequests({ perMinute: 2, who: (req) => String(req.headers.name) }));
+  small.use(limitRequests({ perMinute: () => 2, who: (req) => String(req.headers.name) }));
   small.get("/", (_req, res) => void res.json(null));
   const ask = (name: string) => request(small).get("/").set("name", name);
 
@@ -35,14 +36,20 @@ describe("request limits", () => {
     }
   });
 
-  it("stops a flood of demo sign-ins from one address, and not those from another", async () => {
-    const signIn = (address: string) => request(app).post("/api/auth/demo").set("X-Forwarded-For", address).send({ role: "nobody" });
-    const statuses = [];
-    // A new minute can start in between, so this asks for more than two minutes allow.
-    for (let i = 0; i < 125; i++) statuses.push((await signIn("10.0.0.1")).status);
-    expect(statuses).toContain(429);
-    expect(statuses[0]).toBe(404);
-    await signIn("10.0.0.2").expect(404);
+  it("counts all devices of one person together, and nobody else with them", async () => {
+    const phone = await loginAs("student");
+    const laptop = `session=${await createSession(await idOf(phone))}`;
+    const other = await loginAs("student");
+    const me = (cookie: string) => request(app).get("/api/auth/me").set("Cookie", cookie);
+    vi.useFakeTimers({ toFake: ["Date"], now: Math.ceil(Date.now() / 60_000) * 60_000 }); // the same minute throughout
+    try {
+      for (let i = 0; i < 300; i++) await me(i % 2 ? phone : laptop).expect(200);
+      await me(phone).expect(429);
+      await me(laptop).expect(429);
+      await me(other).expect(200);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

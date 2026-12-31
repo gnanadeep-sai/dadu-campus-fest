@@ -3098,6 +3098,31 @@ brother this is all for a demo
 except 1 u can do the rest
 ```
 
+**410.** 22:32
+```text
+it need not bro. this whole demo thing wont exist in the final one so u dont need to give it any acknowledgemet
+```
+
+**411.** 22:33
+```text
+also why do we need 1000 as ratelimit. feels high. what after 1000?
+```
+
+**412.** 22:34
+```text
+can an account be signed in at multiple places
+```
+
+**413.** 22:35
+```text
+how many fucking times do i tell u not to give a fuck about the demo account
+```
+
+**414.** 22:36
+```text
+give a log out elsewhere button inside the profile
+```
+
 ## Side chat, 2026-12-25
 
 A side chat split off from the main session.

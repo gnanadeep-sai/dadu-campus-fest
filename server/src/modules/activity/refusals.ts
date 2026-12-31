@@ -14,6 +14,7 @@ const tried: Record<string, Action | null | ((req: Request) => Action)> = {
   "POST /api/auth/google": null, // it has its own line, with the email
   "POST /api/auth/demo": null,
   "POST /api/auth/logout": null,
+  "POST /api/auth/logout-elsewhere": null,
   "POST /api/passes/": "passes.get",
   "POST /api/passes/check-in": "passes.scan",
   "POST /api/wallet/coupons": "wallet.coupon",

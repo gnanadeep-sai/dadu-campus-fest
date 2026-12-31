@@ -7,6 +7,7 @@ export const activityGroups = {
   "Sign-in": {
     "auth.sign-in": "Sign in",
     "auth.sign-out": "Sign out",
+    "auth.sign-out-elsewhere": "Sign out on other devices",
     "auth.name": "Choose a name",
     "auth.profile": "Edit own profile",
   },

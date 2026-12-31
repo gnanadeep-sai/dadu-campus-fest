@@ -2,9 +2,9 @@ import { type CurrentUser, LIMITS, MAX_CLUB_PHONES } from "@fest/shared";
 import { type FormEvent, useState } from "react";
 import { Avatar } from "../components/Avatar";
 import { PhoneFields } from "../components/PhoneFields";
-import { mainButton, pageTitle, panel } from "../components/styles";
+import { mainButton, pageTitle, panel, plainButton } from "../components/styles";
 import { TextBox } from "../components/TextBox";
-import { useUpdateProfile } from "../lib/auth";
+import { useLogoutElsewhere, useUpdateProfile } from "../lib/auth";
 
 export function ProfilePage({ user }: { user: CurrentUser }) {
   const [displayName, setDisplayName] = useState(user.displayName);
@@ -104,7 +104,30 @@ export function ProfilePage({ user }: { user: CurrentUser }) {
             </div>
           )}
         </form>
+        <SignOutElsewhere />
       </div>
     </section>
+  );
+}
+
+function SignOutElsewhere() {
+  const signOut = useLogoutElsewhere();
+  const count = signOut.data?.count;
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4">
+      <button type="button" disabled={signOut.isPending} onClick={() => signOut.mutate()} className={plainButton}>
+        {signOut.isPending ? "Signing out…" : "Sign out on other devices"}
+      </button>
+      {count !== undefined && (
+        <p role="status" className="text-sm text-ink-soft">
+          {count === 0 ? "You are not signed in anywhere else" : `Signed out on ${count} other ${count === 1 ? "device" : "devices"}`}
+        </p>
+      )}
+      {signOut.isError && (
+        <p role="alert" className="text-sm text-danger-ink">
+          {signOut.error.message}
+        </p>
+      )}
+    </div>
   );
 }

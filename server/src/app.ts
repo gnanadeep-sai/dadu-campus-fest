@@ -4,7 +4,7 @@ import express from "express";
 import { db } from "./db";
 import { loadUser, requireLogin, requirePermission } from "./middleware/auth";
 import { errorHandler, notFound } from "./middleware/errors";
-import { limitDemoSignIns, limitEveryone } from "./middleware/request-limit";
+import { limitEveryone } from "./middleware/request-limit";
 import { watch } from "./modules/activity/refusals";
 import { activityRouter } from "./modules/activity/routes";
 import { allotmentRouter } from "./modules/allotment/routes";
@@ -45,7 +45,6 @@ app.get("/api/health", async (_req, res) => {
 app.use(cookieParser());
 app.use(loadUser);
 app.use(limitEveryone());
-app.post("/api/auth/demo", limitDemoSignIns());
 app.use(watch); // writes refused attempts in the activity log
 
 app.use("/api/auth", authRouter);

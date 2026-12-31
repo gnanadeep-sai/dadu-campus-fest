@@ -14,7 +14,7 @@ In development Vite serves the client and forwards `/api` to Express. In product
 
 `users`: id (uuid), email (unique ignoring case), role_id (must exist in `roles`; a role in use cannot be deleted), google_id (unique), name (from Google), display_name (empty until chosen, see below; later sign-ins keep it), picture_url, removed_at (see "Managing members"), updates_seen (see "Updates"), created_at. Google details stay empty until the first sign-in. After it, everyone except admins (who get their Google name) chooses a display name, once. Until then the server refuses everything else (`needsName`, checked in `requireLogin` and `requirePermission`). Names may repeat, so lists that act on people also show the email. Names have only letters (of any language) and spaces, so none can look like an email, which is how people without a name are shown. Someone who manages users can correct a name. No picture means the page shows the first letter of the display name.
 
-`sessions`: token_hash (primary key), user_id, expires_at. The cookie holds a random code; the database keeps only its hash. Sessions last 7 days and end at once on signing out.
+`sessions`: token_hash (primary key), user_id, expires_at. The cookie holds a random code; the database keeps only its hash. Sessions last 7 days and end at once on signing out. A person can be signed in on several devices, and end all others from the profile page.
 
 ## The other tables
 
@@ -76,7 +76,7 @@ A function that can say no returns an `Outcome` (`server/src/outcome.ts`): eithe
 
 ## Limits on requests
 
-- `middleware/request-limit.ts` counts requests per minute in memory, and answers 429 above the limit: 1,000 for each sign-in (not each person, because demo accounts are shared), or for each address without one; 60 demo sign-ins for each address.
+- `middleware/request-limit.ts` counts requests per minute in memory, and answers 429 above the limit: 300 for each person, on all their devices together, or 1,000 for each address of people who are not signed in.
 - `in-turn.ts` lets requests for passes of one event wait in a line without holding a database connection. Before, a rush for one event used all 10 connections and everybody else waited too. The locks in PostgreSQL still protect the data.
 - The security headers of the page are in `vercel.json`, those of the API in `app.ts`. A new outside address (a script, picture or font) must be added to `Content-Security-Policy`, or the browser blocks it.
 

@@ -1,10 +1,9 @@
 import type { Request, RequestHandler } from "express";
-import { readSessionToken } from "./auth";
 
 const MINUTE = 60_000;
 
 interface Limit {
-  perMinute: number;
+  perMinute: (req: Request) => number;
   who: (req: Request) => string;
 }
 
@@ -22,18 +21,17 @@ export function limitRequests({ perMinute, who }: Limit): RequestHandler {
     const key = who(req);
     const count = (counts.get(key) ?? 0) + 1;
     counts.set(key, count);
-    if (count <= perMinute) return next();
+    if (count <= perMinute(req)) return next();
     res.set("Retry-After", String(Math.ceil(((now + 1) * MINUTE - Date.now()) / 1000)));
     res.status(429).json({ error: "Too many requests. Wait a minute and try again" });
   };
 }
 
-const byAddress = (req: Request) => `address ${req.ip}`;
-// By sign-in and not by person, because many people share one demo account.
-const bySignIn = (req: Request) => (req.user ? `session ${readSessionToken(req.cookies)}` : byAddress(req));
-
-// An open page sends about 20 requests a minute, and a stall's about 60. People on the campus Wi-Fi
-// can all have the same address, so the limit for those who are not signed in is high as well.
-export const limitEveryone = () => limitRequests({ perMinute: 1000, who: bySignIn });
-// Every demo sign-in adds a line to the activity log, which nobody can delete.
-export const limitDemoSignIns = () => limitRequests({ perMinute: 60, who: byAddress });
+// An open page sends about 20 requests a minute, and a stall's about 70. All devices of one person
+// count together. People who are not signed in are counted by address, and everyone on the campus
+// Wi-Fi can have the same one, so that limit is higher.
+export const limitEveryone = () =>
+  limitRequests({
+    perMinute: (req) => (req.user ? 300 : 1000),
+    who: (req) => (req.user ? `person ${req.user.id}` : `address ${req.ip}`),
+  });

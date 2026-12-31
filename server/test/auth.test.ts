@@ -5,8 +5,9 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { app } from "../src/app";
 import { db, pool } from "../src/db";
 import { roles, sessions, users } from "../src/db/schema";
+import { createSession } from "../src/modules/auth/sessions";
 import { signInUser } from "../src/modules/auth/users";
-import { loginAs, roleNamed } from "./helpers";
+import { idOf, loginAs, roleNamed } from "./helpers";
 
 const BITS = "@hyderabad.bits-pilani.ac.in";
 const person = (googleId: string, email: string) => ({ googleId, email, name: "Test Person" });
@@ -72,6 +73,20 @@ describe("sessions", () => {
   it("tells browsers and servers in between not to keep replies", async () => {
     const me = await request(app).get("/api/auth/me").set("Cookie", await loginAs("student"));
     expect(me.headers["cache-control"]).toBe("no-store");
+  });
+
+  it("ends on every other device, but not on this one or for anyone else", async () => {
+    const phone = await loginAs("student");
+    const laptop = `session=${await createSession(await idOf(phone))}`;
+    const someoneElse = await loginAs("student");
+    const me = async (cookie: string) => (await request(app).get("/api/auth/me").set("Cookie", cookie).expect(200)).body;
+    const elsewhere = () => request(app).post("/api/auth/logout-elsewhere").set("Cookie", phone);
+    expect((await elsewhere().expect(200)).body).toEqual({ count: 1 });
+    expect(await me(laptop)).toBeNull();
+    expect(await me(phone)).not.toBeNull();
+    expect(await me(someoneElse)).not.toBeNull();
+    expect((await elsewhere().expect(200)).body).toEqual({ count: 0 });
+    await request(app).post("/api/auth/logout-elsewhere").expect(401);
   });
 
   it("stops working after logout", async () => {

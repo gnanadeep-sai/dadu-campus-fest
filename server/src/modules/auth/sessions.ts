@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { type CurrentUser, permissionsSchema } from "@fest/shared";
-import { and, eq, gt, isNull, lt } from "drizzle-orm";
+import { and, eq, gt, isNull, lt, ne } from "drizzle-orm";
 import { db } from "../../db";
 import { roles, sessions, users } from "../../db/schema";
 import { env } from "../../env";
@@ -25,6 +25,19 @@ export async function createSession(userId: string): Promise<string> {
 
 export async function deleteSession(token: string): Promise<void> {
   await db.delete(sessions).where(eq(sessions.tokenHash, sha256(token)));
+}
+
+// Ends every other sign-in of this person, and says how many there were.
+export function deleteOtherSessions(userId: string, token: string): Promise<number> {
+  return db.transaction(async (tx) => {
+    const ended = await tx
+      .delete(sessions)
+      .where(and(eq(sessions.userId, userId), ne(sessions.tokenHash, sha256(token))))
+      .returning({ expiresAt: sessions.expiresAt });
+    const count = ended.filter(({ expiresAt }) => expiresAt > new Date()).length;
+    if (count > 0) await record(tx, { action: "auth.sign-out-elsewhere", details: `${count} ${count === 1 ? "device" : "devices"}` });
+    return count;
+  });
 }
 
 // Reads the role on every request, so a changed permission applies immediately.

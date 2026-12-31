@@ -2,12 +2,12 @@ import { chooseNameSchema, demoLoginSchema, googleLoginSchema, profileSchema } f
 import { type CookieOptions, type Request, type Response, Router } from "express";
 import { db } from "../../db";
 import { env } from "../../env";
-import { readSessionToken, requireLogin, SESSION_COOKIE } from "../../middleware/auth";
+import { readSessionToken, requireLogin, SESSION_COOKIE, userOf } from "../../middleware/auth";
 import { badRequest } from "../../outcome";
 import { record, recordStranger } from "../activity/record";
 import { listDemoRoles, openDemoAccount } from "./demo";
 import { checkGoogleNote } from "./google";
-import { createSession, deleteSession, findSessionUser, SESSION_LENGTH_MS } from "./sessions";
+import { createSession, deleteOtherSessions, deleteSession, findSessionUser, SESSION_LENGTH_MS } from "./sessions";
 import { chooseFirstName, saveProfile, signInUser } from "./users";
 
 export const authRouter = Router();
@@ -104,6 +104,11 @@ authRouter.patch("/me", requireLogin, async (req, res) => {
   }
   await saveProfile(user.id, { displayName, phones });
   res.json({ ...user, displayName, phones });
+});
+
+authRouter.post("/logout-elsewhere", requireLogin, async (req, res) => {
+  const token = readSessionToken(req.cookies)!; // requireLogin made sure of this
+  res.json({ count: await deleteOtherSessions(userOf(req).id, token) });
 });
 
 authRouter.post("/logout", async (req, res) => {

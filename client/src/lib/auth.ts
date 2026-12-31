@@ -46,6 +46,11 @@ export function useLogout() {
   });
 }
 
+// Ends the sign-ins on all other devices; this one stays.
+export function useLogoutElsewhere() {
+  return useMutation({ mutationFn: () => apiPost("/auth/logout-elsewhere", {}, z.object({ count: z.number() })) });
+}
+
 // The name chosen right after the first sign-in.
 export function useChooseName() {
   const queryClient = useQueryClient();
